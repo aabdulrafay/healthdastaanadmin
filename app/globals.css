@@ -47,12 +47,17 @@
   box-sizing: border-box;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   font-family: var(--font-jakarta), var(--font-sans), sans-serif;
   background-color: var(--clinical-surface);
   color: var(--clinical-on-surface);
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 /* Custom Scrollbar for sleek clinical dashboard look */
@@ -71,7 +76,7 @@ body {
   background: #8da8de;
 }
 
-/* Clinical Glow Utilities */
+/* Apple-style Clinical Glow & Glass Utilities */
 .clinical-glow-cyan {
   box-shadow: 0 4px 20px -2px rgba(0, 168, 150, 0.25);
 }
@@ -81,7 +86,16 @@ body {
 }
 
 .clinical-glass {
-  background: rgba(255, 255, 255, 0.88);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+}
+
+.apple-glass-card {
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(226, 232, 240, 0.8);
+  box-shadow: 0 4px 20px -2px rgba(0, 38, 84, 0.04);
 }
