@@ -1,5 +1,5 @@
 import React from 'react';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { ThemeProvider, useTheme } from '@/hooks/useTheme';
 import { ThemeToggle } from '../ui/ThemeToggle';
@@ -17,6 +17,10 @@ function TestThemeConsumer() {
 }
 
 describe('Theme Context & ThemeToggle Component', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
   it('defaults to light theme and toggles theme on click', () => {
     render(
       <ThemeProvider>

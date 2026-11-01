@@ -19,6 +19,7 @@ import {
   Building2,
   LogOut,
   X,
+  PanelLeftClose,
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -92,7 +93,7 @@ export function Sidebar({
 
       {/* Persistent Elevated Sidebar */}
       <aside
-        className={`fixed top-0 bottom-0 left-0 z-40 w-72 bg-gradient-to-b from-[#001E42] via-[#002654] to-[#001736] text-white flex flex-col transition-transform duration-300 ease-out lg:translate-x-0 ${
+        className={`fixed top-0 bottom-0 left-0 z-40 w-72 bg-gradient-to-b from-[#001E42] via-[#002654] to-[#001736] text-white flex flex-col transition-all duration-300 ease-in-out ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
         } border-r border-white/10 shadow-2xl`}
       >
@@ -114,10 +115,12 @@ export function Sidebar({
 
           <button
             onClick={onClose}
-            className="lg:hidden text-slate-300 hover:text-white p-1.5 rounded-xl hover:bg-white/10 transition-colors"
-            aria-label="Close sidebar"
+            className="text-slate-300 hover:text-white p-1.5 rounded-xl hover:bg-white/10 transition-colors focus:outline-hidden"
+            aria-label={isOpen ? 'Collapse navigation sidebar' : 'Close navigation sidebar'}
+            title="Collapse sidebar"
           >
-            <X className="w-5 h-5" />
+            <PanelLeftClose className="w-5 h-5 hidden lg:block text-slate-300 hover:text-white" />
+            <X className="w-5 h-5 lg:hidden" />
           </button>
         </div>
 

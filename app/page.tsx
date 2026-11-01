@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { AdminLayout } from '@/components/layout/AdminLayout';
 import { StatCard } from '@/components/ui/StatCard';
@@ -18,6 +18,7 @@ import { FeatureFlag } from '@/types/featureFlag';
 import { AuditLog } from '@/types/audit';
 import { Organization } from '@/types/organization';
 import { useAuth } from '@/hooks/useAuth';
+import { useToast } from '@/hooks/useToast';
 import { formatTimeAgo } from '@/lib/utils';
 import {
   Users,
@@ -28,10 +29,12 @@ import {
   Activity,
   Clock,
   Building2,
+  RefreshCw,
 } from 'lucide-react';
 
 export default function DashboardPage() {
   const { user } = useAuth();
+  const { success, error: toastError } = useToast();
   const [users, setUsers] = useState<User[]>([]);
   const [verifications, setVerifications] = useState<PractitionerApplication[]>([]);
   const [organizations, setOrganizations] = useState<Organization[]>([]);
@@ -39,8 +42,9 @@ export default function DashboardPage() {
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    async function fetchDashboardData() {
+  const fetchDashboardData = useCallback(
+    async (isManual = false) => {
+      setLoading(true);
       try {
         const [usersRes, verifsRes, flagsRes, auditRes, orgsRes] = await Promise.all([
           userService.getUsers(),
@@ -55,15 +59,25 @@ export default function DashboardPage() {
         setFlags(flagsRes);
         setAuditLogs(auditRes.logs);
         setOrganizations(orgsRes.organizations);
+
+        if (isManual) {
+          success('Dashboard Updated', 'Latest metrics and applications loaded successfully.');
+        }
       } catch (err) {
         console.error('Failed to load dashboard data', err);
+        if (isManual) {
+          toastError('Refresh Failed', 'Unable to retrieve latest dashboard metrics.');
+        }
       } finally {
         setLoading(false);
       }
-    }
+    },
+    [success, toastError]
+  );
 
+  useEffect(() => {
     void fetchDashboardData();
-  }, []);
+  }, [fetchDashboardData]);
 
   // Compute metrics
   const totalUsers = users.length;
@@ -93,26 +107,36 @@ export default function DashboardPage() {
             <div className="space-y-2.5">
               <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/10 backdrop-blur-md text-xs font-semibold text-[#8EF3E2] border border-white/15 shadow-xs">
                 <span className="w-2 h-2 rounded-full bg-[#0ED2B0] animate-pulse shadow-[0_0_8px_#0ED2B0]" />
-                <span>HealthDastaan Clinical Mesh: Operational</span>
+                <span>All HealthDastaan Services: Running Smoothly</span>
               </div>
               <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
                 Welcome, {user?.name || 'Administrator'}
               </h2>
               <p className="text-xs sm:text-sm text-[#CADBF9] max-w-xl leading-relaxed">
-                Platform operations are running in high-availability mode. You have{' '}
+                All core platform systems are running smoothly. You have{' '}
                 <strong className="text-white underline font-semibold">
-                  {pendingVerifications.length} clinician application
+                  {pendingVerifications.length} doctor application
                   {pendingVerifications.length === 1 ? '' : 's'}
                 </strong>{' '}
                 and{' '}
                 <strong className="text-white underline font-semibold">
                   {pendingOrgs.length} healthcare organization{pendingOrgs.length === 1 ? '' : 's'}
                 </strong>{' '}
-                awaiting regulatory review.
+                ready for review.
               </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
+              <Button
+                variant="outline"
+                size="md"
+                onClick={() => void fetchDashboardData(true)}
+                isLoading={loading}
+                className="bg-white/10 text-white border-white/30 hover:bg-white/20 backdrop-blur-md"
+                leftIcon={<RefreshCw className="w-4 h-4" />}
+              >
+                Refresh Data
+              </Button>
               <Link href="/verification">
                 <Button
                   variant="secondary"
@@ -131,16 +155,6 @@ export default function DashboardPage() {
                   leftIcon={<Building2 className="w-4 h-4" />}
                 >
                   Organizations ({pendingOrgs.length})
-                </Button>
-              </Link>
-              <Link href="/feature-flags">
-                <Button
-                  variant="outline"
-                  size="md"
-                  className="bg-white/10 text-white border-white/30 hover:bg-white/20 backdrop-blur-md"
-                  leftIcon={<Sliders className="w-4 h-4" />}
-                >
-                  API Control
                 </Button>
               </Link>
             </div>
@@ -200,24 +214,24 @@ export default function DashboardPage() {
           {/* Left 2 Cols: Pending Verifications Queue & Telemetry */}
           <div className="lg:col-span-2 space-y-8">
             {/* Pending Doctor Applications Card */}
-            <div className="bg-white/95 backdrop-blur-md rounded-3xl border border-slate-200/70 shadow-[0_4px_20px_-4px_rgba(0,38,84,0.05)] overflow-hidden transition-all">
-              <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-[#F7F9FF]/60">
+            <div className="bg-white/95 dark:bg-[#111C2A] backdrop-blur-md rounded-3xl border border-slate-200/70 dark:border-[#1E3046] shadow-[0_4px_20px_-4px_rgba(0,38,84,0.05)] overflow-hidden transition-all">
+              <div className="px-6 py-5 border-b border-slate-100 dark:border-[#1E3046] flex items-center justify-between bg-[#F7F9FF]/60 dark:bg-[#162436]/60">
                 <div className="flex items-center gap-2.5">
-                  <div className="p-2.5 rounded-xl bg-[#00A896]/15 text-[#006B5F] shadow-xs">
+                  <div className="p-2.5 rounded-xl bg-[#00A896]/15 text-[#006B5F] dark:text-[#0ED2B0] shadow-xs">
                     <Stethoscope className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="text-base font-bold text-[#002654] tracking-tight">
+                    <h3 className="text-base font-bold text-[#002654] dark:text-[#E7F2FF] tracking-tight">
                       Pending Practitioner Verifications
                     </h3>
-                    <p className="text-xs text-[#737781] font-medium">
+                    <p className="text-xs text-[#737781] dark:text-[#94A3B8] font-medium">
                       Clinicians awaiting identity and medical degree authorization
                     </p>
                   </div>
                 </div>
                 <Link
                   href="/verification"
-                  className="text-xs font-bold text-[#00A896] hover:text-[#006B5F] flex items-center gap-1 hover:underline transition-colors"
+                  className="text-xs font-bold text-[#00A896] dark:text-[#0ED2B0] hover:text-[#006B5F] dark:hover:text-[#8EF3E2] flex items-center gap-1 hover:underline transition-colors"
                 >
                   <span>View All Queue</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -235,20 +249,25 @@ export default function DashboardPage() {
                   pendingVerifications.slice(0, 3).map((app) => (
                     <div
                       key={app.id}
-                      className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50/80 transition-colors duration-150"
+                      className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50/80 dark:hover:bg-white/[0.04] transition-colors duration-150"
                     >
                       <div className="space-y-1">
                         <div className="flex items-center gap-2">
-                          <p className="text-sm font-bold text-[#121D27]">{app.fullName}</p>
+                          <p className="text-sm font-bold text-[#121D27] dark:text-[#F1F5F9]">
+                            {app.fullName}
+                          </p>
                           <Badge variant="pending" size="sm" dot>
                             Awaiting Review
                           </Badge>
                         </div>
-                        <p className="text-xs text-[#434750]">
-                          <strong className="text-[#002654]">PMDC #:</strong> {app.pmdcNumber} •{' '}
-                          <span className="font-semibold text-[#00A896]">{app.specialization}</span>
+                        <p className="text-xs text-[#434750] dark:text-[#CBD5E1]">
+                          <strong className="text-[#002654] dark:text-[#ABC7FE]">PMDC #:</strong>{' '}
+                          {app.pmdcNumber} •{' '}
+                          <span className="font-semibold text-[#00A896] dark:text-[#0ED2B0]">
+                            {app.specialization}
+                          </span>
                         </p>
-                        <p className="text-xs text-[#737781]">
+                        <p className="text-xs text-[#737781] dark:text-[#8DA8DE]">
                           {app.clinicHospitalName} • Submitted {formatTimeAgo(app.submittedAt)}
                         </p>
                       </div>
@@ -267,23 +286,23 @@ export default function DashboardPage() {
             </div>
 
             {/* Clinical Telemetry & Health Tracker */}
-            <div className="bg-white/95 backdrop-blur-md rounded-3xl border border-slate-200/70 p-6 shadow-[0_4px_20px_-4px_rgba(0,38,84,0.05)] space-y-5">
+            <div className="bg-white/95 dark:bg-[#111C2A] backdrop-blur-md rounded-3xl border border-slate-200/70 dark:border-[#1E3046] p-6 shadow-[0_4px_20px_-4px_rgba(0,38,84,0.05)] space-y-5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <div className="p-2.5 rounded-xl bg-[#00875A]/10 text-[#00875A] shadow-xs">
+                  <div className="p-2.5 rounded-xl bg-[#00875A]/10 dark:bg-[#10B981]/20 text-[#00875A] dark:text-[#10B981] shadow-xs">
                     <Activity className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="text-base font-bold text-[#002654] tracking-tight">
-                      System Health & API Telemetry
+                    <h3 className="text-base font-bold text-[#002654] dark:text-[#E7F2FF] tracking-tight">
+                      System Health & Performance
                     </h3>
-                    <p className="text-xs text-[#737781] font-medium">
-                      Real-time response latencies across health data services
+                    <p className="text-xs text-[#737781] dark:text-[#94A3B8] font-medium">
+                      Live response times across patient and clinic services
                     </p>
                   </div>
                 </div>
                 <Badge variant="emerald" size="sm" dot>
-                  Healthy (99.98% SLA)
+                  Healthy (99.98% Uptime)
                 </Badge>
               </div>
 
@@ -291,10 +310,14 @@ export default function DashboardPage() {
                 {/* Telemetry Item 1 */}
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between text-xs font-medium">
-                    <span className="text-[#121D27]">WebRTC Encrypted Teleconsultation Relay</span>
-                    <span className="text-[#00875A] font-bold">18ms • Optimal</span>
+                    <span className="text-[#121D27] dark:text-[#F1F5F9]">
+                      Video & Audio Teleconsultation Service
+                    </span>
+                    <span className="text-[#00875A] dark:text-[#10B981] font-bold">
+                      18ms • Optimal
+                    </span>
                   </div>
-                  <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                  <div className="w-full h-2 rounded-full bg-slate-100 dark:bg-[#1E3046] overflow-hidden">
                     <div className="h-full rounded-full bg-gradient-to-r from-[#002654] via-[#00A896] to-[#00875A] w-[95%]" />
                   </div>
                 </div>
@@ -302,10 +325,14 @@ export default function DashboardPage() {
                 {/* Telemetry Item 2 */}
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between text-xs font-medium">
-                    <span className="text-[#121D27]">Prescription AI OCR Neural Parser</span>
-                    <span className="text-[#00A896] font-bold">42ms • Stable</span>
+                    <span className="text-[#121D27] dark:text-[#F1F5F9]">
+                      Prescription AI & Document Scanner
+                    </span>
+                    <span className="text-[#00A896] dark:text-[#0ED2B0] font-bold">
+                      42ms • Stable
+                    </span>
                   </div>
-                  <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                  <div className="w-full h-2 rounded-full bg-slate-100 dark:bg-[#1E3046] overflow-hidden">
                     <div className="h-full rounded-full bg-gradient-to-r from-[#002654] to-[#00A896] w-[82%]" />
                   </div>
                 </div>
@@ -313,10 +340,14 @@ export default function DashboardPage() {
                 {/* Telemetry Item 3 */}
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between text-xs font-medium">
-                    <span className="text-[#121D27]">JazzCash / EasyPaisa Payment Rails</span>
-                    <span className="text-amber-600 font-bold">Maintenance Hold</span>
+                    <span className="text-[#121D27] dark:text-[#F1F5F9]">
+                      Mobile Banking & Payments
+                    </span>
+                    <span className="text-amber-600 dark:text-amber-400 font-bold">
+                      Scheduled Maintenance
+                    </span>
                   </div>
-                  <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                  <div className="w-full h-2 rounded-full bg-slate-100 dark:bg-[#1E3046] overflow-hidden">
                     <div className="h-full rounded-full bg-amber-500 w-[20%]" />
                   </div>
                 </div>
@@ -327,17 +358,17 @@ export default function DashboardPage() {
           {/* Right Col: Recent Audit Stream & Admin Shortcuts */}
           <div className="space-y-8">
             {/* Audit Stream */}
-            <div className="bg-white/95 backdrop-blur-md rounded-3xl border border-slate-200/70 shadow-[0_4px_20px_-4px_rgba(0,38,84,0.05)] p-5 space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+            <div className="bg-white/95 dark:bg-[#111C2A] backdrop-blur-md rounded-3xl border border-slate-200/70 dark:border-[#1E3046] shadow-[0_4px_20px_-4px_rgba(0,38,84,0.05)] p-5 space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-[#1E3046]">
                 <div className="flex items-center gap-2">
-                  <Clock className="w-4 h-4 text-[#002654]" />
-                  <h3 className="text-sm font-bold text-[#002654] tracking-tight">
+                  <Clock className="w-4 h-4 text-[#002654] dark:text-[#ABC7FE]" />
+                  <h3 className="text-sm font-bold text-[#002654] dark:text-[#E7F2FF] tracking-tight">
                     Recent Audit Activity
                   </h3>
                 </div>
                 <Link
                   href="/audit-logs"
-                  className="text-xs font-semibold text-[#00A896] hover:underline"
+                  className="text-xs font-semibold text-[#00A896] dark:text-[#0ED2B0] hover:underline"
                 >
                   Logs
                 </Link>
@@ -381,26 +412,26 @@ export default function DashboardPage() {
             </div>
 
             {/* Quick Links Card */}
-            <div className="bg-gradient-to-br from-[#F7F9FF] to-[#EDF4FF] rounded-3xl border border-slate-200/80 p-5 space-y-3 shadow-xs">
-              <h4 className="text-xs font-bold text-[#002654] uppercase tracking-wider">
+            <div className="bg-gradient-to-br from-[#F7F9FF] to-[#EDF4FF] dark:from-[#111C2A] dark:to-[#162436] rounded-3xl border border-slate-200/80 dark:border-[#1E3046] p-5 space-y-3 shadow-xs">
+              <h4 className="text-xs font-bold text-[#002654] dark:text-[#ABC7FE] uppercase tracking-wider">
                 Quick Administrative Tasks
               </h4>
               <div className="space-y-2">
                 <Link
                   href="/users"
-                  className="block p-3 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200/80 text-xs font-semibold text-[#121D27] shadow-xs transition-all hover:translate-x-0.5"
+                  className="block p-3 rounded-2xl bg-white dark:bg-[#162436] hover:bg-slate-50 dark:hover:bg-[#1E3046] border border-slate-200/80 dark:border-[#1E3046] text-xs font-semibold text-[#121D27] dark:text-[#F1F5F9] shadow-xs transition-all hover:translate-x-0.5"
                 >
                   Inspect User Lifecycle & Accounts
                 </Link>
                 <Link
                   href="/organizations"
-                  className="block p-3 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200/80 text-xs font-semibold text-[#121D27] shadow-xs transition-all hover:translate-x-0.5"
+                  className="block p-3 rounded-2xl bg-white dark:bg-[#162436] hover:bg-slate-50 dark:hover:bg-[#1E3046] border border-slate-200/80 dark:border-[#1E3046] text-xs font-semibold text-[#121D27] dark:text-[#F1F5F9] shadow-xs transition-all hover:translate-x-0.5"
                 >
                   Manage Hospitals & Clinical Facilities
                 </Link>
                 <Link
                   href="/feature-flags"
-                  className="block p-3 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200/80 text-xs font-semibold text-[#121D27] shadow-xs transition-all hover:translate-x-0.5"
+                  className="block p-3 rounded-2xl bg-white dark:bg-[#162436] hover:bg-slate-50 dark:hover:bg-[#1E3046] border border-slate-200/80 dark:border-[#1E3046] text-xs font-semibold text-[#121D27] dark:text-[#F1F5F9] shadow-xs transition-all hover:translate-x-0.5"
                 >
                   Configure System Kill-Switches
                 </Link>
