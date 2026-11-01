@@ -25,6 +25,7 @@ import {
   Phone,
   Mail,
   Laptop,
+  RefreshCw,
 } from 'lucide-react';
 
 export default function UserManagementPage() {
@@ -56,6 +57,7 @@ export default function UserManagementPage() {
     user: null,
   });
   const [isProcessingAction, setIsProcessingAction] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
   const fetchUsers = useCallback(async () => {
     setLoading(true);
@@ -74,6 +76,25 @@ export default function UserManagementPage() {
       setLoading(false);
     }
   }, [searchTerm, roleFilter, statusFilter, verificationFilter, toastError]);
+
+  const handleRefresh = async () => {
+    setIsRefreshing(true);
+    try {
+      const res = await userService.getUsers({
+        search: searchTerm,
+        role: roleFilter,
+        status: statusFilter,
+        verificationStatus: verificationFilter,
+      });
+      setUsers(res.users);
+      setTotalCount(res.total);
+      info('User Directory Updated', 'Latest user accounts and sessions loaded.');
+    } catch {
+      toastError('Refresh Failed', 'Unable to refresh user directory.');
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
 
   useEffect(() => {
     fetchUsers();
@@ -210,31 +231,43 @@ export default function UserManagementPage() {
         {/* Header & Metric Summary */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h2 className="text-xl sm:text-2xl font-extrabold text-[#002654] tracking-tight">
-              User Directory & Session Governance
+            <h2 className="text-xl sm:text-2xl font-extrabold text-[#002654] dark:text-[#F1F5F9] tracking-tight">
+              User Accounts & Sessions
             </h2>
-            <p className="text-xs text-[#737781] mt-0.5">
-              Manage patient identities, clinician credentials, account restrictions, and security
-              tokens
+            <p className="text-xs text-[#737781] dark:text-[#94A3B8] mt-0.5">
+              View and manage registered patients, doctors, and their active login sessions
             </p>
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-[#002654] shadow-sm">
-              Total Users: <strong className="text-[#00A896]">{totalCount}</strong>
+            <span className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-white dark:bg-[#111C2A] border border-slate-200 dark:border-[#1E3046] text-[#002654] dark:text-[#ABC7FE] shadow-sm">
+              Total Users:{' '}
+              <strong className="text-[#00A896] dark:text-[#0ED2B0]">{totalCount}</strong>
             </span>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleRefresh}
+              isLoading={isRefreshing}
+              leftIcon={
+                <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
+              }
+              className="dark:bg-[#111C2A] dark:border-[#1E3046] dark:text-[#ABC7FE] dark:hover:bg-[#162436] shadow-sm"
+            >
+              Refresh
+            </Button>
           </div>
         </div>
 
         {/* Filter & Search Bar Surface */}
-        <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-[0_2px_8px_-2px_rgba(11,60,120,0.05)] space-y-3">
+        <div className="bg-white dark:bg-[#111C2A] p-4 rounded-2xl border border-slate-200/80 dark:border-[#1E3046] shadow-[0_2px_8px_-2px_rgba(11,60,120,0.05)] space-y-3">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
             {/* Search Input */}
             <div className="md:col-span-1">
               <SearchInput
                 value={searchTerm}
                 onChange={setSearchTerm}
-                placeholder="Search by name, email, PMDC..."
+                placeholder="Search by name, email, medical license..."
               />
             </div>
 
@@ -274,7 +307,7 @@ export default function UserManagementPage() {
                 onChange={(e) => setVerificationFilter(e.target.value)}
                 options={[
                   { label: 'All Verification States', value: 'all' },
-                  { label: 'Verified PMDC Doctor', value: 'verified' },
+                  { label: 'Verified Medical Doctor', value: 'verified' },
                   { label: 'Pending Verification', value: 'pending' },
                   { label: 'Unverified / Patient', value: 'unverified' },
                   { label: 'Rejected', value: 'rejected' },
@@ -288,8 +321,8 @@ export default function UserManagementPage() {
         <div className="bg-white dark:bg-[#111C2A] rounded-2xl border border-slate-200/80 dark:border-[#1E3046] shadow-[0_2px_8px_-2px_rgba(11,60,120,0.05)] overflow-hidden transition-colors">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="bg-[#F7F9FF] dark:bg-[#0F1A27] border-b border-slate-200/80 dark:border-[#1E3046] text-[11px] font-bold uppercase tracking-wider text-[#434750] dark:text-[#8DA8DE]">
+              <thead className="bg-[#F7F9FF] dark:bg-[#162436]">
+                <tr className="border-b border-slate-200/80 dark:border-[#1E3046] text-[11px] font-bold uppercase tracking-wider text-[#002654] dark:text-[#ABC7FE]">
                   <th className="py-3.5 px-5">User & Contact</th>
                   <th className="py-3.5 px-4">Role</th>
                   <th className="py-3.5 px-4">Verification</th>
@@ -321,7 +354,10 @@ export default function UserManagementPage() {
                     const isSuspended = user.status === 'suspended';
 
                     return (
-                      <tr key={user.id} className="hover:bg-[#F7F9FF]/70 transition-colors group">
+                      <tr
+                        key={user.id}
+                        className="hover:bg-[#F7F9FF]/70 dark:hover:bg-white/[0.04] transition-colors group"
+                      >
                         {/* User & Contact */}
                         <td className="py-3.5 px-5">
                           <div className="flex items-center gap-3">
@@ -329,12 +365,14 @@ export default function UserManagementPage() {
                               {getInitials(user.fullName)}
                             </div>
                             <div className="min-w-0">
-                              <p className="font-bold text-[#121D27] truncate group-hover:text-[#002654]">
+                              <p className="font-bold text-[#121D27] dark:text-[#F1F5F9] truncate group-hover:text-[#002654] dark:group-hover:text-[#ABC7FE]">
                                 {user.fullName}
                               </p>
-                              <p className="text-xs text-[#737781] truncate">{user.email}</p>
+                              <p className="text-xs text-[#737781] dark:text-[#94A3B8] truncate">
+                                {user.email}
+                              </p>
                               {user.pmdcNumber && (
-                                <p className="text-[11px] text-[#006B5F] font-mono mt-0.5">
+                                <p className="text-[11px] text-[#006B5F] dark:text-[#0ED2B0] font-mono mt-0.5">
                                   PMDC: {user.pmdcNumber}
                                 </p>
                               )}
@@ -388,10 +426,12 @@ export default function UserManagementPage() {
                           <div className="flex items-center gap-1.5">
                             <span
                               className={`w-2 h-2 rounded-full ${
-                                user.activeSessionsCount > 0 ? 'bg-[#00875A]' : 'bg-slate-300'
+                                user.activeSessionsCount > 0
+                                  ? 'bg-[#00875A] dark:bg-[#10B981]'
+                                  : 'bg-slate-300 dark:bg-slate-600'
                               }`}
                             />
-                            <span className="text-xs font-semibold text-[#121D27]">
+                            <span className="text-xs font-semibold text-[#121D27] dark:text-[#F1F5F9]">
                               {user.activeSessionsCount}{' '}
                               {user.activeSessionsCount === 1 ? 'session' : 'sessions'}
                             </span>
@@ -399,7 +439,7 @@ export default function UserManagementPage() {
                         </td>
 
                         {/* Last Activity */}
-                        <td className="py-3.5 px-4 text-xs text-[#737781]">
+                        <td className="py-3.5 px-4 text-xs text-[#737781] dark:text-[#94A3B8]">
                           {formatTimeAgo(user.lastActiveAt)}
                         </td>
 
@@ -410,7 +450,7 @@ export default function UserManagementPage() {
                             <Button
                               variant="ghost"
                               size="sm"
-                              className="h-8 px-2 text-[#002654] hover:bg-slate-100"
+                              className="h-8 px-2 text-[#002654] dark:text-[#ABC7FE] hover:bg-slate-100 dark:hover:bg-white/10"
                               onClick={() => {
                                 setSelectedUser(user);
                                 setDetailsModalOpen(true);
@@ -425,7 +465,7 @@ export default function UserManagementPage() {
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                className="h-8 px-2 text-amber-700 hover:bg-amber-50"
+                                className="h-8 px-2 text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/40"
                                 onClick={() => handleOpenAction('revoke_sessions', user)}
                                 title="Revoke All Active Sessions"
                               >
@@ -438,7 +478,7 @@ export default function UserManagementPage() {
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                className="h-8 px-2 text-[#00875A] hover:bg-emerald-50"
+                                className="h-8 px-2 text-[#00875A] dark:text-[#10B981] hover:bg-emerald-50 dark:hover:bg-emerald-950/40"
                                 onClick={() => handleOpenAction('activate', user)}
                                 title="Restore User to Active Standing"
                               >
@@ -449,7 +489,7 @@ export default function UserManagementPage() {
                                 <Button
                                   variant="ghost"
                                   size="sm"
-                                  className="h-8 px-2 text-amber-600 hover:bg-amber-50"
+                                  className="h-8 px-2 text-amber-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/40"
                                   onClick={() => handleOpenAction('suspend', user)}
                                   title="Suspend User Profile"
                                 >
@@ -538,18 +578,20 @@ export default function UserManagementPage() {
           >
             <div className="space-y-6">
               {/* Profile Card Header */}
-              <div className="flex items-start justify-between p-4 rounded-xl bg-[#F7F9FF] border border-slate-200">
+              <div className="flex items-start justify-between p-4 rounded-xl bg-[#F7F9FF] dark:bg-[#162436] border border-slate-200 dark:border-[#1E3046]">
                 <div className="flex items-center gap-3.5">
                   <div className="w-12 h-12 rounded-xl bg-gradient-to-tr from-[#002654] to-[#00A896] text-white flex items-center justify-center font-extrabold text-base shadow-sm">
                     {getInitials(selectedUser.fullName)}
                   </div>
                   <div>
-                    <h4 className="text-base font-bold text-[#002654]">{selectedUser.fullName}</h4>
-                    <p className="text-xs text-[#737781] flex items-center gap-1.5 mt-0.5">
+                    <h4 className="text-base font-bold text-[#002654] dark:text-[#E7F2FF]">
+                      {selectedUser.fullName}
+                    </h4>
+                    <p className="text-xs text-[#737781] dark:text-[#94A3B8] flex items-center gap-1.5 mt-0.5">
                       <Mail className="w-3.5 h-3.5" />
                       <span>{selectedUser.email}</span>
                     </p>
-                    <p className="text-xs text-[#737781] flex items-center gap-1.5 mt-0.5">
+                    <p className="text-xs text-[#737781] dark:text-[#94A3B8] flex items-center gap-1.5 mt-0.5">
                       <Phone className="w-3.5 h-3.5" />
                       <span>{selectedUser.phone}</span>
                     </p>
@@ -568,16 +610,16 @@ export default function UserManagementPage() {
 
               {/* Block/Suspension Notice */}
               {selectedUser.status === 'blocked' && (
-                <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-900 space-y-1">
-                  <p className="font-bold text-[#BA1A1A] flex items-center gap-1.5">
+                <div className="p-3.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/50 text-xs text-red-900 dark:text-red-200 space-y-1">
+                  <p className="font-bold text-[#BA1A1A] dark:text-red-400 flex items-center gap-1.5">
                     <ShieldAlert className="w-4 h-4" />
                     <span>Account Is Currently Blocked</span>
                   </p>
-                  <p className="text-[#434750]">
+                  <p className="text-[#434750] dark:text-slate-300">
                     <strong>Reason:</strong> {selectedUser.blockedReason || 'Policy Violation'}
                   </p>
                   {selectedUser.blockedAt && (
-                    <p className="text-[11px] text-slate-500">
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
                       Blocked on {formatDate(selectedUser.blockedAt)}
                     </p>
                   )}
@@ -585,16 +627,16 @@ export default function UserManagementPage() {
               )}
 
               {selectedUser.status === 'suspended' && (
-                <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1">
-                  <p className="font-bold text-amber-800 flex items-center gap-1.5">
+                <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/50 text-xs text-amber-900 dark:text-amber-200 space-y-1">
+                  <p className="font-bold text-amber-800 dark:text-amber-400 flex items-center gap-1.5">
                     <Clock className="w-4 h-4" />
                     <span>Account Suspended Temporarily</span>
                   </p>
-                  <p className="text-[#434750]">
+                  <p className="text-[#434750] dark:text-slate-300">
                     <strong>Reason:</strong> {selectedUser.suspensionReason || 'Operational Review'}
                   </p>
                   {selectedUser.suspendedUntil && (
-                    <p className="text-[11px] text-amber-700 font-semibold">
+                    <p className="text-[11px] text-amber-700 dark:text-amber-300 font-semibold">
                       Suspended until {formatDate(selectedUser.suspendedUntil)}
                     </p>
                   )}
@@ -603,60 +645,64 @@ export default function UserManagementPage() {
 
               {/* Clinical & Role Metadata */}
               <div className="grid grid-cols-2 gap-4 text-xs">
-                <div className="p-3 rounded-lg border border-slate-100 bg-slate-50 space-y-1">
-                  <span className="text-[#737781] block">Account Role</span>
-                  <span className="font-bold text-[#002654] capitalize text-sm">
+                <div className="p-3 rounded-lg border border-slate-100 dark:border-[#1E3046] bg-slate-50 dark:bg-[#162436] space-y-1">
+                  <span className="text-[#737781] dark:text-[#94A3B8] block">Account Role</span>
+                  <span className="font-bold text-[#002654] dark:text-[#ABC7FE] capitalize text-sm">
                     {selectedUser.role === 'both'
                       ? 'Dual Role (Doctor + Patient)'
                       : selectedUser.role}
                   </span>
                 </div>
 
-                <div className="p-3 rounded-lg border border-slate-100 bg-slate-50 space-y-1">
-                  <span className="text-[#737781] block">PMDC License #</span>
-                  <span className="font-bold text-[#002654] font-mono text-sm">
+                <div className="p-3 rounded-lg border border-slate-100 dark:border-[#1E3046] bg-slate-50 dark:bg-[#162436] space-y-1">
+                  <span className="text-[#737781] dark:text-[#94A3B8] block">
+                    Medical License #
+                  </span>
+                  <span className="font-bold text-[#002654] dark:text-[#ABC7FE] font-mono text-sm">
                     {selectedUser.pmdcNumber || 'Not Applicable (Patient)'}
                   </span>
                 </div>
 
-                <div className="p-3 rounded-lg border border-slate-100 bg-slate-50 space-y-1">
-                  <span className="text-[#737781] block">Medical Specialization</span>
-                  <span className="font-bold text-[#00A896] text-sm">
+                <div className="p-3 rounded-lg border border-slate-100 dark:border-[#1E3046] bg-slate-50 dark:bg-[#162436] space-y-1">
+                  <span className="text-[#737781] dark:text-[#94A3B8] block">
+                    Medical Specialization
+                  </span>
+                  <span className="font-bold text-[#00A896] dark:text-[#0ED2B0] text-sm">
                     {selectedUser.specialization || 'General / Patient'}
                   </span>
                 </div>
 
-                <div className="p-3 rounded-lg border border-slate-100 bg-slate-50 space-y-1">
-                  <span className="text-[#737781] block">Registered On</span>
-                  <span className="font-bold text-[#121D27] text-sm">
+                <div className="p-3 rounded-lg border border-slate-100 dark:border-[#1E3046] bg-slate-50 dark:bg-[#162436] space-y-1">
+                  <span className="text-[#737781] dark:text-[#94A3B8] block">Registered On</span>
+                  <span className="font-bold text-[#121D27] dark:text-[#F1F5F9] text-sm">
                     {formatDate(selectedUser.createdAt)}
                   </span>
                 </div>
               </div>
 
               {/* Active Sessions Telemetry */}
-              <div className="border border-slate-200 rounded-xl p-4 space-y-3">
+              <div className="border border-slate-200 dark:border-[#1E3046] rounded-xl p-4 space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <Laptop className="w-4 h-4 text-[#002654]" />
-                    <h5 className="text-xs font-bold text-[#002654] uppercase tracking-wider">
+                    <Laptop className="w-4 h-4 text-[#002654] dark:text-[#ABC7FE]" />
+                    <h5 className="text-xs font-bold text-[#002654] dark:text-[#E7F2FF] uppercase tracking-wider">
                       Active Device Sessions ({selectedUser.activeSessionsCount})
                     </h5>
                   </div>
                 </div>
 
                 {selectedUser.activeSessionsCount === 0 ? (
-                  <p className="text-xs text-[#737781]">
-                    No active terminal or mobile sessions detected.
+                  <p className="text-xs text-[#737781] dark:text-[#94A3B8]">
+                    No active device sessions found.
                   </p>
                 ) : (
                   <div className="space-y-2 text-xs">
-                    <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-between">
+                    <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-[#162436] border border-slate-200 dark:border-[#1E3046] flex items-center justify-between">
                       <div>
-                        <p className="font-semibold text-[#121D27]">
+                        <p className="font-semibold text-[#121D27] dark:text-[#F1F5F9]">
                           Chrome 122 on Windows 11 (Desktop)
                         </p>
-                        <p className="text-[11px] text-slate-500">
+                        <p className="text-[11px] text-slate-500 dark:text-[#94A3B8]">
                           IP: 182.185.122.90 • Islamabad, PK
                         </p>
                       </div>
