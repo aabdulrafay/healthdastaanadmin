@@ -1,7 +1,7 @@
 # HealthDastaan Admin Frontend — Full Architecture Details & Current System State
 
 > **Last Updated**: November 1, 2026  
-> **Status**: Production-Ready, 100% Passing Unit Tests (29/29), 0 TypeScript Errors, 0 Linter Warnings, Standalone Docker & Vercel Optimized Build.  
+> **Status**: Production-Ready, 100% Passing Unit Tests (32/32), 0 TypeScript Errors, 0 Linter Warnings, Standalone Docker & Vercel Optimized Build.  
 > **Framework**: Next.js 16.4.3 (Turbopack, App Router, React 19)  
 > **Brand & Design System**: Clinical Vitality (Deep Oceanic Blue `#002654`, Electric Cyan `#00A896` / `#0ED2B0`, Leaf Emerald `#00875A`)
 
@@ -16,16 +16,17 @@ The **HealthDastaan Admin Portal** is an enterprise-grade administrative control
 1. **System Administration & Public Readiness**: Refined authentication portal displaying the official brand emblem, URL-safe asset paths, and zero technical leaks.
 2. **Multi-Tier Rate-Limiting & Security Lockout**: Client-side countdown lockout (60s after 5 consecutive failures), edge proxy rate-limiting, and account-level brute-force defense.
 3. **Anti-Enumeration & Generic Error Architecture**: All authentication rejections return unified non-differentiating errors; network gateways mask internal hostnames and stack traces.
-4. **SSRF & Path Traversal Prevention**: Strict regex-whitelisted proxy path validation (`/^[a-zA-Z0-9_\-]+$/`) blocking directory traversal and cloud metadata IP ranges (`169.254.169.254`).
-5. **CSRF & Tight CORS Enforcement**: Sec-Fetch-Site and Origin verification on all mutating proxy verbs (`POST`, `PUT`, `PATCH`, `DELETE`) with zero wildcard `*` CORS allowances.
-6. **Clinical File Upload Security**: Multi-tier file validator inspecting magic byte signatures, 5MB size caps, and strictly prohibiting SVG formats to prevent stored XSS attacks.
-7. **Structured Log Sanitization**: Automated recursive PII, token, and Pakistani CNIC (`maskCNIC`) masking prior to logging or diagnostic telemetry.
-8. **Dual-Role User & Session Governance**: Manages unified user profiles supporting simultaneous Patient and Practitioner identities, with account blocking and instantaneous refresh token revocation.
-9. **Medical Credential Verification**: End-to-end PMDC (Pakistan Medical & Dental Council) license review, qualification inspection, and medical degree verification.
-10. **Healthcare Organizations & Facilities Management**: Full multi-tenant governance over Hospitals, Clinics, Diagnostic Laboratories, Individual Doctor Practices, and linked OAuth2 EHR/FHIR API clients.
-11. **Dynamic Feature Flags & Real-time Kill Switches**: Instantaneous activation/deactivation of core platform endpoints without requiring code redeployments.
-12. **Immutable Regulatory Audit Logging**: Append-only audit trail recording every administrative decision with actor tracking and regulatory justification notes.
-13. **High-Efficiency API Proxy Architecture**: Built-in same-origin reverse proxy (`/api/proxy/[...path]`) and concurrent in-flight request deduplication eliminating browser CORS failures and minimizing network roundtrips.
+4. **API-First Form Schema Synchronization**: Strict adherence to backend DTO whitelists (`fullName`, `email`, `password`, `roles`, `isSuperAdmin`, `department`, `phone`), stripping non-whitelisted UI state and preventing HTTP 400 `forbidNonWhitelisted` validation errors.
+5. **SSRF & Path Traversal Prevention**: Strict regex-whitelisted proxy path validation (`/^[a-zA-Z0-9_\-]+$/`) blocking directory traversal and cloud metadata IP ranges (`169.254.169.254`).
+6. **CSRF & Tight CORS Enforcement**: Sec-Fetch-Site and Origin verification on all mutating proxy verbs (`POST`, `PUT`, `PATCH`, `DELETE`) with zero wildcard `*` CORS allowances.
+7. **Clinical File Upload Security**: Multi-tier file validator inspecting magic byte signatures, 5MB size caps, and strictly prohibiting SVG formats to prevent stored XSS attacks.
+8. **Structured Log Sanitization**: Automated recursive PII, token, and Pakistani CNIC (`maskCNIC`) masking prior to logging or diagnostic telemetry.
+9. **Dual-Role User & Session Governance**: Manages unified user profiles supporting simultaneous Patient and Practitioner identities, with account blocking and instantaneous refresh token revocation.
+10. **Medical Credential Verification**: End-to-end PMDC (Pakistan Medical & Dental Council) license review, qualification inspection, and medical degree verification.
+11. **Healthcare Organizations & Facilities Management**: Full multi-tenant governance over Hospitals, Clinics, Diagnostic Laboratories, Individual Doctor Practices, and linked OAuth2 EHR/FHIR API clients.
+12. **Dynamic Feature Flags & Real-time Kill Switches**: Instantaneous activation/deactivation of core platform endpoints without requiring code redeployments.
+13. **Immutable Regulatory Audit Logging**: Append-only audit trail recording every administrative decision with actor tracking and regulatory justification notes.
+14. **High-Efficiency API Proxy Architecture**: Built-in same-origin reverse proxy (`/api/proxy/[...path]`) and concurrent in-flight request deduplication eliminating browser CORS failures and minimizing network roundtrips.
 
 ---
 
@@ -142,8 +143,10 @@ Access permissions are enforced dynamically across routes via [`RoleGuard.tsx`](
 ### 5.8 Administrator Governance (`/admins`)
 
 - **Privileged Identity Management**: Provisioning and updating administrator accounts and department assignments.
+- **Exact DTO Whitelist Synchronization**: Aligns with backend `CreateAdminDto` (`fullName`, `email`, `password`, `roles`, `isSuperAdmin`, `department`, `phone`).
 - **Cryptographic Password Generator**: Auto-generates compliant temporary passwords (`Admin@2026Xy7!`).
 - **Fail-Safe Protection**: Safeguarded against self-deletion or removing the last active Super Admin.
+- **Automated Wire Testing**: Dedicated unit tests ([`services/__tests__/adminService.test.ts`](file:///services/__tests__/adminService.test.ts)) asserting zero forbidden keys sent to backend.
 
 ---
 
@@ -196,10 +199,11 @@ Linter (npm run lint):
   Status:  0 Errors, 0 Warnings (eslint)
 
 Unit Tests (npm test):
-  Test Suites: 8 passed, 8 total
-  Tests:       29 passed, 29 total
-  Duration:    ~7.0s
+  Test Suites: 9 passed, 9 total
+  Tests:       32 passed, 32 total
+  Duration:    ~8.0s
   Suites:
+    ✓ services/__tests__/adminService.test.ts (3 tests)
     ✓ lib/__tests__/fileValidation.test.ts (6 tests)
     ✓ lib/__tests__/sanitizer.test.ts (3 tests)
     ✓ services/__tests__/apiClient.test.ts (4 tests)

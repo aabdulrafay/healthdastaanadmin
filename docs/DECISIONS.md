@@ -543,3 +543,42 @@ Application logs and client diagnostic streams frequently ingest request and res
 
 - **Positive:** Complete prevention of credential leakage and PII exposure in diagnostic logs.
 - **Positive:** Full alignment with international and regional healthcare privacy regulations.
+
+---
+
+## ADR 019: Strict API-First Input Schema Alignment & DTO Whitelist Compliance
+
+### Status
+
+Accepted
+
+### Context
+
+The HealthDastaan backend enforces strict NestJS `ValidationPipe` with `whitelist: true` and `forbidNonWhitelisted: true`. Any HTTP request body containing keys that are not explicitly defined and decorated with `class-validator` annotations in backend DTOs (e.g. `CreateAdminDto`, `UpdateAdminDto`) is rejected immediately with HTTP `400 Bad Request` (`property <key> should not exist`).
+
+A common frontend failure mode occurs when UI forms contain fields using divergent naming conventions (e.g. `name` instead of `fullName`, `temporaryPassword` instead of `password`, or UI-only convenience arrays like `privileges`) or placeholder values with formatting violations (e.g. `phoneNumber = "+92 300 0000000"` failing strict E.164 regex checks).
+
+### Decision
+
+Mandate an **API-First Form & Input Engineering Standard** across the entire HealthDastaan Admin Portal:
+
+1. **Pre-Implementation API DTO Verification**:
+   - Before creating or modifying any form, modal, or input control in the frontend, developers and agents must inspect the corresponding backend DTO in `healthdastaanbackend/src/modules/*/dto/` or Swagger OpenAPI specification at `/v1/docs`.
+   - UI input field names and state models must mirror backend DTO properties directly (`fullName`, `email`, `password`, `roles`, `isSuperAdmin`, `department`, `phone`).
+
+2. **Strict Wire-Format Whitelist Construction**:
+   - Service layers ([`services/adminService.ts`](file:///services/adminService.ts), etc.) must explicitly construct HTTP request bodies matching the backend DTO whitelist.
+   - Internal UI state, display-only tags, and client-side helper fields must be stripped prior to JSON serialization.
+   - Optional parameters (such as `phone`) must only be included if populated with valid, sanitized data conforming to backend constraints (e.g. removing spaces and matching `/^(\+?[1-9]\d{7,14}|03\d{9})$/`). Empty or invalid phone strings must never be transmitted.
+
+3. **Dual-Key Compatibility**:
+   - Frontend TypeScript interfaces (e.g. `CreateAdminPayload`, `UpdateAdminPayload`, `AdminAccount`) support both canon backend keys (`fullName`, `password`) and UI aliases (`name`, `temporaryPassword`) to ensure resilient component rendering without leaking invalid keys over the wire.
+
+4. **Automated Wire-Payload Testing**:
+   - Every service that executes mutating API calls must maintain unit tests (e.g. [`services/__tests__/adminService.test.ts`](file:///services/__tests__/adminService.test.ts)) asserting that the outgoing JSON payload matches backend DTO contracts and contains zero forbidden non-whitelisted keys.
+
+### Consequences
+
+- **Positive:** Complete elimination of `400 Bad Request: property should not exist` errors caused by `forbidNonWhitelisted: true`.
+- **Positive:** New administrator accounts, user mutations, and organization updates succeed deterministically against real backend endpoints.
+- **Positive:** Clean contract synchronization between Next.js frontend and NestJS backend repositories.
