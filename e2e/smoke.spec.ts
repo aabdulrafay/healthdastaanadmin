@@ -16,7 +16,7 @@ test.describe('HealthDastaan Admin Smoke Suite', () => {
     await page.goto('/login');
 
     await expect(page).toHaveTitle(/HealthDastaan Admin/i);
-    await expect(page.getByAltText('HealthDastaan')).toBeVisible();
+    await expect(page.getByAltText('HealthDastaan').first()).toBeVisible();
     await expect(page.getByText('System Administration Portal')).toBeVisible();
 
     await expect(page.getByLabel(/Administrator Email/i)).toBeVisible();
@@ -47,7 +47,9 @@ test.describe('HealthDastaan Admin Smoke Suite', () => {
 
     // Verify redirected to Dashboard
     await expect(page).toHaveURL(/\/(#.*)?$/);
-    await expect(page.getByText(/Clinical Mesh: Operational/i)).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText(/HealthDastaan Services: Running Smoothly/i)).toBeVisible({
+      timeout: 10000,
+    });
     await expect(page.getByText('Total Registered Users')).toBeVisible();
     await expect(page.getByText('Pending Doctor Verifications')).toBeVisible();
 
@@ -68,16 +70,18 @@ test.describe('HealthDastaan Admin Smoke Suite', () => {
     await page.getByLabel(/Administrator Email/i).fill(TEST_ADMIN_EMAIL);
     await page.getByLabel(/Security Password/i).fill(TEST_ADMIN_PASSWORD);
     await page.getByRole('button', { name: /Sign In to Console/i }).click();
-    await expect(page.getByText(/Clinical Mesh: Operational/i)).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText(/HealthDastaan Services: Running Smoothly/i)).toBeVisible({
+      timeout: 10000,
+    });
 
     // Navigate to User Management
     await page.getByRole('link', { name: 'User Management' }).click();
     await expect(page).toHaveURL(/\/users/);
-    await expect(page.getByText('User Directory & Session Governance')).toBeVisible();
+    await expect(page.getByText('User Accounts & Sessions')).toBeVisible();
 
     // Navigate to Feature Flags & APIs
     await page.getByRole('link', { name: 'Feature Flags & APIs' }).click();
     await expect(page).toHaveURL(/\/feature-flags/);
-    await expect(page.getByText('Feature Flags & API Endpoint Control')).toBeVisible();
+    await expect(page.getByText('Feature Settings & Service Controls')).toBeVisible();
   });
 });
