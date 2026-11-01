@@ -127,7 +127,15 @@ export default function LoginPage() {
               width={240}
               height={153}
               priority
-              className="h-16 sm:h-20 w-auto object-contain transition-transform duration-300 hover:scale-102"
+              className="h-16 sm:h-20 w-auto object-contain transition-transform duration-300 hover:scale-102 dark:hidden"
+            />
+            <Image
+              src="/logo-white.png"
+              alt="HealthDastaan"
+              width={240}
+              height={153}
+              priority
+              className="h-16 sm:h-20 w-auto object-contain transition-transform duration-300 hover:scale-102 hidden dark:block"
             />
           </div>
 
@@ -229,19 +237,19 @@ export default function LoginPage() {
             </div>
 
             <div className="flex items-center justify-between text-xs">
-              <label className="flex items-center gap-2 cursor-pointer text-[#434750] font-medium">
+              <label className="flex items-center gap-2 cursor-pointer text-[#434750] dark:text-[#CBD5E1] font-medium">
                 <input
                   type="checkbox"
                   checked={rememberMe}
                   onChange={(e) => setRememberMe(e.target.checked)}
                   disabled={cooldownSeconds > 0}
-                  className="rounded-md text-[#002654] focus:ring-[#00a896] w-4 h-4 border-slate-300"
+                  className="rounded-md text-[#002654] focus:ring-[#00a896] w-4 h-4 border-slate-300 dark:border-[#1E3046] dark:bg-[#162436]"
                 />
                 <span>Remember me</span>
               </label>
               <a
                 href="mailto:support@healthdastaan.com"
-                className="text-[#006b5f] hover:underline font-semibold transition-colors"
+                className="text-[#006b5f] dark:text-[#0ED2B0] hover:underline font-semibold transition-colors"
               >
                 Need help?
               </a>
@@ -268,19 +276,23 @@ export default function LoginPage() {
       {/* Modern Professional Footer */}
       <footer className="relative z-10 w-full py-6 text-center">
         <div className="max-w-md mx-auto space-y-2">
-          <div className="flex items-center justify-center gap-4 text-xs font-medium text-[#434750]">
+          <div className="flex items-center justify-center gap-4 text-xs font-medium text-[#434750] dark:text-[#8DA8DE]">
             <a
               href="mailto:support@healthdastaan.com"
-              className="hover:text-[#002654] transition-colors"
+              className="hover:text-[#002654] dark:hover:text-white transition-colors"
             >
               Support
             </a>
-            <span className="text-[#c3c6d1]">•</span>
-            <span className="hover:text-[#002654] transition-colors cursor-pointer">Privacy</span>
-            <span className="text-[#c3c6d1]">•</span>
-            <span className="hover:text-[#002654] transition-colors cursor-pointer">Security</span>
+            <span className="text-[#c3c6d1] dark:text-slate-600">•</span>
+            <span className="hover:text-[#002654] dark:hover:text-white transition-colors cursor-pointer">
+              Privacy
+            </span>
+            <span className="text-[#c3c6d1] dark:text-slate-600">•</span>
+            <span className="hover:text-[#002654] dark:hover:text-white transition-colors cursor-pointer">
+              Security
+            </span>
           </div>
-          <p className="text-xs text-[#737781] tracking-wide font-normal">
+          <p className="text-xs text-[#737781] dark:text-[#64748B] tracking-wide font-normal">
             © 2026 HealthDastaan. All rights reserved.
           </p>
         </div>

@@ -1,10 +1,10 @@
 # HealthDastaan Admin Frontend — Full Architecture Details & Current System State
 
 > **Last Updated**: November 1, 2026  
-> **Status**: Production-Ready, 100% Passing Unit Tests (37/37 across 10 suites), 0 TypeScript Errors, 0 Linter Warnings, Standalone Docker & Vercel Optimized Build.  
+> **Status**: Production-Ready, 100% Passing Unit Tests (40/40 across 11 suites), 0 TypeScript Errors, 0 Linter Warnings, Standalone Docker & Vercel Optimized Build.  
 > **Framework**: Next.js 16.4.3 (Turbopack, App Router, React 19, Tailwind CSS v4)  
 > **Brand & Design System**: Clinical Vitality Dual-Mode (Light `#FAFBFD` / `#F7F9FF` & Dark `#0B131E` / `#111C2A` Oceanic Slate)  
-> **HCI Focus**: Apple-Grade Ergonomic Smoothness, Frosted Glass Translucency, Zero Technical Jargon & Tactile Micro-Interactions  
+> **HCI Focus**: Apple-Grade Ergonomic Smoothness, Frosted Glass Translucency, Zero Technical Jargon, Collapsible ERP Navigation & Tactile Micro-Interactions  
 > **Documentation Note**: This file (`docs/ADMIN_FRONTEND_CURRENT_STATE.md`) is the **single authoritative source of truth** for current frontend state, architecture, and live verification status. Per ADR 021 in `docs/DECISIONS.md`, it is continuously maintained and synchronized with all codebase changes.
 
 ---
@@ -356,6 +356,16 @@ Configured across `next.config.ts` and `vercel.json`:
 - **Timestamp Comparison Protocol**: [`services/userService.ts`](file:///services/userService.ts) now persists a timestamp map (`{ [userId]: revocationEpoch }`). During normalization, if `user.lastLoginAt` exceeds the recorded revocation timestamp (`lastLoginTime > revokedTimestamp`) or the server reports positive active tokens (`activeSessionsCount > 0`), the client revocation marker is automatically purged.
 - **Server Database Truth Parity**: Integrates directly with the backend's live `_count.refreshTokens` query (`where: { revokedAt: null, expiresAt: { gt: new Date() } }`), ensuring real-time session telemetry across all devices.
 
+### 6.7 Phase 5 — Clinical Vitality Theme, Collapsible ERP Navigation, Plain-Language HCI & Universal Refresh Architecture
+
+- **Tailwind v4 Clinical Vitality Tokenization**: Full dual-mode tokens specified in [`app/globals.css`](file:///app/globals.css) using `@custom-variant dark (&:where(.dark, .dark *));`. Light mode uses crisp clinical surfaces (`#FAFBFD`, `#F7F9FF`) with deep navy (`#002654`) and teal (`#00A896`), while dark mode transforms seamlessly into oceanic slate (`#0B131E`, `#111C2A`) with high-contrast text (`#F1F5F9`, `#ABC7FE`).
+- **Anti-FOUC Theme Initialization**: Embedded blocking script in [`app/layout.tsx`](file:///app/layout.tsx) checking `localStorage.getItem('hd_admin_theme')` and OS `prefers-color-scheme`, instantly synchronizing `.dark` on `document.documentElement` before layout paint.
+- **Collapsible ERP Navigation (Desktop & Mobile)**: Built in [`components/layout/Sidebar.tsx`](file:///components/layout/Sidebar.tsx), [`components/layout/Header.tsx`](file:///components/layout/Header.tsx), and [`components/layout/AdminLayout.tsx`](file:///components/layout/AdminLayout.tsx). Users can smoothly collapse or expand the navigation panel via an Apple-grade icon button (`PanelLeftClose` / `PanelLeftOpen`), with fluid spring transitions and persistence in `localStorage` (`hd_sidebar_open`).
+- **Header & Footer De-jargonization**: Removed debug badges (`Backend v1: 24ms`, `PROD`) from the global header. Replaced technical footer jargon with human-centered language: *"HealthDastaan Administration Portal • Secure & Private"*.
+- **Universal 2-Tier Loaders**: Separated full page transitions (`PageLoader`) from data table updates (`DataLoader` / `TableDataLoader`), each engineered with native dual-mode styling and clinical pulse animations.
+- **Human-Centered Plain Language (HCI)**: Eliminated cold technical terminology across all operational modules (e.g. changing *"Clinical Mesh"* to *"Services"*, *"API Telemetry"* to *"System Performance"*, *"Cryptographically timestamped"* to *"Activity history"*, and *"PMDC"* to *"Medical License"*).
+- **Universal Live Refresh Action**: Deployed responsive, Apple-grade "Refresh Data" buttons across all 6 API-powered pages (`Dashboard`, `Users`, `Practitioner Verification`, `Organizations`, `Feature Controls`, `Audit Logs`, `Admins`), featuring real-time loading spinners and ergonomic success toast notifications.
+
 ---
 
 ## 7. Quality Assurance & Test Verification Summary
@@ -371,10 +381,10 @@ Typecheck (npm run typecheck):
 Linter (npm run lint):
   Status:  0 Errors, 0 Warnings (eslint)
 
-Unit Tests (npm test):
-  Test Suites: 10 passed, 10 total
-  Tests:       37 passed, 37 total
-  Duration:    ~8.4s
+Unit Tests (npx vitest run):
+  Test Suites: 11 passed, 11 total
+  Tests:       40 passed, 40 total
+  Duration:    ~12.26s
   Suites:
     ✓ services/__tests__/adminService.test.ts (3 tests)
     ✓ lib/__tests__/fileValidation.test.ts (6 tests)
@@ -385,6 +395,7 @@ Unit Tests (npm test):
     ✓ components/__tests__/RoleGuard.test.tsx (3 tests)
     ✓ components/__tests__/Sidebar.test.tsx (2 tests)
     ✓ components/__tests__/ThemeAndLoaders.test.tsx (5 tests)
+    ✓ components/__tests__/SidebarAndLayout.test.tsx (3 tests)
     ✓ app/__tests__/LoginPage.test.tsx (3 tests)
 
 Production Build (npm run build):

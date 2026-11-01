@@ -51,6 +51,7 @@ export default function OrganizationsPage() {
   const [targetStatus, setTargetStatus] = useState<OrganizationStatus>('verified');
   const [statusReason, setStatusReason] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
   const fetchOrganizations = useCallback(async () => {
     setLoading(true);
@@ -68,6 +69,24 @@ export default function OrganizationsPage() {
       setLoading(false);
     }
   }, [statusTab, typeFilter, searchQuery, toastError]);
+
+  const handleRefresh = async () => {
+    setIsRefreshing(true);
+    try {
+      const res = await organizationService.getOrganizations({
+        status: statusTab,
+        type: typeFilter,
+        search: searchQuery || undefined,
+      });
+      setOrganizations(res.organizations);
+      success('Directory Refreshed', 'Healthcare facilities have been updated.');
+    } catch (err) {
+      console.error('Failed to refresh organizations', err);
+      toastError('Refresh Failed', 'Could not retrieve healthcare organizations.');
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
 
   useEffect(() => {
     void fetchOrganizations();
@@ -252,10 +271,10 @@ export default function OrganizationsPage() {
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#002654] tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#002654] dark:text-[#E7F2FF] tracking-tight">
               Healthcare Organizations & Facilities
             </h1>
-            <p className="text-sm text-[#434750] mt-1">
+            <p className="text-sm text-[#434750] dark:text-[#94A3B8] mt-1">
               Verify hospitals, clinics, diagnostic centers, individual practices, and review EHR
               API clients.
             </p>
@@ -264,87 +283,104 @@ export default function OrganizationsPage() {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => void fetchOrganizations()}
-            isLoading={loading}
+            onClick={handleRefresh}
+            isLoading={isRefreshing}
+            leftIcon={<RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />}
+            className="dark:bg-[#111C2A] dark:border-[#1E3046] dark:text-[#ABC7FE] dark:hover:bg-[#162436] shadow-sm"
           >
-            <RefreshCw className="w-4 h-4 mr-1.5" />
             Refresh
           </Button>
         </div>
 
         {/* Telemetry Metric Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-white p-5 rounded-2xl border border-[rgba(11,60,120,0.08)] shadow-sm">
+          <div className="bg-white dark:bg-[#111C2A] p-5 rounded-2xl border border-[rgba(11,60,120,0.08)] dark:border-[#1E3046] shadow-sm">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs font-semibold text-[#434750] uppercase tracking-wider">
+                <p className="text-xs font-semibold text-[#434750] dark:text-[#8DA8DE] uppercase tracking-wider">
                   Total Facilities
                 </p>
-                <p className="text-2xl font-extrabold text-[#002654] mt-1">{totalCount}</p>
+                <p className="text-2xl font-extrabold text-[#002654] dark:text-[#F1F5F9] mt-1">
+                  {totalCount}
+                </p>
               </div>
-              <div className="w-12 h-12 rounded-xl bg-[#002654]/5 flex items-center justify-center">
-                <Building2 className="w-6 h-6 text-[#002654]" />
+              <div className="w-12 h-12 rounded-xl bg-[#002654]/5 dark:bg-[#002654]/20 flex items-center justify-center">
+                <Building2 className="w-6 h-6 text-[#002654] dark:text-[#ABC7FE]" />
               </div>
             </div>
-            <p className="text-xs text-[#737781] mt-3">Multi-tenant clinical facilities</p>
+            <p className="text-xs text-[#737781] dark:text-[#94A3B8] mt-3">
+              Registered hospitals, clinics, and labs
+            </p>
           </div>
 
-          <div className="bg-white p-5 rounded-2xl border border-[rgba(11,60,120,0.08)] shadow-sm">
+          <div className="bg-white dark:bg-[#111C2A] p-5 rounded-2xl border border-[rgba(11,60,120,0.08)] dark:border-[#1E3046] shadow-sm">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs font-semibold text-[#006b5f] uppercase tracking-wider">
+                <p className="text-xs font-semibold text-[#006b5f] dark:text-[#0ED2B0] uppercase tracking-wider">
                   Pending Review
                 </p>
-                <p className="text-2xl font-extrabold text-[#006b5f] mt-1">{pendingCount}</p>
+                <p className="text-2xl font-extrabold text-[#006b5f] dark:text-[#0ED2B0] mt-1">
+                  {pendingCount}
+                </p>
               </div>
-              <div className="w-12 h-12 rounded-xl bg-[#00a896]/10 flex items-center justify-center">
-                <Clock className="w-6 h-6 text-[#006b5f] animate-pulse" />
+              <div className="w-12 h-12 rounded-xl bg-[#00a896]/10 dark:bg-[#00a896]/20 flex items-center justify-center">
+                <Clock className="w-6 h-6 text-[#006b5f] dark:text-[#0ED2B0] animate-pulse" />
               </div>
             </div>
-            <p className="text-xs text-[#737781] mt-3">Awaiting license verification</p>
+            <p className="text-xs text-[#737781] dark:text-[#94A3B8] mt-3">
+              Awaiting license review
+            </p>
           </div>
 
-          <div className="bg-white p-5 rounded-2xl border border-[rgba(11,60,120,0.08)] shadow-sm">
+          <div className="bg-white dark:bg-[#111C2A] p-5 rounded-2xl border border-[rgba(11,60,120,0.08)] dark:border-[#1E3046] shadow-sm">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs font-semibold text-[#00875a] uppercase tracking-wider">
+                <p className="text-xs font-semibold text-[#00875a] dark:text-[#10B981] uppercase tracking-wider">
                   Verified & Licensed
                 </p>
-                <p className="text-2xl font-extrabold text-[#00875a] mt-1">{verifiedCount}</p>
+                <p className="text-2xl font-extrabold text-[#00875a] dark:text-[#10B981] mt-1">
+                  {verifiedCount}
+                </p>
               </div>
-              <div className="w-12 h-12 rounded-xl bg-[#00875a]/10 flex items-center justify-center">
-                <ShieldCheck className="w-6 h-6 text-[#00875a]" />
+              <div className="w-12 h-12 rounded-xl bg-[#00875a]/10 dark:bg-[#00875a]/20 flex items-center justify-center">
+                <ShieldCheck className="w-6 h-6 text-[#00875a] dark:text-[#10B981]" />
               </div>
             </div>
-            <p className="text-xs text-[#737781] mt-3">Operational in clinical network</p>
+            <p className="text-xs text-[#737781] dark:text-[#94A3B8] mt-3">
+              Active and verified facilities
+            </p>
           </div>
 
-          <div className="bg-white p-5 rounded-2xl border border-[rgba(11,60,120,0.08)] shadow-sm">
+          <div className="bg-white dark:bg-[#111C2A] p-5 rounded-2xl border border-[rgba(11,60,120,0.08)] dark:border-[#1E3046] shadow-sm">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs font-semibold text-[#ba1a1a] uppercase tracking-wider">
+                <p className="text-xs font-semibold text-[#ba1a1a] dark:text-red-400 uppercase tracking-wider">
                   Suspended / Rejected
                 </p>
-                <p className="text-2xl font-extrabold text-[#ba1a1a] mt-1">{suspendedCount}</p>
+                <p className="text-2xl font-extrabold text-[#ba1a1a] dark:text-red-400 mt-1">
+                  {suspendedCount}
+                </p>
               </div>
-              <div className="w-12 h-12 rounded-xl bg-red-50 flex items-center justify-center">
-                <AlertTriangle className="w-6 h-6 text-[#ba1a1a]" />
+              <div className="w-12 h-12 rounded-xl bg-red-50 dark:bg-red-950/30 flex items-center justify-center">
+                <AlertTriangle className="w-6 h-6 text-[#ba1a1a] dark:text-red-400" />
               </div>
             </div>
-            <p className="text-xs text-[#737781] mt-3">Access restricted or revoked</p>
+            <p className="text-xs text-[#737781] dark:text-[#94A3B8] mt-3">
+              Suspended or restricted facilities
+            </p>
           </div>
         </div>
 
         {/* Filter Controls & Search */}
-        <div className="bg-white p-4 rounded-2xl border border-[rgba(11,60,120,0.08)] shadow-sm flex flex-col md:flex-row gap-4 justify-between items-center">
+        <div className="bg-white dark:bg-[#111C2A] p-4 rounded-2xl border border-[rgba(11,60,120,0.08)] dark:border-[#1E3046] shadow-sm flex flex-col md:flex-row gap-4 justify-between items-center">
           {/* Status Tab Pills */}
-          <div className="flex flex-wrap items-center gap-1.5 p-1 bg-[#f7f9ff] rounded-xl border border-slate-200 text-xs w-full md:w-auto">
+          <div className="flex flex-wrap items-center gap-1.5 p-1 bg-[#f7f9ff] dark:bg-[#0F1A27] rounded-xl border border-slate-200 dark:border-[#1E3046] text-xs w-full md:w-auto">
             <button
               onClick={() => setStatusTab('pending')}
               className={`px-3 py-1.5 rounded-lg font-semibold transition-colors ${
                 statusTab === 'pending'
-                  ? 'bg-white text-[#002654] shadow-sm'
-                  : 'text-[#434750] hover:text-[#002654]'
+                  ? 'bg-white dark:bg-[#1F3D6B] text-[#002654] dark:text-[#E7F2FF] shadow-sm'
+                  : 'text-[#434750] dark:text-[#8DA8DE] hover:text-[#002654] dark:hover:text-white'
               }`}
             >
               Pending Review
@@ -358,8 +394,8 @@ export default function OrganizationsPage() {
               onClick={() => setStatusTab('verified')}
               className={`px-3 py-1.5 rounded-lg font-semibold transition-colors ${
                 statusTab === 'verified'
-                  ? 'bg-white text-[#002654] shadow-sm'
-                  : 'text-[#434750] hover:text-[#002654]'
+                  ? 'bg-white dark:bg-[#1F3D6B] text-[#002654] dark:text-[#E7F2FF] shadow-sm'
+                  : 'text-[#434750] dark:text-[#8DA8DE] hover:text-[#002654] dark:hover:text-white'
               }`}
             >
               Verified
@@ -368,8 +404,8 @@ export default function OrganizationsPage() {
               onClick={() => setStatusTab('suspended')}
               className={`px-3 py-1.5 rounded-lg font-semibold transition-colors ${
                 statusTab === 'suspended'
-                  ? 'bg-white text-[#002654] shadow-sm'
-                  : 'text-[#434750] hover:text-[#002654]'
+                  ? 'bg-white dark:bg-[#1F3D6B] text-[#002654] dark:text-[#E7F2FF] shadow-sm'
+                  : 'text-[#434750] dark:text-[#8DA8DE] hover:text-[#002654] dark:hover:text-white'
               }`}
             >
               Suspended
@@ -378,8 +414,8 @@ export default function OrganizationsPage() {
               onClick={() => setStatusTab('rejected')}
               className={`px-3 py-1.5 rounded-lg font-semibold transition-colors ${
                 statusTab === 'rejected'
-                  ? 'bg-white text-[#002654] shadow-sm'
-                  : 'text-[#434750] hover:text-[#002654]'
+                  ? 'bg-white dark:bg-[#1F3D6B] text-[#002654] dark:text-[#E7F2FF] shadow-sm'
+                  : 'text-[#434750] dark:text-[#8DA8DE] hover:text-[#002654] dark:hover:text-white'
               }`}
             >
               Rejected
@@ -388,8 +424,8 @@ export default function OrganizationsPage() {
               onClick={() => setStatusTab('all')}
               className={`px-3 py-1.5 rounded-lg font-semibold transition-colors ${
                 statusTab === 'all'
-                  ? 'bg-white text-[#002654] shadow-sm'
-                  : 'text-[#434750] hover:text-[#002654]'
+                  ? 'bg-white dark:bg-[#1F3D6B] text-[#002654] dark:text-[#E7F2FF] shadow-sm'
+                  : 'text-[#434750] dark:text-[#8DA8DE] hover:text-[#002654] dark:hover:text-white'
               }`}
             >
               All Facilities
@@ -401,7 +437,7 @@ export default function OrganizationsPage() {
             <select
               value={typeFilter}
               onChange={(e) => setTypeFilter(e.target.value as OrganizationType | 'all')}
-              className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-[#002654] bg-white focus:outline-none focus:ring-2 focus:ring-[#00a896]"
+              className="px-3 py-2 rounded-xl border border-slate-200 dark:border-[#1E3046] text-xs font-semibold text-[#002654] dark:text-[#E7F2FF] bg-white dark:bg-[#162436] focus:outline-none focus:ring-2 focus:ring-[#00a896]"
             >
               <option value="all">All Facility Types</option>
               <option value="hospital">Hospitals</option>
@@ -438,8 +474,8 @@ export default function OrganizationsPage() {
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-slate-100 dark:border-[#1E3046] bg-[#f7f9ff] dark:bg-[#0F1A27] text-xs font-bold text-[#002654] dark:text-[#8DA8DE] uppercase tracking-wider">
+                <thead className="bg-[#f7f9ff] dark:bg-[#162436]">
+                  <tr className="border-b border-slate-100 dark:border-[#1E3046] text-xs font-bold text-[#002654] dark:text-[#ABC7FE] uppercase tracking-wider">
                     <th className="py-3.5 px-4 sm:px-6">Facility Details</th>
                     <th className="py-3.5 px-4">Type & Registration</th>
                     <th className="py-3.5 px-4">Contact & Location</th>
@@ -448,12 +484,17 @@ export default function OrganizationsPage() {
                     <th className="py-3.5 px-4 sm:px-6 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 text-sm">
+                <tbody className="divide-y divide-slate-100 dark:divide-[#1E3046] text-sm">
                   {organizations.map((org) => (
-                    <tr key={org.id} className="hover:bg-[#f7f9ff]/70 transition-colors">
+                    <tr
+                      key={org.id}
+                      className="hover:bg-[#f7f9ff]/70 dark:hover:bg-white/[0.04] transition-colors"
+                    >
                       <td className="py-4 px-4 sm:px-6">
-                        <div className="font-bold text-[#002654]">{org.name}</div>
-                        <div className="text-xs text-[#737781] mt-0.5">
+                        <div className="font-bold text-[#002654] dark:text-[#F1F5F9]">
+                          {org.name}
+                        </div>
+                        <div className="text-xs text-[#737781] dark:text-[#94A3B8] mt-0.5">
                           Registered {formatTimeAgo(org.createdAt)}
                         </div>
                       </td>
@@ -462,7 +503,7 @@ export default function OrganizationsPage() {
                         <div className="space-y-1">
                           <div>{getTypeBadge(org.typeCode, org.isIndividual)}</div>
                           {org.registrationNumber && (
-                            <div className="text-xs font-mono text-[#434750]">
+                            <div className="text-xs font-mono text-[#434750] dark:text-[#CBD5E1]">
                               Reg: {org.registrationNumber}
                             </div>
                           )}
@@ -470,21 +511,21 @@ export default function OrganizationsPage() {
                       </td>
 
                       <td className="py-4 px-4">
-                        <div className="space-y-0.5 text-xs text-[#434750]">
+                        <div className="space-y-0.5 text-xs text-[#434750] dark:text-[#CBD5E1]">
                           {org.officialEmail && (
                             <div className="flex items-center gap-1.5">
-                              <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                              <Mail className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 shrink-0" />
                               <span className="truncate max-w-[180px]">{org.officialEmail}</span>
                             </div>
                           )}
                           {org.phone && (
                             <div className="flex items-center gap-1.5 font-mono">
-                              <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                              <Phone className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 shrink-0" />
                               <span>{org.phone}</span>
                             </div>
                           )}
                           {org.address && (
-                            <div className="flex items-center gap-1.5 text-slate-400 truncate max-w-[200px]">
+                            <div className="flex items-center gap-1.5 text-slate-400 dark:text-slate-500 truncate max-w-[200px]">
                               <MapPin className="w-3.5 h-3.5 shrink-0" />
                               <span className="truncate">{org.address}</span>
                             </div>
@@ -493,19 +534,19 @@ export default function OrganizationsPage() {
                       </td>
 
                       <td className="py-4 px-4 text-center">
-                        <div className="inline-flex items-center gap-3 text-xs font-semibold text-[#434750]">
+                        <div className="inline-flex items-center gap-3 text-xs font-semibold text-[#434750] dark:text-[#CBD5E1]">
                           <span
                             className="inline-flex items-center gap-1"
                             title="Organization Staff Members"
                           >
-                            <Users className="w-3.5 h-3.5 text-[#006b5f]" />
+                            <Users className="w-3.5 h-3.5 text-[#006b5f] dark:text-[#0ED2B0]" />
                             {org.membersCount ?? org.members?.length ?? 0}
                           </span>
                           <span
                             className="inline-flex items-center gap-1"
                             title="OAuth2 API Clients"
                           >
-                            <Key className="w-3.5 h-3.5 text-[#002654]" />
+                            <Key className="w-3.5 h-3.5 text-[#002654] dark:text-[#ABC7FE]" />
                             {org.apiClientsCount ?? org.apiClients?.length ?? 0}
                           </span>
                         </div>
@@ -520,8 +561,9 @@ export default function OrganizationsPage() {
                             size="sm"
                             onClick={() => void handleInspectDetails(org)}
                             title="Inspect Details"
+                            className="text-[#002654] dark:text-[#ABC7FE] hover:bg-slate-100 dark:hover:bg-white/10"
                           >
-                            <Eye className="w-4 h-4 text-[#002654]" />
+                            <Eye className="w-4 h-4" />
                           </Button>
 
                           {org.status === 'pending' && (
@@ -548,7 +590,7 @@ export default function OrganizationsPage() {
                             <Button
                               variant="ghost"
                               size="sm"
-                              className="text-amber-700 hover:bg-amber-50"
+                              className="text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/40"
                               onClick={() => handleOpenStatusModal(org, 'suspended')}
                               title="Suspend Facility"
                             >
@@ -586,16 +628,18 @@ export default function OrganizationsPage() {
           >
             <div className="space-y-6">
               {/* Top Banner with Type and Status */}
-              <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl bg-[#f7f9ff] border border-slate-200">
+              <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl bg-[#f7f9ff] dark:bg-[#162436] border border-slate-200 dark:border-[#1E3046]">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-[#002654] text-white flex items-center justify-center">
                     <Building2 className="w-5 h-5 text-[#0ed2b0]" />
                   </div>
                   <div>
-                    <h3 className="font-extrabold text-[#002654]">{selectedOrg.name}</h3>
+                    <h3 className="font-extrabold text-[#002654] dark:text-[#E7F2FF]">
+                      {selectedOrg.name}
+                    </h3>
                     <div className="flex items-center gap-2 mt-1">
                       {getTypeBadge(selectedOrg.typeCode, selectedOrg.isIndividual)}
-                      <span className="text-xs text-[#737781]">
+                      <span className="text-xs text-[#737781] dark:text-[#94A3B8]">
                         ID: <span className="font-mono">{selectedOrg.id}</span>
                       </span>
                     </div>
@@ -605,13 +649,13 @@ export default function OrganizationsPage() {
               </div>
 
               {/* Tab Navigation */}
-              <div className="flex border-b border-slate-200 text-xs font-bold text-[#434750]">
+              <div className="flex border-b border-slate-200 dark:border-[#1E3046] text-xs font-bold text-[#434750] dark:text-[#8DA8DE]">
                 <button
                   onClick={() => setActiveTab('overview')}
                   className={`pb-2.5 px-4 border-b-2 transition-colors ${
                     activeTab === 'overview'
-                      ? 'border-[#002654] text-[#002654]'
-                      : 'border-transparent text-slate-500 hover:text-slate-800'
+                      ? 'border-[#002654] dark:border-[#0ED2B0] text-[#002654] dark:text-[#0ED2B0]'
+                      : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white'
                   }`}
                 >
                   Facility Overview
@@ -620,8 +664,8 @@ export default function OrganizationsPage() {
                   onClick={() => setActiveTab('members')}
                   className={`pb-2.5 px-4 border-b-2 transition-colors ${
                     activeTab === 'members'
-                      ? 'border-[#002654] text-[#002654]'
-                      : 'border-transparent text-slate-500 hover:text-slate-800'
+                      ? 'border-[#002654] dark:border-[#0ED2B0] text-[#002654] dark:text-[#0ED2B0]'
+                      : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white'
                   }`}
                 >
                   Staff Members ({selectedOrg.members?.length ?? selectedOrg.membersCount ?? 0})
@@ -630,8 +674,8 @@ export default function OrganizationsPage() {
                   onClick={() => setActiveTab('apiClients')}
                   className={`pb-2.5 px-4 border-b-2 transition-colors ${
                     activeTab === 'apiClients'
-                      ? 'border-[#002654] text-[#002654]'
-                      : 'border-transparent text-slate-500 hover:text-slate-800'
+                      ? 'border-[#002654] dark:border-[#0ED2B0] text-[#002654] dark:text-[#0ED2B0]'
+                      : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white'
                   }`}
                 >
                   OAuth2 API Clients (
@@ -643,53 +687,67 @@ export default function OrganizationsPage() {
               {activeTab === 'overview' && (
                 <div className="space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                    <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-                      <span className="text-slate-500 block">Registration / Licensing #</span>
-                      <span className="font-bold font-mono text-[#002654] mt-0.5 block">
+                    <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#162436] border border-slate-200 dark:border-[#1E3046]">
+                      <span className="text-slate-500 dark:text-[#94A3B8] block">
+                        Registration / Licensing #
+                      </span>
+                      <span className="font-bold font-mono text-[#002654] dark:text-[#ABC7FE] mt-0.5 block">
                         {selectedOrg.registrationNumber || 'Not provided'}
                       </span>
                     </div>
 
-                    <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-                      <span className="text-slate-500 block">Official Contact Email</span>
-                      <span className="font-bold text-[#002654] mt-0.5 block">
+                    <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#162436] border border-slate-200 dark:border-[#1E3046]">
+                      <span className="text-slate-500 dark:text-[#94A3B8] block">
+                        Official Contact Email
+                      </span>
+                      <span className="font-bold text-[#002654] dark:text-[#ABC7FE] mt-0.5 block">
                         {selectedOrg.officialEmail || 'Not provided'}
                       </span>
                     </div>
 
-                    <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-                      <span className="text-slate-500 block">Official Telephone</span>
-                      <span className="font-bold font-mono text-[#002654] mt-0.5 block">
+                    <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#162436] border border-slate-200 dark:border-[#1E3046]">
+                      <span className="text-slate-500 dark:text-[#94A3B8] block">
+                        Official Telephone
+                      </span>
+                      <span className="font-bold font-mono text-[#002654] dark:text-[#ABC7FE] mt-0.5 block">
                         {selectedOrg.phone || 'Not provided'}
                       </span>
                     </div>
 
-                    <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-                      <span className="text-slate-500 block">Registration Date</span>
-                      <span className="font-bold text-[#002654] mt-0.5 block">
+                    <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#162436] border border-slate-200 dark:border-[#1E3046]">
+                      <span className="text-slate-500 dark:text-[#94A3B8] block">
+                        Registration Date
+                      </span>
+                      <span className="font-bold text-[#002654] dark:text-[#ABC7FE] mt-0.5 block">
                         {formatDate(selectedOrg.createdAt)}
                       </span>
                     </div>
                   </div>
 
-                  <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
-                    <span className="text-slate-500 block">Physical Address / Headquarters</span>
-                    <span className="font-medium text-[#002654] mt-0.5 block leading-relaxed">
+                  <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#162436] border border-slate-200 dark:border-[#1E3046] text-xs">
+                    <span className="text-slate-500 dark:text-[#94A3B8] block">
+                      Physical Address / Headquarters
+                    </span>
+                    <span className="font-medium text-[#002654] dark:text-[#F1F5F9] mt-0.5 block leading-relaxed">
                       {selectedOrg.address || 'No physical address specified.'}
                     </span>
                   </div>
 
                   {selectedOrg.rejectionReason && (
-                    <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs">
-                      <span className="font-bold text-[#ba1a1a] block">
+                    <div className="p-3.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/50 text-xs">
+                      <span className="font-bold text-[#ba1a1a] dark:text-red-400 block">
                         Rejection / Suspension Reason
                       </span>
-                      <p className="text-red-800 mt-1">{selectedOrg.rejectionReason}</p>
+                      <p className="text-red-800 dark:text-red-300 mt-1">
+                        {selectedOrg.rejectionReason}
+                      </p>
                     </div>
                   )}
 
-                  <div className="pt-4 border-t border-slate-200 flex items-center justify-between">
-                    <span className="text-xs text-slate-500">Quick Administrative Actions:</span>
+                  <div className="pt-4 border-t border-slate-200 dark:border-[#1E3046] flex items-center justify-between">
+                    <span className="text-xs text-slate-500 dark:text-[#94A3B8]">
+                      Quick Administrative Actions:
+                    </span>
                     <div className="flex items-center gap-2">
                       {selectedOrg.status !== 'verified' && (
                         <Button
