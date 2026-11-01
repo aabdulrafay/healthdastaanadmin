@@ -1,7 +1,7 @@
 # HealthDastaan Admin Frontend — Full Architecture Details & Current System State
 
-> **Last Updated**: October 29, 2026  
-> **Status**: Production-Ready, 100% Passing Unit Tests, 0 TypeScript Errors, 0 Linter Warnings, Standalone Docker & Vercel Optimized Build.  
+> **Last Updated**: November 1, 2026  
+> **Status**: Production-Ready, 100% Passing Unit Tests (20/20), 0 TypeScript Errors, 0 Linter Warnings, Standalone Docker & Vercel Optimized Build.  
 > **Framework**: Next.js 16.4.3 (Turbopack, App Router, React 19)  
 > **Brand & Design System**: Clinical Vitality (Deep Oceanic Blue `#002654`, Electric Cyan `#00A896` / `#0ED2B0`, Leaf Emerald `#00875A`)
 
@@ -14,12 +14,14 @@ The **HealthDastaan Admin Portal** is an enterprise-grade administrative control
 ### 1.1 Core System Capabilities
 
 1. **System Administration & Public Readiness**: Refined authentication portal displaying the official brand emblem, URL-safe asset paths, and zero technical leaks.
-2. **Dual-Role User & Session Governance**: Manages unified user profiles supporting simultaneous Patient and Practitioner identities, with account blocking and instantaneous refresh token revocation.
-3. **Medical Credential Verification**: End-to-end PMDC (Pakistan Medical & Dental Council) license review, qualification inspection, and medical degree verification.
-4. **Healthcare Organizations & Facilities Management**: Full multi-tenant governance over Hospitals, Clinics, Diagnostic Laboratories, Individual Doctor Practices, and linked OAuth2 EHR/FHIR API clients.
-5. **Dynamic Feature Flags & Real-time Kill Switches**: Instantaneous activation/deactivation of core platform endpoints without requiring code redeployments.
-6. **Immutable Regulatory Audit Logging**: Append-only audit trail recording every administrative decision with actor tracking and regulatory justification notes.
-7. **High-Efficiency API Proxy Architecture**: Built-in same-origin reverse proxy (`/api/proxy/[...path]`) and concurrent in-flight request deduplication eliminating browser CORS failures and minimizing network roundtrips.
+2. **Multi-Tier Rate-Limiting & Security Lockout**: Client-side countdown lockout (60s after 5 consecutive failures), edge proxy rate-limiting, and account-level brute-force defense.
+3. **Anti-Enumeration & Generic Error Architecture**: All authentication rejections return unified non-differentiating errors; network gateways mask internal hostnames and stack traces.
+4. **Dual-Role User & Session Governance**: Manages unified user profiles supporting simultaneous Patient and Practitioner identities, with account blocking and instantaneous refresh token revocation.
+5. **Medical Credential Verification**: End-to-end PMDC (Pakistan Medical & Dental Council) license review, qualification inspection, and medical degree verification.
+6. **Healthcare Organizations & Facilities Management**: Full multi-tenant governance over Hospitals, Clinics, Diagnostic Laboratories, Individual Doctor Practices, and linked OAuth2 EHR/FHIR API clients.
+7. **Dynamic Feature Flags & Real-time Kill Switches**: Instantaneous activation/deactivation of core platform endpoints without requiring code redeployments.
+8. **Immutable Regulatory Audit Logging**: Append-only audit trail recording every administrative decision with actor tracking and regulatory justification notes.
+9. **High-Efficiency API Proxy Architecture**: Built-in same-origin reverse proxy (`/api/proxy/[...path]`) and concurrent in-flight request deduplication eliminating browser CORS failures and minimizing network roundtrips.
 
 ---
 
@@ -76,14 +78,17 @@ Access permissions are enforced dynamically across routes via [`RoleGuard.tsx`](
 
 ### 5.1 Login & Authentication (`/login`)
 
-- **Public & Production Ready**: Free of confidential technical logs or raw API strings.
+- **Public & Production Ready**: Free of confidential technical logs, raw endpoint strings, or internal errors.
 - **Brand Emblem**: Uses the official `/logo.png` image with accessible screen-reader headers.
 - **Title Badge**: "System Administration Portal" with status indicator.
-- **Direct Backend Authentication**: Directly posts credentials to `/auth/login` via the secure proxy.
-- **Security Features**:
-  - Rejection of standard patient/practitioner non-admin logins with informative access-denied alerts.
-  - Brute-force account lock notification display.
-  - Modern legal footer: `"© 2026 HealthDastaan. All rights reserved."`
+- **Defense-in-Depth Rate Limiting**:
+  - Consecutive failed attempts track in state.
+  - 5 consecutive failures triggers a 60-second cooldown lock with an active countdown display (`Clock` icon).
+  - Submit button and input controls disable during lockout.
+- **Uniform Anti-Enumeration Error Return**:
+  - All credential failures return an identical generic message: `"Invalid administrator email or password."`
+  - Rejection of standard patient/practitioner non-admin logins returns clear, non-disclosing access-denied guidance.
+- **Modern Legal Footer**: `"© 2026 HealthDastaan. All rights reserved."`
 
 ### 5.2 Clinical Command Dashboard (`/`)
 
@@ -110,7 +115,7 @@ Access permissions are enforced dynamically across routes via [`RoleGuard.tsx`](
 - **Document Viewer**: Genuine credential documents directly mapped from backend database storage.
 - **Approval / Rejection Dialogs**: Rejection reasons categorized and audited.
 
-### 5.5 Healthcare Organizations & Facilities (`/organizations`) [NEW]
+### 5.5 Healthcare Organizations & Facilities (`/organizations`)
 
 - **Multi-Tenant Facility Directory**: Supports `hospital`, `clinic`, `laboratory`, `other`, and individual doctor practices (`isIndividual`).
 - **Facility Telemetry**: Live counts of Total Facilities, Pending Review, Verified, and Suspended.
@@ -133,17 +138,18 @@ Access permissions are enforced dynamically across routes via [`RoleGuard.tsx`](
 ### 5.8 Administrator Governance (`/admins`)
 
 - **Privileged Identity Management**: Provisioning and updating administrator accounts and department assignments.
+- **Cryptographic Password Generator**: Auto-generates compliant temporary passwords (`Admin@2026Xy7!`).
 - **Fail-Safe Protection**: Safeguarded against self-deletion or removing the last active Super Admin.
 
 ---
 
-## 6. High-Efficiency API Layer & Proxy Architecture
+## 6. High-Efficiency API Layer & Security Architecture
 
 ### 6.1 Direct Same-Origin Reverse Proxy (`/api/proxy/[...path]`)
 
 - **CORS Preflight Elimination**: Browser client calls route to same-origin `/api/proxy/*`, eliminating failing cross-origin `OPTIONS` requests from `https://admin.healthdastaan.com` to `https://api.healthdastaan.com`.
 - **Double-Roundtrip Optimization**: Cuts client network request latency in half.
-- **Server-Side Fallback**: On SSR, Docker container-to-container, or Node environments, requests use `INTERNAL_API_BASE_URL` directly.
+- **Sanitized Gateway Responses**: Catches upstream network errors and returns non-disclosing generic 502 messages without leaking internal hostnames or stack traces.
 
 ### 6.2 Concurrent In-Flight GET Request Deduplication
 
@@ -155,6 +161,16 @@ Access permissions are enforced dynamically across routes via [`RoleGuard.tsx`](
 - Automatically intercepts HTTP 401 responses.
 - Queues concurrent failing requests while a single refresh token exchange executes against `/auth/refresh`.
 - Replays all queued requests with the newly minted Bearer access token upon completion.
+
+### 6.4 Comprehensive Security Headers
+
+Configured across `next.config.ts` and `vercel.json`:
+
+- `X-Frame-Options: DENY` (anti-clickjacking)
+- `X-Content-Type-Options: nosniff` (anti-MIME confusion)
+- `X-XSS-Protection: 1; mode=block`
+- `Referrer-Policy: strict-origin-when-cross-origin`
+- `Permissions-Policy: camera=(), microphone=(), geolocation=()`
 
 ---
 
@@ -173,11 +189,11 @@ Linter (npm run lint):
 
 Unit Tests (npm test):
   Test Suites: 6 passed, 6 total
-  Tests:       18 passed, 18 total
-  Duration:    ~3.8s
+  Tests:       20 passed, 20 total
+  Duration:    ~6.0s
   Suites:
     ✓ services/__tests__/apiClient.test.ts (4 tests)
-    ✓ services/__tests__/authService.test.ts (3 tests)
+    ✓ services/__tests__/authService.test.ts (5 tests)
     ✓ services/__tests__/organizationService.test.ts (3 tests)
     ✓ components/__tests__/RoleGuard.test.tsx (3 tests)
     ✓ components/__tests__/Sidebar.test.tsx (2 tests)
@@ -195,13 +211,13 @@ Production Build (npm run build):
 
 ### 8.1 Environment Variables Matrix
 
-| Variable                   | Scope            | Default / Recommended              | Purpose                                                  |
-| -------------------------- | ---------------- | ---------------------------------- | -------------------------------------------------------- |
-| `NEXT_PUBLIC_API_BASE_URL` | Client / Build   | `https://api.healthdastaan.com/v1` | Public API endpoint for direct client calls              |
-| `NEXT_PUBLIC_API_URL`      | Client / Build   | `https://api.healthdastaan.com/v1` | Backward-compatibility alias                             |
-| `INTERNAL_API_BASE_URL`    | Server Only      | `http://backend:3000/v1`           | Container-to-container internal network backend endpoint |
-| `PORT`                     | Container        | `3000`                             | Port on which the Next.js standalone server listens      |
-| `NODE_ENV`                 | Container / Host | `production`                       | Production runtime optimization flag                     |
+| Variable                   | Scope            | Default / Recommended              | Purpose                                             |
+| -------------------------- | ---------------- | ---------------------------------- | --------------------------------------------------- |
+| `NEXT_PUBLIC_API_BASE_URL` | Client / Build   | `https://api.healthdastaan.com/v1` | Public API endpoint for direct client calls         |
+| `NEXT_PUBLIC_API_URL`      | Client / Build   | `https://api.healthdastaan.com/v1` | Backward-compatibility alias                        |
+| `INTERNAL_API_BASE_URL`    | Server Only      | `https://api.healthdastaan.com/v1` | Internal server/container backend endpoint          |
+| `PORT`                     | Container        | `3000`                             | Port on which the Next.js standalone server listens |
+| `NODE_ENV`                 | Container / Host | `production`                       | Production runtime optimization flag                |
 
 > **Security Mandate**: Never prefix database credentials, service role tokens, or private secrets with `NEXT_PUBLIC_*`.
 

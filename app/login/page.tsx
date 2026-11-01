@@ -1,13 +1,13 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/useToast';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
-import { Lock, Mail, Eye, EyeOff, ShieldAlert } from 'lucide-react';
+import { Lock, Mail, Eye, EyeOff, ShieldAlert, Clock } from 'lucide-react';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -18,14 +18,45 @@ export default function LoginPage() {
   const [isAccessDenied, setIsAccessDenied] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Client-side rate-limiting and brute-force mitigation
+  const [failedAttempts, setFailedAttempts] = useState(0);
+  const [cooldownSeconds, setCooldownSeconds] = useState(0);
+
   const { login } = useAuth();
   const { success, error: toastError } = useToast();
   const router = useRouter();
+
+  // Active countdown timer for security rate-limiting lockout
+  useEffect(() => {
+    if (cooldownSeconds <= 0) return;
+
+    const interval = setInterval(() => {
+      setCooldownSeconds((prev) => {
+        if (prev <= 1) {
+          clearInterval(interval);
+          setFailedAttempts(0);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [cooldownSeconds]);
 
   const handleLogin = async (e?: React.FormEvent | React.MouseEvent) => {
     if (e && typeof e.preventDefault === 'function') {
       e.preventDefault();
     }
+
+    if (cooldownSeconds > 0) {
+      toastError(
+        'Rate-Limit Active',
+        `Sign-in temporarily disabled for ${cooldownSeconds}s to protect console.`
+      );
+      return;
+    }
+
     setErrorMessage('');
     setIsAccessDenied(false);
 
@@ -38,15 +69,36 @@ export default function LoginPage() {
 
     try {
       const user = await login({ email, password, rememberMe });
+      setFailedAttempts(0);
+      setCooldownSeconds(0);
       success(`Welcome, ${user.name}`, 'You have successfully signed in.');
       router.push('/');
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Authentication failed';
+      const msg = err instanceof Error ? err.message : 'Invalid administrator email or password.';
+
       if (msg.includes('Access Denied')) {
         setIsAccessDenied(true);
       }
-      setErrorMessage(msg);
-      toastError('Authentication Failed', msg);
+
+      const nextAttempts = failedAttempts + 1;
+      setFailedAttempts(nextAttempts);
+
+      // Trigger client-side lockout on 5 consecutive failures or on explicit 429 / lock signals
+      const isRateLimitedOrLocked =
+        nextAttempts >= 5 ||
+        msg.toLowerCase().includes('too many') ||
+        msg.toLowerCase().includes('locked');
+
+      if (isRateLimitedOrLocked) {
+        setCooldownSeconds(60);
+        const lockMsg =
+          'Security lockout activated due to multiple failed login attempts. Sign-in is locked for 60 seconds to protect this administrative account.';
+        setErrorMessage(lockMsg);
+        toastError('Account Security Lockout', lockMsg);
+      } else {
+        setErrorMessage(msg);
+        toastError('Authentication Failed', msg);
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -93,8 +145,23 @@ export default function LoginPage() {
           {/* Top Tri-Color Clinical Gradient Line */}
           <div className="absolute top-0 left-0 right-0 h-1.5 rounded-t-2xl bg-gradient-to-r from-[#0b3c78] via-[#00a896] to-[#00875a]" />
 
+          {/* Active Security Lockout Alert */}
+          {cooldownSeconds > 0 && (
+            <div className="mb-6 p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 flex items-start gap-3 animate-pulse">
+              <Clock className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+              <div className="text-xs">
+                <p className="font-bold text-amber-800">Security Rate-Limit Active</p>
+                <p className="mt-0.5 text-amber-700 leading-relaxed">
+                  Too many consecutive failed attempts. Sign-in is locked for{' '}
+                  <span className="font-bold font-mono">{cooldownSeconds}s</span> to protect against
+                  automated attacks.
+                </p>
+              </div>
+            </div>
+          )}
+
           {/* Access Denied Warning Alert */}
-          {isAccessDenied && (
+          {isAccessDenied && cooldownSeconds === 0 && (
             <div className="mb-6 p-4 rounded-xl bg-red-50 border border-red-200 text-red-900 flex items-start gap-3">
               <ShieldAlert className="w-5 h-5 text-[#ba1a1a] shrink-0 mt-0.5" />
               <div className="text-xs">
@@ -105,7 +172,7 @@ export default function LoginPage() {
           )}
 
           {/* Generic Error Alert */}
-          {errorMessage && !isAccessDenied && (
+          {errorMessage && !isAccessDenied && cooldownSeconds === 0 && (
             <div className="mb-6 p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs text-[#ba1a1a] font-medium flex items-center gap-2">
               <ShieldAlert className="w-4 h-4 shrink-0" />
               <span>{errorMessage}</span>
@@ -128,6 +195,7 @@ export default function LoginPage() {
               placeholder="admin@healthdastaan.com"
               leftIcon={<Mail className="w-4 h-4" />}
               autoComplete="email"
+              disabled={cooldownSeconds > 0}
               required
             />
 
@@ -140,6 +208,7 @@ export default function LoginPage() {
                 placeholder="••••••••••••"
                 leftIcon={<Lock className="w-4 h-4" />}
                 autoComplete="current-password"
+                disabled={cooldownSeconds > 0}
                 required
               />
               <button
@@ -147,6 +216,7 @@ export default function LoginPage() {
                 onClick={() => setShowPassword(!showPassword)}
                 className="absolute right-3.5 top-[38px] text-slate-400 hover:text-slate-600 focus:outline-none"
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
+                disabled={cooldownSeconds > 0}
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -158,6 +228,7 @@ export default function LoginPage() {
                   type="checkbox"
                   checked={rememberMe}
                   onChange={(e) => setRememberMe(e.target.checked)}
+                  disabled={cooldownSeconds > 0}
                   className="rounded text-[#002654] focus:ring-[#00a896] w-4 h-4 border-slate-300"
                 />
                 <span>Remember me</span>
@@ -176,12 +247,13 @@ export default function LoginPage() {
               size="lg"
               className="w-full font-bold shadow-md shadow-[#002654]/15"
               isLoading={isSubmitting}
+              disabled={isSubmitting || cooldownSeconds > 0}
               onClick={(e) => {
                 e.preventDefault();
                 void handleLogin(e);
               }}
             >
-              Sign In to Console
+              {cooldownSeconds > 0 ? `Sign-In Locked (${cooldownSeconds}s)` : 'Sign In to Console'}
             </Button>
           </form>
         </div>
