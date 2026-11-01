@@ -43,9 +43,12 @@ function normalizeAdmin(raw: RawBackendAdmin): AdminAccount {
     (r) => r !== primaryRole && r !== 'admin'
   ) as AdminAccount['role'][];
 
+  const fullName = raw.fullName || raw.name || raw.email;
+
   return {
     id: raw.id,
-    name: raw.fullName || raw.name || raw.email,
+    name: fullName,
+    fullName,
     email: raw.email,
     role: primaryRole,
     additionalRoles,
@@ -54,6 +57,7 @@ function normalizeAdmin(raw: RawBackendAdmin): AdminAccount {
     privileges: roles.length > 0 ? roles : [primaryRole, ...additionalRoles],
     createdAt: raw.createdAt || new Date().toISOString(),
     phoneNumber: raw.phone || raw.phoneNumber,
+    phone: raw.phone || raw.phoneNumber,
   };
 }
 
@@ -95,17 +99,32 @@ export const adminService = {
         ? [payload.role, ...payload.additionalRoles]
         : [payload.role];
 
+    const fullName = (payload.fullName || payload.name || '').trim();
+    const email = payload.email.trim().toLowerCase();
+    const password = (payload.password || payload.temporaryPassword || '').trim();
+    const isSuperAdmin =
+      payload.isSuperAdmin !== undefined
+        ? payload.isSuperAdmin
+        : payload.role === 'super_admin' || roles.includes('super_admin');
+    const department = (payload.department || 'Clinical Operations Support').trim();
+
+    // Whitelisted CreateAdminDto wire format:
+    // email, password, fullName, roles, isSuperAdmin, department, phone (optional)
     const bodyPayload: Record<string, unknown> = {
-      email: payload.email.trim().toLowerCase(),
-      password: payload.temporaryPassword,
-      fullName: payload.name.trim(),
+      email,
+      password,
+      fullName,
       roles,
-      isSuperAdmin: payload.role === 'super_admin' || roles.includes('super_admin'),
-      department: payload.department.trim(),
+      isSuperAdmin,
+      department,
     };
 
-    if (payload.phoneNumber && payload.phoneNumber.trim()) {
-      bodyPayload.phone = payload.phoneNumber.trim();
+    const rawPhone = payload.phone || payload.phoneNumber;
+    if (rawPhone && rawPhone.trim()) {
+      const sanitizedPhone = rawPhone.replace(/[\s-]/g, '');
+      if (/^(\+?[1-9]\d{7,14}|03\d{9})$/.test(sanitizedPhone)) {
+        bodyPayload.phone = sanitizedPhone;
+      }
     }
 
     const res = await apiClient<RawBackendAdmin | { admin?: RawBackendAdmin }>('/admin/admins', {
@@ -119,21 +138,38 @@ export const adminService = {
 
   async updateAdmin(id: string, payload: UpdateAdminPayload): Promise<AdminAccount> {
     const roles = payload.role
-      ? payload.additionalRoles
+      ? payload.additionalRoles && payload.additionalRoles.length > 0
         ? [payload.role, ...payload.additionalRoles]
         : [payload.role]
       : undefined;
+
+    // Whitelisted UpdateAdminDto wire format: fullName?, roles?, isSuperAdmin?, department?
+    const bodyPayload: Record<string, unknown> = {};
+
+    const fullName = (payload.fullName || payload.name || '').trim();
+    if (fullName) {
+      bodyPayload.fullName = fullName;
+    }
+
+    if (roles && roles.length > 0) {
+      bodyPayload.roles = roles;
+    }
+
+    if (payload.isSuperAdmin !== undefined) {
+      bodyPayload.isSuperAdmin = payload.isSuperAdmin;
+    } else if (payload.role !== undefined) {
+      bodyPayload.isSuperAdmin = payload.role === 'super_admin';
+    }
+
+    if (payload.department && payload.department.trim()) {
+      bodyPayload.department = payload.department.trim();
+    }
 
     const res = await apiClient<RawBackendAdmin | { admin?: RawBackendAdmin }>(
       `/admin/admins/${id}`,
       {
         method: 'PATCH',
-        body: JSON.stringify({
-          fullName: payload.name,
-          roles,
-          isSuperAdmin: payload.role === 'super_admin',
-          department: payload.department,
-        }),
+        body: JSON.stringify(bodyPayload),
       }
     );
 

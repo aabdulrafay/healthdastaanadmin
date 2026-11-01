@@ -28,13 +28,14 @@ export default function AdminManagementPage() {
   // Create Admin Modal State
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [newAdminForm, setNewAdminForm] = useState<CreateAdminPayload>({
+    fullName: '',
     name: '',
     email: '',
     temporaryPassword: '',
     role: 'support_admin',
     department: 'Clinical Operations Support',
     privileges: ['VIEW_USERS', 'SUSPEND_USERS'],
-    phoneNumber: '+92 300 0000000',
+    phoneNumber: '',
   });
   const [isSubmittingCreate, setIsSubmittingCreate] = useState(false);
 
@@ -77,8 +78,9 @@ export default function AdminManagementPage() {
 
   const handleCreateAdmin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newAdminForm.name.trim() || !newAdminForm.email.trim()) {
-      toastError('Required Fields', 'Please complete the admin name and work email.');
+    const adminFullName = (newAdminForm.fullName || newAdminForm.name || '').trim();
+    if (!adminFullName || !newAdminForm.email.trim()) {
+      toastError('Required Fields', 'Please complete the admin full name and work email.');
       return;
     }
 
@@ -103,7 +105,11 @@ export default function AdminManagementPage() {
     setIsSubmittingCreate(true);
     try {
       const created = await adminService.createAdmin(
-        newAdminForm,
+        {
+          ...newAdminForm,
+          fullName: adminFullName,
+          name: adminFullName,
+        },
         currentAdmin?.name || 'Super Admin'
       );
 
@@ -136,6 +142,7 @@ export default function AdminManagementPage() {
 
       setCreateModalOpen(false);
       setNewAdminForm({
+        fullName: '',
         name: '',
         email: '',
         temporaryPassword: '',
@@ -415,8 +422,14 @@ export default function AdminManagementPage() {
               <Input
                 label="Full Name"
                 placeholder="e.g. Dr. Haris Farooq"
-                value={newAdminForm.name}
-                onChange={(e) => setNewAdminForm({ ...newAdminForm, name: e.target.value })}
+                value={newAdminForm.fullName || newAdminForm.name || ''}
+                onChange={(e) =>
+                  setNewAdminForm({
+                    ...newAdminForm,
+                    fullName: e.target.value,
+                    name: e.target.value,
+                  })
+                }
                 required
               />
 

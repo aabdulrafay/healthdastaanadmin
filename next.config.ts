@@ -2,7 +2,8 @@ import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
   output: process.env.VERCEL ? undefined : 'standalone',
-  /* config options here */
+  /* Security: Ensure source maps are never exposed in production */
+  productionBrowserSourceMaps: false,
   cacheComponents: true,
   partialPrefetching: true,
   async headers() {
@@ -29,6 +30,10 @@ const nextConfig: NextConfig = {
           {
             key: 'Permissions-Policy',
             value: 'camera=(), microphone=(), geolocation=()',
+          },
+          {
+            key: 'X-DNS-Prefetch-Control',
+            value: 'on',
           },
         ],
       },
