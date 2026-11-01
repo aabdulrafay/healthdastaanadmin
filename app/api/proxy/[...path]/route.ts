@@ -86,12 +86,12 @@ async function handleProxy(req: NextRequest, context: { params: Promise<{ path: 
       statusText: backendRes.statusText,
       headers: responseHeaders,
     });
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Backend connection error';
+  } catch {
+    // Sanitized anti-reconnaissance response: never leak internal topology or hostnames
     return NextResponse.json(
       {
         statusCode: 502,
-        message: `Failed to connect to backend service at ${targetUrl}: ${message}`,
+        message: 'Unable to connect to clinical backend services. Please try again shortly.',
         error: 'Bad Gateway',
       },
       { status: 502 }
