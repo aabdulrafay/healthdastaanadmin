@@ -33,3 +33,4 @@ describe('sanitizer utility', () => {
     expect(sanitized.patient.cnic).toBe('42101-*******-1');
   });
 });
+
