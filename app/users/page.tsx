@@ -243,10 +243,11 @@ export default function UserManagementPage() {
                 value={roleFilter}
                 onChange={(e) => setRoleFilter(e.target.value)}
                 options={[
-                  { label: 'All Roles (Dual / Patient / Doctor)', value: 'all' },
+                  { label: 'All Roles (Dual / Patient / Doctor / Admin)', value: 'all' },
                   { label: 'Dual-Role (Patient + Practitioner)', value: 'both' },
                   { label: 'Practitioners (Doctors)', value: 'practitioner' },
                   { label: 'Patients', value: 'patient' },
+                  { label: 'Administrators', value: 'admin' },
                 ]}
               />
             </div>
@@ -340,7 +341,11 @@ export default function UserManagementPage() {
 
                         {/* Role */}
                         <td className="py-3.5 px-4">
-                          {user.role === 'both' ? (
+                          {user.role === 'admin' ? (
+                            <Badge variant="role" size="sm">
+                              Admin
+                            </Badge>
+                          ) : user.role === 'both' ? (
                             <Badge variant="cyan" size="sm">
                               Dual Role
                             </Badge>

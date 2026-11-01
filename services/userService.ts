@@ -52,9 +52,26 @@ function normalizeUser(item: RawUserItem): User {
     item.fullName?.split(' ').slice(1).join(' ') ||
     '';
   const fullName = item.fullName || `${firstName} ${lastName}`.trim() || item.email || item.id;
-  const role: UserRole = item.role === 'practitioner' ? 'practitioner' : 'patient';
+  const rawItem = item as RawUserItem & { adminProfile?: unknown };
+  let role: UserRole = 'patient';
+  if (item.patient && item.practitioner) {
+    role = 'both';
+  } else if (item.practitioner || item.role === 'practitioner') {
+    role = 'practitioner';
+  } else if (item.role === 'admin' || Boolean(rawItem.adminProfile)) {
+    role = 'admin';
+  } else {
+    role = 'patient';
+  }
+
   const verificationStatus: VerificationStatus =
-    role === 'practitioner' ? (item.status === 'active' ? 'verified' : 'pending') : 'unverified';
+    role === 'practitioner'
+      ? item.status === 'active'
+        ? 'verified'
+        : 'pending'
+      : role === 'admin'
+        ? 'verified'
+        : 'unverified';
 
   return {
     id: item.id,
