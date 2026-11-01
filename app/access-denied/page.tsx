@@ -1,13 +1,26 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { ShieldAlert, ArrowLeft, LogOut } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useAuth } from '@/hooks/useAuth';
 
 export default function AccessDeniedPage() {
   const { user, logout } = useAuth();
+  const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+
+  const handleConfirmLogout = async () => {
+    setIsLoggingOut(true);
+    try {
+      await logout();
+    } finally {
+      setIsLoggingOut(false);
+      setIsLogoutModalOpen(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-[#F7F9FF] flex flex-col justify-center items-center p-6 relative overflow-hidden">
@@ -53,7 +66,7 @@ export default function AccessDeniedPage() {
           <Button
             variant="outline"
             size="md"
-            onClick={() => logout()}
+            onClick={() => setIsLogoutModalOpen(true)}
             className="w-full sm:w-auto rounded-xl"
             leftIcon={<LogOut className="w-4 h-4 text-red-500" />}
           >
@@ -61,6 +74,19 @@ export default function AccessDeniedPage() {
           </Button>
         </div>
       </div>
+
+      <ConfirmDialog
+        isOpen={isLogoutModalOpen}
+        onClose={() => setIsLogoutModalOpen(false)}
+        onConfirm={handleConfirmLogout}
+        title="Confirm Sign Out"
+        description="Are you sure you want to end your administrative session for the HealthDastaan Admin Portal?"
+        confirmLabel="Sign Out"
+        cancelLabel="Stay Signed In"
+        type="danger"
+        isLoading={isLoggingOut}
+        requireReason={false}
+      />
     </div>
   );
 }

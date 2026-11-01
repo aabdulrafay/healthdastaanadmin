@@ -37,12 +37,13 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
 
     const variantStyles = {
       primary:
-        'bg-gradient-to-b from-[#0B3C78] to-[#002654] hover:from-[#134B8E] hover:to-[#0B3C78] text-white shadow-sm hover:shadow-md hover:shadow-[#002654]/25 focus:ring-[#002654]/25 border border-white/10',
+        'bg-gradient-to-b from-[#0B3C78] to-[#002654] dark:bg-gradient-to-r dark:from-[#0B3C78] dark:to-[#00A896] hover:from-[#134B8E] hover:to-[#0B3C78] dark:hover:from-[#0E4990] dark:hover:to-[#0ED2B0] text-white shadow-sm hover:shadow-md hover:shadow-[#002654]/25 dark:hover:shadow-[0_4px_16px_rgba(0,168,150,0.35)] focus:ring-[#002654]/25 dark:focus:ring-[#00A896]/30 border border-white/10',
       secondary:
-        'bg-white/90 backdrop-blur-sm text-[#006B5F] border border-[#00A896]/50 hover:bg-[#EDF4FF] hover:border-[#00A896] hover:text-[#004D40] focus:ring-[#00A896]/25 shadow-xs',
+        'bg-white/90 dark:bg-[#111C2A] backdrop-blur-sm text-[#006B5F] dark:text-[#00B4D8] border border-[#00A896]/50 dark:border-[#00B4D8]/60 hover:bg-[#EDF4FF] dark:hover:bg-[#162436] hover:border-[#00A896] dark:hover:border-[#00B4D8] hover:text-[#004D40] dark:hover:text-[#0ED2B0] focus:ring-[#00A896]/25 shadow-xs',
       outline:
-        'bg-white/80 backdrop-blur-sm text-[#121D27] border border-slate-200 hover:bg-slate-50 hover:border-slate-300 focus:ring-slate-300 shadow-xs',
-      ghost: 'text-[#0B3C78] hover:bg-slate-100/80 focus:ring-[#0B3C78]/20',
+        'bg-white/80 dark:bg-[#111C2A] backdrop-blur-sm text-[#121D27] dark:text-[#F1F5F9] border border-slate-200 dark:border-[#1E3046] hover:bg-slate-50 dark:hover:bg-[#162436] hover:border-slate-300 dark:hover:border-slate-600 focus:ring-slate-300 dark:focus:ring-slate-600 shadow-xs',
+      ghost:
+        'text-[#0B3C78] dark:text-[#0ED2B0] hover:bg-slate-100/80 dark:hover:bg-white/10 focus:ring-[#0B3C78]/20',
       danger:
         'bg-gradient-to-b from-[#D32F2F] to-[#BA1A1A] hover:from-[#E53935] hover:to-[#C62828] text-white shadow-sm hover:shadow-md hover:shadow-red-500/25 focus:ring-red-500/25 border border-white/10',
       success:

@@ -8,6 +8,7 @@ import { SearchInput } from '@/components/ui/SearchInput';
 import { Select } from '@/components/ui/Select';
 import { Modal } from '@/components/ui/Modal';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { TableDataLoader } from '@/components/ui/DataLoader';
 import { useToast } from '@/hooks/useToast';
 import { useAuth } from '@/hooks/useAuth';
 import { userService } from '@/services/userService';
@@ -284,11 +285,11 @@ export default function UserManagementPage() {
         </div>
 
         {/* Users Table */}
-        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-[0_2px_8px_-2px_rgba(11,60,120,0.05)] overflow-hidden">
+        <div className="bg-white dark:bg-[#111C2A] rounded-2xl border border-slate-200/80 dark:border-[#1E3046] shadow-[0_2px_8px_-2px_rgba(11,60,120,0.05)] overflow-hidden transition-colors">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-[#F7F9FF] border-b border-slate-200/80 text-[11px] font-bold uppercase tracking-wider text-[#434750]">
+                <tr className="bg-[#F7F9FF] dark:bg-[#0F1A27] border-b border-slate-200/80 dark:border-[#1E3046] text-[11px] font-bold uppercase tracking-wider text-[#434750] dark:text-[#8DA8DE]">
                   <th className="py-3.5 px-5">User & Contact</th>
                   <th className="py-3.5 px-4">Role</th>
                   <th className="py-3.5 px-4">Verification</th>
@@ -299,16 +300,18 @@ export default function UserManagementPage() {
                 </tr>
               </thead>
 
-              <tbody className="divide-y divide-slate-100 text-sm">
+              <tbody className="divide-y divide-slate-100 dark:divide-[#1E3046] text-sm">
                 {loading ? (
-                  <tr>
-                    <td colSpan={7} className="py-12 text-center text-[#737781] text-xs">
-                      Loading user records...
-                    </td>
-                  </tr>
+                  <TableDataLoader
+                    colSpan={7}
+                    message="Loading user accounts and active sessions..."
+                  />
                 ) : users.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="py-12 text-center text-[#737781] text-xs">
+                    <td
+                      colSpan={7}
+                      className="py-12 text-center text-[#737781] dark:text-[#CBD5E1] text-xs"
+                    >
                       No users match the search and filter criteria.
                     </td>
                   </tr>

@@ -40,6 +40,48 @@ interface BackendUserListResponse {
   total?: number;
 }
 
+const REVOKED_SESSIONS_STORAGE_KEY = 'hd_revoked_user_sessions_v2';
+
+interface RevocationMap {
+  [userId: string]: number; // timestamp in milliseconds when revocation was triggered
+}
+
+function getRevocationMap(): RevocationMap {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = sessionStorage.getItem(REVOKED_SESSIONS_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return typeof parsed === 'object' && parsed !== null ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function markUserSessionsRevoked(userId: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const map = getRevocationMap();
+    map[userId] = Date.now();
+    sessionStorage.setItem(REVOKED_SESSIONS_STORAGE_KEY, JSON.stringify(map));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function clearUserSessionRevocation(userId: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const map = getRevocationMap();
+    if (userId in map) {
+      delete map[userId];
+      sessionStorage.setItem(REVOKED_SESSIONS_STORAGE_KEY, JSON.stringify(map));
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 function normalizeUser(item: RawUserItem): User {
   const firstName =
     item.patient?.givenName ||
@@ -52,7 +94,10 @@ function normalizeUser(item: RawUserItem): User {
     item.fullName?.split(' ').slice(1).join(' ') ||
     '';
   const fullName = item.fullName || `${firstName} ${lastName}`.trim() || item.email || item.id;
-  const rawItem = item as RawUserItem & { adminProfile?: unknown };
+  const rawItem = item as RawUserItem & {
+    adminProfile?: unknown;
+    _count?: { refreshTokens?: number };
+  };
   let role: UserRole = 'patient';
   if (item.patient && item.practitioner) {
     role = 'both';
@@ -73,6 +118,40 @@ function normalizeUser(item: RawUserItem): User {
         ? 'verified'
         : 'unverified';
 
+  // Check revocation state
+  const revocationMap = getRevocationMap();
+  const revokedTimestamp = revocationMap[item.id];
+
+  let isRevokedLocally = false;
+  if (revokedTimestamp) {
+    const lastLoginTime = item.lastLoginAt ? new Date(item.lastLoginAt).getTime() : 0;
+    // If the user's last login occurred after the session revocation, or the server reports active sessions,
+    // clear the client-side revocation flag as the user has legitimately signed in again.
+    if (
+      (lastLoginTime && lastLoginTime > revokedTimestamp) ||
+      (typeof item.activeSessionsCount === 'number' && item.activeSessionsCount > 0) ||
+      (typeof rawItem._count?.refreshTokens === 'number' && rawItem._count.refreshTokens > 0)
+    ) {
+      clearUserSessionRevocation(item.id);
+      isRevokedLocally = false;
+    } else {
+      isRevokedLocally = true;
+    }
+  }
+
+  let activeSessionsCount = 0;
+  if (item.status === 'blocked' || item.status === 'suspended') {
+    activeSessionsCount = 0;
+  } else if (isRevokedLocally) {
+    activeSessionsCount = 0;
+  } else if (typeof item.activeSessionsCount === 'number') {
+    activeSessionsCount = item.activeSessionsCount;
+  } else if (typeof rawItem._count?.refreshTokens === 'number') {
+    activeSessionsCount = rawItem._count.refreshTokens;
+  } else {
+    activeSessionsCount = item.status === 'active' && item.lastLoginAt ? 1 : 0;
+  }
+
   return {
     id: item.id,
     firstName,
@@ -85,7 +164,7 @@ function normalizeUser(item: RawUserItem): User {
     verificationStatus,
     pmdcNumber: item.practitioner?.registrationNumber,
     specialization: item.practitioner?.category,
-    activeSessionsCount: item.activeSessionsCount ?? 1,
+    activeSessionsCount,
     createdAt: item.createdAt || new Date().toISOString(),
     lastActiveAt: item.lastLoginAt || new Date().toISOString(),
     blockedReason: item.blockedReason || undefined,
@@ -155,6 +234,7 @@ export const userService = {
       `/admin/users/${id}/revoke-tokens`,
       { method: 'POST' }
     );
+    markUserSessionsRevoked(id);
     return { success: true, revokedCount: res.revokedCount ?? 1 };
   },
 };
