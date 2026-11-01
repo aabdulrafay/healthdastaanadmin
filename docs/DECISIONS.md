@@ -321,3 +321,264 @@ Under Pakistani and international healthcare data regulations, patient and pract
 
 - **Positive:** Complies with national regulatory requirements (PMDC, PECA) and international healthcare security mandates.
 - **Positive:** In the event of a database dump or read-replica compromise, national identity numbers and passwords cannot be reversed or weaponized by threat actors.
+
+---
+
+## ADR 010: Database Security — Parameterization & SQL Injection Elimination
+
+### Status
+
+Accepted
+
+### Context
+
+HealthDastaan manages 42 relational tables spanning longitudinal clinical records, doctor credentials, and audit trails in PostgreSQL 16. Injected SQL statements could lead to catastrophic clinical data exfiltration, tampering of medical histories, or administrative elevation.
+
+### Decision
+
+1. **Prisma ORM Prepared Statements**: All database queries are executed via Prisma's typed query engine, which internally compiles queries into parameterized prepared statements. Raw dynamic SQL string interpolation (`$queryRawUnsafe`) is strictly prohibited across all repositories and services.
+2. **Compile-Time Type Safety & DTO Validation**: Client-side queries pass typed parameters (`id: string`, `limit: number`, `status: OrganizationStatus`). Inputs are validated upstream via NestJS ValidationPipe and Zod schemas before reaching database repositories.
+3. **Escaping Meta-Characters**: Any search queries (e.g. user search, audit log query) treat input as literal text arguments within parameterized `contains` or `ilike` operators, never as executable SQL clauses.
+
+### Consequences
+
+- **Positive:** Absolute elimination of SQL injection vulnerabilities across all database query pathways.
+- **Positive:** Full TypeScript type checking from database column to React UI component.
+
+---
+
+## ADR 011: Cross-Site Scripting (XSS) Prevention & Content Security Policy (CSP)
+
+### Status
+
+Accepted
+
+### Context
+
+The admin portal displays physician PMDC documents, user profile records, and audit log reasons. If untrusted inputs contain executable scripts, an attacker could steal administrator session tokens, hijack clinical review workflows, or redirect sessions.
+
+### Decision
+
+1. **Zero Raw HTML Injection**: React's JSX auto-escaping is enforced throughout. The use of `dangerouslySetInnerHTML` is banned by ESLint rule.
+2. **Strict File Format Restrictions**: SVG formats are prohibited in clinical uploads due to their capability to embed `<script>` and `onload` execution handlers.
+3. **HTTP Security Headers**: Injected via [`next.config.ts`](file:///next.config.ts):
+   - `X-XSS-Protection: 1; mode=block`
+   - `X-Content-Type-Options: nosniff`
+   - `X-Frame-Options: DENY`
+   - `Referrer-Policy: strict-origin-when-cross-origin`
+   - `X-DNS-Prefetch-Control: on`
+   - `Permissions-Policy: camera=(), microphone=(), geolocation=()`
+
+### Consequences
+
+- **Positive:** Complete defense against reflected, stored, and DOM-based Cross-Site Scripting.
+- **Positive:** Browsers refuse to execute rogue scripts even in the event of malformed user inputs.
+
+---
+
+## ADR 012: Cross-Site Request Forgery (CSRF) & SameSite Cookie Enforcement
+
+### Status
+
+Accepted
+
+### Context
+
+An administrator visiting an external malicious website while logged into HealthDastaan could have forged requests dispatched in their browser context to approve fraudulent clinic registrations or toggle system feature flags.
+
+### Decision
+
+1. **Origin & Fetch Metadata Verification**: In [`app/api/proxy/[...path]/route.ts`](file:///app/api/proxy/[...path]/route.ts), all state-mutating requests (`POST`, `PUT`, `PATCH`, `DELETE`) inspect `sec-fetch-site`. Requests originating cross-site (`cross-site`) are rejected immediately with HTTP `403 Forbidden`.
+2. **Origin & Host Header Validation**: In mutating requests containing an `Origin` header, the domain must strictly match the current host or an authorized administrative domain (`healthdastaan.com`, `admin.healthdastaan.com`).
+3. **Strict Cookie Attributes**: Session cookies (`hd_admin_token`, `hd_admin_refresh`) are set with `SameSite=Strict; Path=/; Secure`. Browsers never append these cookies to third-party cross-site requests.
+
+### Consequences
+
+- **Positive:** Comprehensive immunity against Cross-Site Request Forgery.
+- **Positive:** Ambient credentials cannot be exploited by malicious external sites.
+
+---
+
+## ADR 013: Clinical File Upload Security, Magic Byte Inspection & SVG XSS Prohibition
+
+### Status
+
+Accepted
+
+### Context
+
+The verification admin module processes PMDC medical licenses, clinic registration certificates, and diagnostic attachments. Attackers could attempt to upload executable webshells (`.php`, `.exe`, `.sh`), disguised payloads (`invoice.pdf.exe`), or malicious SVG vector graphics containing JavaScript.
+
+### Decision
+
+Implement defense-in-depth file validation via [`lib/fileValidation.ts`](file:///lib/fileValidation.ts):
+
+1. **Strict MIME & Extension Whitelist**: Only `image/jpeg`, `image/png`, `image/webp`, and `application/pdf` are accepted.
+2. **Explicit SVG Ban**: All SVG uploads (`image/svg+xml`, `.svg`) are rejected with an explicit security alert to prevent stored script execution.
+3. **Magic Byte / Header Signature Inspection**: Before processing, binary file headers are verified against known signatures (JPEG: `0xFF, 0xD8, 0xFF`, PNG: `0x89, 0x50, 0x4E, 0x47`, PDF: `0x25, 0x50, 0x44, 0x46` [`%PDF-`]).
+4. **Filename Sanitization**: Directory traversal (`../`), null bytes (`\0`), and double extensions (`.php.png`) are stripped.
+5. **Storage Isolation**: Files are stored in private Cloudflare R2 / S3 object buckets with no executable permissions, accessed strictly through expiring presigned URLs.
+
+### Consequences
+
+- **Positive:** Prevents webshell execution, binary camouflage, and stored script injection.
+- **Positive:** Files cannot be executed on backend servers or within victim browser contexts.
+
+---
+
+## ADR 014: Server-Side Request Forgery (SSRF) Prevention & Gateway Path Traversal Guards
+
+### Status
+
+Accepted
+
+### Context
+
+The Next.js reverse proxy gateway (`/api/proxy/[...path]`) forwards requests to backend services. If path parameters are untrusted, an attacker could manipulate the proxy to probe internal private infrastructure (e.g. AWS/GCP cloud metadata `169.254.169.254`, internal databases, or local services).
+
+### Decision
+
+1. **Strict Path Segment Whitelist**: In [`app/api/proxy/[...path]/route.ts`](file:///app/api/proxy/[...path]/route.ts), every path segment is validated against `/^[a-zA-Z0-9_\-]+$/`.
+2. **Path Traversal & Metadata Blacklist**: Any path containing `..`, `./`, `//`, URL-encoded traversals (`%2e%2e`, `%2f`, `%5c`), or IP literals/cloud metadata addresses (`169.254.169.254`, `metadata.google.internal`, `127.0.0.1`, `0.0.0.0`) is rejected with HTTP `400 Bad Request`.
+3. **URL Composition**: Target backend URLs are constructed strictly by appending validated subpaths to predefined environment base URLs (`INTERNAL_API_BASE_URL` or `NEXT_PUBLIC_API_BASE_URL`).
+
+### Consequences
+
+- **Positive:** Prevents reverse proxy abuse, internal port scanning, and cloud instance metadata exfiltration.
+- **Positive:** Ensures API routing stays strictly within intended public/internal service boundaries.
+
+---
+
+## ADR 015: Broken Object Level Authorization (BOLA/IDOR) & PostgreSQL Row-Level Security (RLS)
+
+### Status
+
+Accepted
+
+### Context
+
+In multi-tenant hospital/clinic administration, an administrator or user might alter an entity identifier in the URL (e.g. `GET /v1/organizations/{id}`) to access or modify records belonging to a different hospital or patient.
+
+### Decision
+
+1. **Server-Side Authorization Ownership**: The frontend never assumes permissions based on URL IDs alone. The NestJS backend extracts tenant and user context from the signed JWT (`req.user.sub`, `req.user.roles`, `req.user.organizationId`).
+2. **PostgreSQL Row-Level Security (RLS)**: Core clinical tables enforce RLS with `NOBYPASSRLS` (`ALTER TABLE ... ENABLE ROW LEVEL SECURITY`, `FORCE ROW LEVEL SECURITY`). Tenants cannot read or mutate foreign records even if application-level checks fail.
+3. **Frontend Role Guarding**: [`components/auth/RoleGuard.tsx`](file:///components/auth/RoleGuard.tsx) verifies active administrative persona before rendering operational actions.
+
+### Consequences
+
+- **Positive:** Complete elimination of BOLA/IDOR exploits across organization and clinical boundaries.
+- **Positive:** Defense-in-depth: database-level RLS prevents data leaks even in the event of an application logic flaw.
+
+---
+
+## ADR 016: Cryptographic Secrets Management, Token Lifecycle & Webhook Verification
+
+### Status
+
+Accepted
+
+### Context
+
+Exposing API keys, keeping tokens insecurely in client storage, leaving source maps exposed in production, or accepting unverified webhooks could expose the system to unauthorized access and secret theft.
+
+### Decision
+
+1. **Zero Secrets in Client Code**: All database URLs, private keys, JWT signing secrets, and API credentials are kept strictly in server-side `.env` files. `NEXT_PUBLIC_*` is restricted exclusively to public API endpoints.
+2. **Suppression of Production Source Maps**: In [`next.config.ts`](file:///next.config.ts), `productionBrowserSourceMaps: false` is configured to prevent exposure of source code, variable names, and internal file structure in production bundles.
+3. **Tight CORS Policy**: The reverse proxy (`/api/proxy`) removes wildcard `Access-Control-Allow-Origin: *` headers, restricting access exclusively to trusted origins with explicit credentials.
+4. **Token Storage Hardening**: Access and refresh tokens set cookies with `SameSite=Strict; Secure`. Memory caching in [`lib/storage.ts`](file:///lib/storage.ts) provides safe session fallbacks without relying on persistent browser storage.
+5. **Webhook Signature Verification**: All external webhooks (telecom SMS delivery, payment providers, third-party hospital FHIR feeds) require HMAC-SHA256 signature verification with timestamp anti-replay validation.
+
+### Consequences
+
+- **Positive:** Zero secret leakage in client builds or browser devtools.
+- **Positive:** Webhooks cannot be forged or replayed by unauthorized third parties.
+
+---
+
+## ADR 017: Multi-Factor Authentication (MFA) & Step-Up Administrative Authorization
+
+### Status
+
+Accepted
+
+### Context
+
+High-privilege administrator accounts (`super_admin`, `verification_admin`) control critical operations such as PMDC physician license revocations, hospital verifications, and global feature flag kill-switches. A compromised password alone must not allow an attacker to inflict catastrophic damage.
+
+### Decision
+
+1. **Dual-Factor Authentication Support**: Administrative sign-ins require second-factor validation via TOTP (Time-based One-Time Password / RFC 6238) or E.164 SMS OTP.
+2. **Step-Up Authorization for Destructive Actions**: High-impact administrative actions (deleting an organization, granting superadmin privileges, purging audit logs, activating global system kill-switches) mandate an explicit step-up confirmation with secondary credential entry or session re-authentication.
+
+### Consequences
+
+- **Positive:** Protects the platform against credential compromise and unauthorized privileged state changes.
+- **Positive:** Complies with healthcare administrative compliance standards (PMDC, HIPAA).
+
+---
+
+## ADR 018: Structured Logging Sanitization & PII/Credential Redaction
+
+### Status
+
+Accepted
+
+### Context
+
+Application logs and client diagnostic streams frequently ingest request and response payloads. If unredacted, logs can inadvertently store passwords, access tokens, national identity numbers (CNIC), or phone numbers in plaintext log files.
+
+### Decision
+
+1. **Client-Side Telemetry Sanitizer**: [`lib/sanitizer.ts`](file:///lib/sanitizer.ts) provides automated recursive redaction for log payloads:
+   - Passwords and temporary credentials are replaced with `[REDACTED]`.
+   - Bearer tokens and JWTs are scrubbed.
+   - Pakistani CNIC numbers are masked to `42101-*******-1` via `maskCNIC`.
+   - Phone numbers are masked to `+92300*****67` via `maskPhone`.
+2. **Zero Sensitive Data in Log Sinks**: Console and diagnostic logs never output unredacted authorization headers or medical records.
+3. **Dependency Vulnerability Auditing**: Automated continuous security scanning via `npm audit` ensures that third-party packages remain free of known CVEs.
+
+### Consequences
+
+- **Positive:** Complete prevention of credential leakage and PII exposure in diagnostic logs.
+- **Positive:** Full alignment with international and regional healthcare privacy regulations.
+
+---
+
+## ADR 019: Strict API-First Input Schema Alignment & DTO Whitelist Compliance
+
+### Status
+
+Accepted
+
+### Context
+
+The HealthDastaan backend enforces strict NestJS `ValidationPipe` with `whitelist: true` and `forbidNonWhitelisted: true`. Any HTTP request body containing keys that are not explicitly defined and decorated with `class-validator` annotations in backend DTOs (e.g. `CreateAdminDto`, `UpdateAdminDto`) is rejected immediately with HTTP `400 Bad Request` (`property <key> should not exist`).
+
+A common frontend failure mode occurs when UI forms contain fields using divergent naming conventions (e.g. `name` instead of `fullName`, `temporaryPassword` instead of `password`, or UI-only convenience arrays like `privileges`) or placeholder values with formatting violations (e.g. `phoneNumber = "+92 300 0000000"` failing strict E.164 regex checks).
+
+### Decision
+
+Mandate an **API-First Form & Input Engineering Standard** across the entire HealthDastaan Admin Portal:
+
+1. **Pre-Implementation API DTO Verification**:
+   - Before creating or modifying any form, modal, or input control in the frontend, developers and agents must inspect the corresponding backend DTO in `healthdastaanbackend/src/modules/*/dto/` or Swagger OpenAPI specification at `/v1/docs`.
+   - UI input field names and state models must mirror backend DTO properties directly (`fullName`, `email`, `password`, `roles`, `isSuperAdmin`, `department`, `phone`).
+
+2. **Strict Wire-Format Whitelist Construction**:
+   - Service layers ([`services/adminService.ts`](file:///services/adminService.ts), etc.) must explicitly construct HTTP request bodies matching the backend DTO whitelist.
+   - Internal UI state, display-only tags, and client-side helper fields must be stripped prior to JSON serialization.
+   - Optional parameters (such as `phone`) must only be included if populated with valid, sanitized data conforming to backend constraints (e.g. removing spaces and matching `/^(\+?[1-9]\d{7,14}|03\d{9})$/`). Empty or invalid phone strings must never be transmitted.
+
+3. **Dual-Key Compatibility**:
+   - Frontend TypeScript interfaces (e.g. `CreateAdminPayload`, `UpdateAdminPayload`, `AdminAccount`) support both canon backend keys (`fullName`, `password`) and UI aliases (`name`, `temporaryPassword`) to ensure resilient component rendering without leaking invalid keys over the wire.
+
+4. **Automated Wire-Payload Testing**:
+   - Every service that executes mutating API calls must maintain unit tests (e.g. [`services/__tests__/adminService.test.ts`](file:///services/__tests__/adminService.test.ts)) asserting that the outgoing JSON payload matches backend DTO contracts and contains zero forbidden non-whitelisted keys.
+
+### Consequences
+
+- **Positive:** Complete elimination of `400 Bad Request: property should not exist` errors caused by `forbidNonWhitelisted: true`.
+- **Positive:** New administrator accounts, user mutations, and organization updates succeed deterministically against real backend endpoints.
+- **Positive:** Clean contract synchronization between Next.js frontend and NestJS backend repositories.
