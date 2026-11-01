@@ -56,6 +56,32 @@ describe('authService', () => {
     expect(storage.getAccessToken()).toBeNull();
   });
 
+  it('handles rate limiting (HTTP 429) with non-leaking user-friendly message', async () => {
+    vi.spyOn(apiClientModule, 'apiClient').mockRejectedValueOnce(
+      new apiClientModule.ApiError('Too many requests', 429)
+    );
+
+    await expect(
+      authService.login({
+        email: 'admin@healthdastaan.com',
+        password: 'password123',
+      })
+    ).rejects.toThrow(/Too many login attempts/i);
+  });
+
+  it('normalizes credential rejections into generic anti-enumeration error', async () => {
+    vi.spyOn(apiClientModule, 'apiClient').mockRejectedValueOnce(
+      new apiClientModule.ApiError('User not found with email non_existent@domain.com', 401)
+    );
+
+    await expect(
+      authService.login({
+        email: 'non_existent@domain.com',
+        password: 'wrong_password',
+      })
+    ).rejects.toThrow('Invalid administrator email or password.');
+  });
+
   it('clears storage and session tokens upon logout', async () => {
     storage.setAccessToken('active_session_token');
     storage.setUser({ id: 'adm_01', name: 'Admin', role: 'super_admin' });

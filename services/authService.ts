@@ -121,23 +121,32 @@ export const authService = {
         throw networkOrApiError;
       }
 
-      // If backend explicitly rejected invalid credentials (401/403)
-      if (
-        networkOrApiError instanceof ApiError &&
-        (networkOrApiError.status === 401 || networkOrApiError.status === 403)
-      ) {
-        throw new Error(networkOrApiError.message || 'Invalid administrator email or password.');
+      // Rate limit / Throttling rejection (HTTP 429)
+      if (networkOrApiError instanceof ApiError && networkOrApiError.status === 429) {
+        throw new Error(
+          'Too many login attempts. For security reasons, please wait a few minutes before trying again.'
+        );
       }
 
-      // Generic authentication failure
-      throw new Error(
-        networkOrApiError instanceof Error && networkOrApiError.message !== 'Unknown Network Error'
-          ? networkOrApiError.message
-          : 'Invalid credentials or administrative user not found.'
-      );
+      // Account lockout defense (HTTP 423 or 403 with lock indicator)
+      if (
+        networkOrApiError instanceof ApiError &&
+        (networkOrApiError.status === 423 ||
+          (networkOrApiError.status === 403 &&
+            networkOrApiError.message.toLowerCase().includes('lock')))
+      ) {
+        throw new Error(
+          'Account is temporarily locked due to multiple failed login attempts. Please try again later.'
+        );
+      }
+
+      // Unified Anti-Enumeration Return:
+      // Regardless of whether user was not found, password was incorrect, or role was invalid,
+      // return a strictly generic message to prevent account discovery attacks.
+      throw new Error('Invalid administrator email or password.');
     }
 
-    throw new Error('Authentication failed.');
+    throw new Error('Invalid administrator email or password.');
   },
 
   async getCurrentUser(): Promise<AdminUser | null> {
