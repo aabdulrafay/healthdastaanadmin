@@ -56,17 +56,17 @@ export function Modal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
-      {/* Frosted Glass Backdrop */}
+      {/* Apple-style Frosted Glass Backdrop */}
       <div
-        className="fixed inset-0 bg-[#0F1A24]/50 backdrop-blur-md transition-opacity animate-in fade-in duration-200"
+        className="fixed inset-0 bg-[#071629]/50 backdrop-blur-md transition-opacity duration-300"
         onClick={onClose}
         aria-hidden="true"
       />
 
-      {/* Modal Surface */}
+      {/* Floating Elevated Modal Surface */}
       <div
         className={cn(
-          'relative w-full bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden z-10 flex flex-col max-h-[90vh] animate-in zoom-in-95 duration-200',
+          'relative w-full bg-white/95 backdrop-blur-xl rounded-2xl shadow-2xl border border-white/60 ring-1 ring-black/5 overflow-hidden z-10 flex flex-col max-h-[90vh] transition-all duration-300 ease-out',
           maxWidthStyles,
           className
         )}
@@ -74,14 +74,14 @@ export function Modal({
         aria-modal="true"
       >
         {/* Header */}
-        <div className="flex items-start justify-between px-6 py-5 border-b border-slate-100 bg-[#F7F9FF]/60">
+        <div className="flex items-start justify-between px-6 py-5 border-b border-slate-100 bg-[#F7F9FF]/70 backdrop-blur-sm">
           <div>
-            <h3 className="text-lg font-bold text-[#002654]">{title}</h3>
-            {subtitle && <p className="text-xs text-[#434750] mt-0.5">{subtitle}</p>}
+            <h3 className="text-lg font-bold text-[#002654] tracking-tight">{title}</h3>
+            {subtitle && <p className="text-xs text-[#434750] mt-0.5 font-medium">{subtitle}</p>}
           </div>
           <button
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-700 p-1.5 rounded-lg hover:bg-slate-100 transition-colors"
+            className="text-slate-400 hover:text-slate-700 p-1.5 rounded-xl hover:bg-slate-100 transition-colors"
             aria-label="Close"
           >
             <X className="w-5 h-5" />
@@ -93,7 +93,7 @@ export function Modal({
 
         {/* Footer */}
         {footer && (
-          <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-3">
+          <div className="px-6 py-4 bg-slate-50/80 backdrop-blur-sm border-t border-slate-100 flex items-center justify-end gap-3">
             {footer}
           </div>
         )}

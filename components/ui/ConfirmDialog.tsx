@@ -54,19 +54,19 @@ export function ConfirmDialog({
 
   const iconConfig = {
     danger: {
-      icon: <AlertTriangle className="w-6 h-6 text-[#BA1A1A]" />,
-      bg: 'bg-red-50',
-      border: 'border-red-200',
+      icon: <AlertTriangle className="w-5 h-5 text-[#BA1A1A]" />,
+      bg: 'bg-red-50/80',
+      border: 'border-red-200/80',
     },
     warning: {
-      icon: <AlertCircle className="w-6 h-6 text-amber-600" />,
-      bg: 'bg-amber-50',
-      border: 'border-amber-200',
+      icon: <AlertCircle className="w-5 h-5 text-amber-600" />,
+      bg: 'bg-amber-50/80',
+      border: 'border-amber-200/80',
     },
     info: {
-      icon: <Info className="w-6 h-6 text-[#00A896]" />,
-      bg: 'bg-cyan-50',
-      border: 'border-cyan-200',
+      icon: <Info className="w-5 h-5 text-[#00A896]" />,
+      bg: 'bg-cyan-50/80',
+      border: 'border-cyan-200/80',
     },
   }[type];
 
@@ -95,18 +95,18 @@ export function ConfirmDialog({
       <div className="space-y-4">
         <div
           className={cn(
-            'p-4 rounded-xl border flex items-start gap-3.5',
+            'p-4 rounded-xl border flex items-start gap-3.5 shadow-xs',
             iconConfig.bg,
             iconConfig.border
           )}
         >
           <div className="shrink-0 mt-0.5">{iconConfig.icon}</div>
-          <p className="text-sm text-[#121D27] leading-relaxed">{description}</p>
+          <p className="text-sm text-[#121D27] leading-relaxed font-medium">{description}</p>
         </div>
 
         {requireReason && (
           <div className="space-y-1.5">
-            <label className="block text-xs font-semibold uppercase tracking-wider text-[#434750]">
+            <label className="block text-xs font-semibold uppercase tracking-wider text-[#434750] pl-0.5">
               Reason / Justification <span className="text-[#BA1A1A]">*</span>
             </label>
             <textarea
@@ -117,9 +117,9 @@ export function ConfirmDialog({
               }}
               rows={3}
               placeholder={reasonPlaceholder}
-              className="w-full p-3 text-sm rounded-lg border border-slate-300 focus:outline-none focus:border-[#00A896] focus:ring-2 focus:ring-[#00A896]/20 transition-colors"
+              className="w-full p-3 text-sm rounded-xl border border-slate-200 bg-slate-50/60 focus:bg-white focus:outline-none focus:border-[#00A896] focus:ring-4 focus:ring-[#00A896]/15 transition-all duration-200 ease-out"
             />
-            {error && <p className="text-xs text-[#BA1A1A] font-medium">{error}</p>}
+            {error && <p className="text-xs text-[#BA1A1A] font-medium pl-0.5">{error}</p>}
           </div>
         )}
       </div>
