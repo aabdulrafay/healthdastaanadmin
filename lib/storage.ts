@@ -4,7 +4,7 @@ const USER_KEY = 'hd_admin_user_data';
 
 function isSecureContext(): boolean {
   if (typeof window === 'undefined') return false;
-  return window.location.protocol === 'https:' || process.env.NODE_ENV === 'production';
+  return window.location.protocol === 'https:';
 }
 
 function getSecureCookieFlag(): string {
@@ -34,9 +34,9 @@ export const storage = {
     } catch {
       // Memory fallback active
     }
-    // Set document cookie with SameSite=Strict and conditional Secure
+    // Set document cookie with SameSite=Lax and conditional Secure based on https: protocol
     const secureFlag = getSecureCookieFlag();
-    document.cookie = `hd_admin_token=${encodeURIComponent(token)}; path=/; max-age=86400; SameSite=Strict${secureFlag}`;
+    document.cookie = `hd_admin_token=${encodeURIComponent(token)}; path=/; max-age=86400; SameSite=Lax${secureFlag}`;
   },
 
   getRefreshToken: (): string | null => {
@@ -57,7 +57,7 @@ export const storage = {
       // Memory fallback active
     }
     const secureFlag = getSecureCookieFlag();
-    document.cookie = `hd_admin_refresh=${encodeURIComponent(token)}; path=/; max-age=604800; SameSite=Strict${secureFlag}`;
+    document.cookie = `hd_admin_refresh=${encodeURIComponent(token)}; path=/; max-age=604800; SameSite=Lax${secureFlag}`;
   },
 
   getUser: <T>(): T | null => {
@@ -94,7 +94,7 @@ export const storage = {
       // Handled
     }
     const secureFlag = getSecureCookieFlag();
-    document.cookie = `hd_admin_token=; path=/; max-age=0; SameSite=Strict${secureFlag}`;
-    document.cookie = `hd_admin_refresh=; path=/; max-age=0; SameSite=Strict${secureFlag}`;
+    document.cookie = `hd_admin_token=; path=/; max-age=0; SameSite=Lax${secureFlag}`;
+    document.cookie = `hd_admin_refresh=; path=/; max-age=0; SameSite=Lax${secureFlag}`;
   },
 };

@@ -5,7 +5,7 @@
 > **Framework**: Next.js 16.4.3 (Turbopack, App Router, React 19)  
 > **Brand & Design System**: Clinical Vitality (Deep Oceanic Blue `#002654`, Electric Cyan `#00A896` / `#0ED2B0`, Leaf Emerald `#00875A`)  
 > **HCI Focus**: Apple-Grade Ergonomic Smoothness, Frosted Glass Translucency & Tactile Micro-Interactions  
-> **Documentation Note**: This file (`ADMIN_FRONTEND_CURRENT_STATE.md`) located at the project root is the **single authoritative source of truth** for current frontend state and architecture. No duplicates exist in subdirectories.
+> **Documentation Note**: This file (`docs/ADMIN_FRONTEND_CURRENT_STATE.md`) is the **single authoritative source of truth** for current frontend state, architecture, and live verification status. Per ADR 021 in `docs/DECISIONS.md`, it is continuously maintained and synchronized with all codebase changes.
 
 ---
 
@@ -197,6 +197,12 @@ Configured across `next.config.ts` and `vercel.json`:
 - `Referrer-Policy: strict-origin-when-cross-origin`
 - `X-DNS-Prefetch-Control: on`
 - `Permissions-Policy: camera=(), microphone=(), geolocation=()`
+
+### 6.5 Local & Production Session Cookie Parity (`SameSite=Lax`)
+
+- **Protocol-Aware Secure Flag**: [`lib/storage.ts`](file:///lib/storage.ts) evaluates `window.location.protocol === 'https:'` dynamically before appending `; Secure` to session cookies (`hd_admin_token`, `hd_admin_refresh`).
+- **Elimination of Silent Browser Cookie Drops**: Insecure HTTP contexts (`http://localhost:3000`) set unflagged cookies, preventing modern browsers from silently dropping credentials while maintaining strict TLS-only cookies in production.
+- **Top-Level Navigation Handshake**: Cookies use `SameSite=Lax` to ensure session credentials persist across top-level Next.js route redirects (e.g. from `/login` to `/` via `middleware.ts`).
 
 ---
 

@@ -614,3 +614,36 @@ Clinical dashboards and enterprise administrative portals historically suffer fr
 - **Positive:** Significantly enhanced user satisfaction, reduced cognitive fatigue during prolonged clinical verification sessions, and modern enterprise polish.
 - **Positive:** Seamless tactile feedback matching Apple HIG standards without sacrificing performance or accessibility.
 - **Positive:** Complete elimination of default framework branding leaks.
+
+---
+
+## ADR 021: Mandatory Continuous Synchronization of Current State Documentation
+
+### Status
+
+Accepted / Strictly Enforced
+
+### Context
+
+Large-scale healthcare software systems (HL7 FHIR Release 4) require precise alignment across engineering teams, microservices, and client portals. A common source of regression and cognitive overhead is documentation drift—where state documents describe outdated schemas, missing endpoints, or incorrect testing credentials, leading to broken API contracts and validation errors.
+
+### Decision
+
+1. **Mandatory Single Source of Truth**:
+   - [`docs/ADMIN_FRONTEND_CURRENT_STATE.md`](file:///docs/ADMIN_FRONTEND_CURRENT_STATE.md) is established as the single, authoritative, living record of the HealthDastaan Admin Portal frontend architecture and runtime state.
+   - Any modification to frontend components, pages, routing, proxy middleware, security policies, authentication mechanisms, or DTO payloads **MUST synchronously update `docs/ADMIN_FRONTEND_CURRENT_STATE.md`** within the same commit.
+
+2. **Mandatory Invariants in Current State Documentation**:
+   - **Quality Gate Metrics**: Must record exact passing unit test counts (currently 32/32 tests across 9 suites), TypeScript error status (0 errors), linter warnings (0 warnings), and production build status (standalone Turbopack compilation).
+   - **Master Testing Credentials**: Must clearly state the authorized testing identity (`superadmin@healthdastaan.com` / `HealthDastaan@SuperAdmin2026!`) with zero leaked production database passwords or private API keys.
+   - **API Schema & DTO Alignment**: Must document wire format contracts matching backend `ValidationPipe` whitelists (`fullName`, `email`, `password`, `roles`, `isSuperAdmin`, `department`, `phone`).
+   - **Security Architecture**: Must document active defense-in-depth protections (SSRF path regex validation, CSRF origin verification, magic byte upload checks, rate-limiting cooldown timers, and PII log redaction).
+
+3. **Pre-Commit Enforcement**:
+   - No feature branch, pull request, or agent turn shall be marked complete without verifying that `docs/ADMIN_FRONTEND_CURRENT_STATE.md` reflects the actual working tree state.
+
+### Consequences
+
+- **Positive:** Complete elimination of documentation drift between frontend implementation and backend contracts.
+- **Positive:** Developers, security auditors, and AI agents have immediate, deterministic visibility into live portal capabilities and test coverage.
+- **Positive:** Prevents regressions when coordinating cross-cutting security features between the Next.js frontend and NestJS backend.

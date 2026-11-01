@@ -1,4 +1,4 @@
-export type UserRole = 'patient' | 'practitioner' | 'both';
+export type UserRole = 'patient' | 'practitioner' | 'both' | 'admin';
 
 export type UserStatus = 'active' | 'suspended' | 'blocked';
 
