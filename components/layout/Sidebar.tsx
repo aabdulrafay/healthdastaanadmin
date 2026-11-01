@@ -19,7 +19,6 @@ import {
   Building2,
   LogOut,
   X,
-  PanelLeftClose,
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -93,40 +92,40 @@ export function Sidebar({
 
       {/* Persistent Elevated Sidebar */}
       <aside
-        className={`fixed top-0 bottom-0 left-0 z-40 w-72 bg-gradient-to-b from-[#001E42] via-[#002654] to-[#001736] text-white flex flex-col transition-all duration-300 ease-in-out ${
+        className={`fixed top-0 bottom-0 left-0 z-40 w-72 bg-[#001736]/95 dark:bg-[#070D18]/95 backdrop-blur-2xl text-white flex flex-col transition-all duration-300 ease-in-out ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
-        } border-r border-white/10 shadow-2xl`}
+        } border-r border-white/10 shadow-[4px_0_24px_-4px_rgba(0,0,0,0.25)]`}
       >
         {/* Brand Header */}
-        <div className="h-18 px-5 flex items-center justify-between border-b border-white/10 bg-white/[0.03] backdrop-blur-sm">
+        <div className="h-16 px-5 flex items-center justify-between border-b border-white/10 bg-white/[0.02] backdrop-blur-md">
           <Link href="/" className="flex items-center gap-2.5 group">
             <Image
               src="/logo-white.png"
               alt="HealthDastaan"
               width={140}
               height={89}
-              className="h-9 w-auto object-contain group-hover:scale-102 transition-transform duration-200"
+              className="h-8.5 w-auto object-contain group-hover:scale-102 transition-transform duration-200"
               priority
             />
-            <span className="text-[10px] font-bold tracking-widest px-2 py-0.5 rounded-full bg-[#00A896]/20 text-[#0ED2B0] border border-[#00A896]/30 shadow-xs">
+            <span className="text-[9px] font-extrabold tracking-widest px-2 py-0.5 rounded-full bg-[#00A896]/20 text-[#0ED2B0] border border-[#00A896]/30 shadow-[0_0_8px_rgba(0,168,150,0.25)]">
               ADMIN
             </span>
           </Link>
 
+          {/* Mobile-only dismiss button (desktop uses the single top header navigator) */}
           <button
             onClick={onClose}
-            className="text-slate-300 hover:text-white p-1.5 rounded-xl hover:bg-white/10 transition-colors focus:outline-hidden"
-            aria-label={isOpen ? 'Collapse navigation sidebar' : 'Close navigation sidebar'}
-            title="Collapse sidebar"
+            className="text-slate-300 hover:text-white p-1.5 rounded-xl hover:bg-white/10 active:scale-95 transition-all focus:outline-hidden lg:hidden"
+            aria-label="Close navigation sidebar"
+            title="Close sidebar"
           >
-            <PanelLeftClose className="w-5 h-5 hidden lg:block text-slate-300 hover:text-white" />
-            <X className="w-5 h-5 lg:hidden" />
+            <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Navigation Section */}
-        <div className="flex-1 px-3.5 py-6 overflow-y-auto space-y-1.5 scrollbar-thin">
-          <p className="px-3.5 text-[11px] font-bold uppercase tracking-wider text-[#8DA8DE]/70 mb-2">
+        <div className="flex-1 px-3.5 py-5 overflow-y-auto space-y-1.5 scrollbar-thin">
+          <p className="px-3 text-[10px] font-bold uppercase tracking-wider text-[#8DA8DE]/70 mb-2">
             Governance Modules
           </p>
 
@@ -150,21 +149,23 @@ export function Sidebar({
                 onClick={() => {
                   if (window.innerWidth < 1024) onClose();
                 }}
-                className={`relative flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 ease-out ${
+                className={`relative flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 ease-out group ${
                   isActive
-                    ? 'bg-white/15 text-white shadow-sm border border-white/15 backdrop-blur-md font-semibold'
-                    : 'text-slate-300 hover:text-white hover:bg-white/[0.07]'
+                    ? 'bg-gradient-to-r from-white/[0.14] to-white/[0.06] text-white shadow-sm border border-white/15 backdrop-blur-md font-semibold'
+                    : 'text-slate-300/90 hover:text-white hover:bg-white/[0.06]'
                 }`}
               >
                 {/* Active Indicator Bar */}
                 {isActive && (
-                  <div className="absolute left-0 top-2 bottom-2 w-1 bg-[#0ED2B0] rounded-r-full shadow-[0_0_8px_#0ED2B0]" />
+                  <div className="absolute left-0 top-2 bottom-2 w-1 bg-[#0ED2B0] rounded-r-full shadow-[0_0_10px_#0ED2B0]" />
                 )}
 
                 <div className="flex items-center gap-3 pl-1">
                   <span
                     className={
-                      isActive ? 'text-[#0ED2B0]' : 'text-slate-400 group-hover:text-white'
+                      isActive
+                        ? 'text-[#0ED2B0]'
+                        : 'text-slate-400 group-hover:text-white transition-colors'
                     }
                   >
                     {getIcon(item.iconName)}
@@ -173,7 +174,7 @@ export function Sidebar({
                 </div>
 
                 {badgeCount !== null && badgeCount > 0 && (
-                  <span className="px-2 py-0.5 text-xs font-bold rounded-full bg-[#00A896] text-white shadow-xs">
+                  <span className="px-2 py-0.5 text-[11px] font-bold rounded-full bg-[#00A896] text-white shadow-[0_0_8px_rgba(0,168,150,0.4)]">
                     {badgeCount}
                   </span>
                 )}
@@ -183,32 +184,25 @@ export function Sidebar({
         </div>
 
         {/* Current Admin User Footer */}
-        <div className="p-4 border-t border-white/10 bg-white/[0.03] backdrop-blur-sm space-y-3">
-          <div className="flex items-center gap-3 p-1.5 rounded-xl hover:bg-white/5 transition-colors">
-            <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-[#00A896] to-[#0B3C78] flex items-center justify-center font-bold text-xs text-white shadow-xs border border-white/20 shrink-0">
+        <div className="p-3.5 border-t border-white/10 bg-white/[0.02] backdrop-blur-md space-y-2.5">
+          <div className="flex items-center gap-3 p-2 rounded-xl bg-white/[0.04] border border-white/5">
+            <div className="w-8.5 h-8.5 rounded-full bg-gradient-to-tr from-[#00A896] to-[#002654] flex items-center justify-center font-bold text-xs text-white shadow-xs border border-white/20 shrink-0">
               {user?.name ? getInitials(user.name) : 'AD'}
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-xs font-semibold text-white truncate">
                 {user?.name || 'Administrator'}
               </p>
-              <div className="flex items-center gap-1.5 mt-0.5">
-                <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-white/10 text-[#8DA8DE] truncate border border-white/10">
-                  {roleConfig?.label || 'Super Admin'}
-                </span>
-              </div>
+              <span className="inline-block text-[9px] font-medium px-2 py-0.2 rounded-full bg-white/10 text-[#8DA8DE] truncate border border-white/10 mt-0.5">
+                {roleConfig?.label || 'Super Admin'}
+              </span>
             </div>
-          </div>
-
-          <div className="flex items-center justify-between px-1.5 py-1 rounded-xl bg-white/[0.04] border border-white/5">
-            <span className="text-[11px] font-medium text-slate-300">Appearance</span>
-            <ThemeToggle showLabel className="text-white hover:bg-white/10 px-2 py-1 h-auto" />
           </div>
 
           <button
             type="button"
             onClick={() => setIsLogoutModalOpen(true)}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold rounded-xl text-slate-300 hover:text-white hover:bg-red-500/20 hover:border-red-500/40 border border-transparent transition-all duration-200"
+            className="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold rounded-xl text-slate-300 hover:text-white hover:bg-red-500/20 hover:border-red-500/30 border border-transparent active:scale-98 transition-all duration-200"
           >
             <LogOut className="w-3.5 h-3.5 text-red-400" />
             <span>Sign Out Session</span>

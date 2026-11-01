@@ -411,30 +411,36 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            {/* Quick Links Card */}
-            <div className="bg-gradient-to-br from-[#F7F9FF] to-[#EDF4FF] dark:from-[#111C2A] dark:to-[#162436] rounded-3xl border border-slate-200/80 dark:border-[#1E3046] p-5 space-y-3 shadow-xs">
-              <h4 className="text-xs font-bold text-[#002654] dark:text-[#ABC7FE] uppercase tracking-wider">
-                Quick Administrative Tasks
-              </h4>
-              <div className="space-y-2">
-                <Link
-                  href="/users"
-                  className="block p-3 rounded-2xl bg-white dark:bg-[#162436] hover:bg-slate-50 dark:hover:bg-[#1E3046] border border-slate-200/80 dark:border-[#1E3046] text-xs font-semibold text-[#121D27] dark:text-[#F1F5F9] shadow-xs transition-all hover:translate-x-0.5"
-                >
-                  Inspect User Lifecycle & Accounts
-                </Link>
-                <Link
-                  href="/organizations"
-                  className="block p-3 rounded-2xl bg-white dark:bg-[#162436] hover:bg-slate-50 dark:hover:bg-[#1E3046] border border-slate-200/80 dark:border-[#1E3046] text-xs font-semibold text-[#121D27] dark:text-[#F1F5F9] shadow-xs transition-all hover:translate-x-0.5"
-                >
-                  Manage Hospitals & Clinical Facilities
-                </Link>
-                <Link
-                  href="/feature-flags"
-                  className="block p-3 rounded-2xl bg-white dark:bg-[#162436] hover:bg-slate-50 dark:hover:bg-[#1E3046] border border-slate-200/80 dark:border-[#1E3046] text-xs font-semibold text-[#121D27] dark:text-[#F1F5F9] shadow-xs transition-all hover:translate-x-0.5"
-                >
-                  Configure System Kill-Switches
-                </Link>
+            {/* Platform Security & Governance Status Overview */}
+            <div className="bg-gradient-to-br from-[#F7F9FF] to-[#EDF4FF] dark:from-[#111C2A] dark:to-[#162436] rounded-3xl border border-slate-200/80 dark:border-[#1E3046] p-5 space-y-3.5 shadow-xs">
+              <div className="flex items-center justify-between">
+                <h4 className="text-xs font-bold text-[#002654] dark:text-[#ABC7FE] uppercase tracking-wider">
+                  Platform Security & Governance
+                </h4>
+                <Badge variant="verified" size="sm" dot>
+                  Active
+                </Badge>
+              </div>
+
+              <div className="space-y-2 text-xs">
+                <div className="p-2.5 rounded-xl bg-white/80 dark:bg-white/[0.04] border border-slate-200/60 dark:border-white/5 flex items-center justify-between">
+                  <span className="text-[#434750] dark:text-[#8DA8DE]">Data Protection:</span>
+                  <span className="font-semibold text-[#00875A] dark:text-[#10B981]">
+                    AES-256 Enabled
+                  </span>
+                </div>
+                <div className="p-2.5 rounded-xl bg-white/80 dark:bg-white/[0.04] border border-slate-200/60 dark:border-white/5 flex items-center justify-between">
+                  <span className="text-[#434750] dark:text-[#8DA8DE]">Access Governance:</span>
+                  <span className="font-semibold text-[#002654] dark:text-[#ABC7FE]">
+                    Role-Based (RBAC)
+                  </span>
+                </div>
+                <div className="p-2.5 rounded-xl bg-white/80 dark:bg-white/[0.04] border border-slate-200/60 dark:border-white/5 flex items-center justify-between">
+                  <span className="text-[#434750] dark:text-[#8DA8DE]">Active Tokens:</span>
+                  <span className="font-semibold text-[#00A896] dark:text-[#0ED2B0]">
+                    Synchronized & Verified
+                  </span>
+                </div>
               </div>
             </div>
           </div>

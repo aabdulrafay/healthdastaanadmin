@@ -52,7 +52,7 @@ describe('Header & Collapsible Sidebar (Apple-grade ERP)', () => {
     expect(onToggleSidebar).toHaveBeenCalledTimes(1);
   });
 
-  it('Sidebar renders branding and collapse trigger', () => {
+  it('Sidebar renders branding and close trigger', () => {
     const onClose = vi.fn();
     render(
       <ThemeProvider>
@@ -68,7 +68,7 @@ describe('Header & Collapsible Sidebar (Apple-grade ERP)', () => {
     expect(screen.getByText('ADMIN')).toBeInTheDocument();
     expect(screen.getByText('Governance Modules')).toBeInTheDocument();
 
-    const closeBtn = screen.getByRole('button', { name: /Collapse navigation sidebar/i });
+    const closeBtn = screen.getByRole('button', { name: /Close navigation sidebar/i });
     expect(closeBtn).toBeInTheDocument();
     fireEvent.click(closeBtn);
     expect(onClose).toHaveBeenCalledTimes(1);
