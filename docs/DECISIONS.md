@@ -582,3 +582,35 @@ Mandate an **API-First Form & Input Engineering Standard** across the entire Hea
 - **Positive:** Complete elimination of `400 Bad Request: property should not exist` errors caused by `forbidNonWhitelisted: true`.
 - **Positive:** New administrator accounts, user mutations, and organization updates succeed deterministically against real backend endpoints.
 - **Positive:** Clean contract synchronization between Next.js frontend and NestJS backend repositories.
+
+---
+
+## ADR 020: Apple-Inspired Human-Computer Interaction (HCI) Design System & Brand Identity
+
+### Status
+
+Accepted
+
+### Context
+
+Clinical dashboards and enterprise administrative portals historically suffer from visual density, harsh borders, jarring transitions, and mechanical typography. The HealthDastaan Admin Portal requires high telemetry throughput while maintaining an ergonomic, tactile, and calming user experience for healthcare governors and medical verification officers. Furthermore, default framework iconography (such as Next.js default favicon and logos) leaks generic branding and breaks the enterprise trust model.
+
+### Decision
+
+1. **Brand Identity & Iconography Enforcement**:
+   - Replaced all default Next.js and Vercel icons with official HealthDastaan logo assets (`/logo.png`, `app/icon.png`, `app/favicon.ico`, `public/favicon.ico`).
+   - Root layout metadata explicitly registers high-resolution PNG brand icons for web, apple-touch, and shortcuts.
+
+2. **Apple-Inspired HCI Polish & Smooth Interaction Design**:
+   - **Translucent Frosted Glass**: Integrated multi-layered backdrop blurs (`backdrop-blur-md/xl`) on headers, modals, drawers, and floating panels.
+   - **Continuous Curvature (Squircle) Geometries**: Applied `rounded-xl`, `rounded-2xl`, and `rounded-3xl` corners consistent with modern Apple Human Interface Guidelines.
+   - **Micro-Interaction Affordances**: Buttons and interactive controls feature subtle spring press-down scaling (`active:scale-[0.98]`), gentle lift on hover (`hover:-translate-y-0.5`), and multi-tier ambient shadows.
+   - **Fluid Toggle Animations**: Switches implement fluid spring easing with gradient activation states (`from-[#00A896] to-[#00875A]`) and soft drop-shadowed thumbs.
+   - **Focus Rings & Form Micro-Cues**: Form controls feature soft outer luminous glow rings (`focus:ring-4 focus:ring-[#00A896]/15`) and dynamic icon color transitions upon focus.
+   - **Calm, High-Clarity Visual Hierarchy**: Preserved diagnostic density while replacing heavy black borders with luminous ambient dividers (`border-slate-200/80`).
+
+### Consequences
+
+- **Positive:** Significantly enhanced user satisfaction, reduced cognitive fatigue during prolonged clinical verification sessions, and modern enterprise polish.
+- **Positive:** Seamless tactile feedback matching Apple HIG standards without sacrificing performance or accessibility.
+- **Positive:** Complete elimination of default framework branding leaks.

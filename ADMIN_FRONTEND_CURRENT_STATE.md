@@ -3,7 +3,9 @@
 > **Last Updated**: November 1, 2026  
 > **Status**: Production-Ready, 100% Passing Unit Tests (32/32), 0 TypeScript Errors, 0 Linter Warnings, Standalone Docker & Vercel Optimized Build.  
 > **Framework**: Next.js 16.4.3 (Turbopack, App Router, React 19)  
-> **Brand & Design System**: Clinical Vitality (Deep Oceanic Blue `#002654`, Electric Cyan `#00A896` / `#0ED2B0`, Leaf Emerald `#00875A`)
+> **Brand & Design System**: Clinical Vitality (Deep Oceanic Blue `#002654`, Electric Cyan `#00A896` / `#0ED2B0`, Leaf Emerald `#00875A`)  
+> **HCI Focus**: Apple-Grade Ergonomic Smoothness, Frosted Glass Translucency & Tactile Micro-Interactions  
+> **Documentation Note**: This file (`ADMIN_FRONTEND_CURRENT_STATE.md`) located at the project root is the **single authoritative source of truth** for current frontend state and architecture. No duplicates exist in subdirectories.
 
 ---
 
@@ -13,20 +15,21 @@ The **HealthDastaan Admin Portal** is an enterprise-grade administrative control
 
 ### 1.1 Core System Capabilities
 
-1. **System Administration & Public Readiness**: Refined authentication portal displaying the official brand emblem, URL-safe asset paths, and zero technical leaks.
-2. **Multi-Tier Rate-Limiting & Security Lockout**: Client-side countdown lockout (60s after 5 consecutive failures), edge proxy rate-limiting, and account-level brute-force defense.
-3. **Anti-Enumeration & Generic Error Architecture**: All authentication rejections return unified non-differentiating errors; network gateways mask internal hostnames and stack traces.
-4. **API-First Form Schema Synchronization**: Strict adherence to backend DTO whitelists (`fullName`, `email`, `password`, `roles`, `isSuperAdmin`, `department`, `phone`), stripping non-whitelisted UI state and preventing HTTP 400 `forbidNonWhitelisted` validation errors.
-5. **SSRF & Path Traversal Prevention**: Strict regex-whitelisted proxy path validation (`/^[a-zA-Z0-9_\-]+$/`) blocking directory traversal and cloud metadata IP ranges (`169.254.169.254`).
-6. **CSRF & Tight CORS Enforcement**: Sec-Fetch-Site and Origin verification on all mutating proxy verbs (`POST`, `PUT`, `PATCH`, `DELETE`) with zero wildcard `*` CORS allowances.
-7. **Clinical File Upload Security**: Multi-tier file validator inspecting magic byte signatures, 5MB size caps, and strictly prohibiting SVG formats to prevent stored XSS attacks.
-8. **Structured Log Sanitization**: Automated recursive PII, token, and Pakistani CNIC (`maskCNIC`) masking prior to logging or diagnostic telemetry.
-9. **Dual-Role User & Session Governance**: Manages unified user profiles supporting simultaneous Patient and Practitioner identities, with account blocking and instantaneous refresh token revocation.
-10. **Medical Credential Verification**: End-to-end PMDC (Pakistan Medical & Dental Council) license review, qualification inspection, and medical degree verification.
-11. **Healthcare Organizations & Facilities Management**: Full multi-tenant governance over Hospitals, Clinics, Diagnostic Laboratories, Individual Doctor Practices, and linked OAuth2 EHR/FHIR API clients.
-12. **Dynamic Feature Flags & Real-time Kill Switches**: Instantaneous activation/deactivation of core platform endpoints without requiring code redeployments.
-13. **Immutable Regulatory Audit Logging**: Append-only audit trail recording every administrative decision with actor tracking and regulatory justification notes.
-14. **High-Efficiency API Proxy Architecture**: Built-in same-origin reverse proxy (`/api/proxy/[...path]`) and concurrent in-flight request deduplication eliminating browser CORS failures and minimizing network roundtrips.
+1. **Brand Identity & Public Readiness**: Refined authentication portal displaying the official brand emblem, URL-safe asset paths, and zero technical leaks. Default Next.js/Vercel favicon and icons completely replaced by official HealthDastaan logo assets.
+2. **Apple-Grade HCI Interaction Architecture**: Continuous squircle curvature (`rounded-xl`/`rounded-2xl`/`rounded-3xl`), translucent frosted-glass surfaces (`backdrop-blur-md/xl`), fluid spring toggles, and tactile micro-press feedback (`active:scale-[0.98]`).
+3. **Multi-Tier Rate-Limiting & Security Lockout**: Client-side countdown lockout (60s after 5 consecutive failures), edge proxy rate-limiting, and account-level brute-force defense.
+4. **Anti-Enumeration & Generic Error Architecture**: All authentication rejections return unified non-differentiating errors; network gateways mask internal hostnames and stack traces.
+5. **API-First Form Schema Synchronization**: Strict adherence to backend DTO whitelists (`fullName`, `email`, `password`, `roles`, `isSuperAdmin`, `department`, `phone`), stripping non-whitelisted UI state and preventing HTTP 400 `forbidNonWhitelisted` validation errors.
+6. **SSRF & Path Traversal Prevention**: Strict regex-whitelisted proxy path validation (`/^[a-zA-Z0-9_\-]+$/`) blocking directory traversal and cloud metadata IP ranges (`169.254.169.254`).
+7. **CSRF & Tight CORS Enforcement**: Sec-Fetch-Site and Origin verification on all mutating proxy verbs (`POST`, `PUT`, `PATCH`, `DELETE`) with zero wildcard `*` CORS allowances.
+8. **Clinical File Upload Security**: Multi-tier file validator inspecting magic byte signatures, 5MB size caps, and strictly prohibiting SVG formats to prevent stored XSS attacks.
+9. **Structured Log Sanitization**: Automated recursive PII, token, and Pakistani CNIC (`maskCNIC`) masking prior to logging or diagnostic telemetry.
+10. **Dual-Role User & Session Governance**: Manages unified user profiles supporting simultaneous Patient and Practitioner identities, with account blocking and instantaneous refresh token revocation.
+11. **Medical Credential Verification**: End-to-end PMDC (Pakistan Medical & Dental Council) license review, qualification inspection, and medical degree verification.
+12. **Healthcare Organizations & Facilities Management**: Full multi-tenant governance over Hospitals, Clinics, Diagnostic Laboratories, Individual Doctor Practices, and linked OAuth2 EHR/FHIR API clients.
+13. **Dynamic Feature Flags & Real-time Kill Switches**: Instantaneous activation/deactivation of core platform endpoints without requiring code redeployments.
+14. **Immutable Regulatory Audit Logging**: Append-only audit trail recording every administrative decision with actor tracking and regulatory justification notes.
+15. **High-Efficiency API Proxy Architecture**: Built-in same-origin reverse proxy (`/api/proxy/[...path]`) and concurrent in-flight request deduplication eliminating browser CORS failures and minimizing network roundtrips.
 
 ---
 
@@ -46,9 +49,9 @@ The **HealthDastaan Admin Portal** is an enterprise-grade administrative control
 
 ---
 
-## 3. Brand & "Clinical Vitality" Design System
+## 3. Brand Identity & Apple-Inspired HCI Design System
 
-The visual language bridges precision clinical infrastructure with human-centered vitality, eliminating clinical coldness while preserving diagnostic authority.
+The visual language bridges high-density precision clinical infrastructure with human-centered vitality, eliminating clinical coldness while preserving diagnostic authority and ergonomic comfort.
 
 ### 3.1 Color Palette
 
@@ -57,11 +60,22 @@ The visual language bridges precision clinical infrastructure with human-centere
 - **Tertiary (`#00875A` / `#10B981` - Leaf Emerald)**: Physiological regeneration, approved doctor verifications, licensed organizations, and verified outcomes.
 - **Neutral Surface (`#F7F9FF` canvas, `#FFFFFF` cards, `#121D27` slate type)**: Delimited by fine structural outlines (`rgba(11, 60, 120, 0.08)`), replacing heavy drop-shadows with luminous ambient boundaries.
 
-### 3.2 Official Brand Assets (`public/`)
+### 3.2 Official Brand Assets & Iconography
 
 - `/logo.png`: High-resolution primary color brand mark and wordmark.
 - `/logo-white.png`: Monochromatic luminous white emblem optimized for oceanic dark sidebars.
 - `/logo-black.png`: Monochromatic high-contrast emblem for monochrome print & exports.
+- `app/icon.png` & `app/favicon.ico`: Official HealthDastaan brand logo replacing all default Next.js/Vercel framework icons.
+- `public/favicon.ico`: High-resolution favicon fallback matching the brand emblem.
+
+### 3.3 Apple-Inspired Human-Computer Interaction (HCI) System
+
+- **Translucent Frosted Glass Architecture**: Key structural surfaces (sticky navigation header, modal backdrops, dialogs, telemetry pills) utilize multi-layer backdrop blurs (`backdrop-blur-md/xl`) and light specular borders (`border-white/20` and `border-slate-200/80`).
+- **Tactile Micro-Interactions**: Buttons, navigation links, and cards feature continuous spring responsiveness (`active:scale-[0.98]`, `hover:-translate-y-0.5`, `transition-all duration-200`).
+- **Continuous Curvature (Squircle) Corners**: Component geometry standardized on `rounded-xl` for interactive elements, `rounded-2xl` for clinical telemetry cards, and `rounded-3xl` for floating modals and authentication surfaces.
+- **Fluid Spring Toggle Switches**: Feature flag switches employ Apple-grade smooth toggle animations with gradient active tracks (`from-[#00A896] to-[#00875A]`) and drop-shadowed thumbs.
+- **Luminous Focus Cues**: Form controls feature soft outer luminous glow rings (`focus:ring-4 focus:ring-[#00A896]/15`) and dynamic icon color transitions upon focus.
+- **High-Density Telemetry with Visual Calm**: Preserves diagnostic data density while eliminating harsh mechanical grid lines in favor of soft ambient rows (`hover:bg-[#F7F9FF]/70`).
 
 ---
 
@@ -86,8 +100,9 @@ Access permissions are enforced dynamically across routes via [`RoleGuard.tsx`](
 - **Public & Production Ready**: Free of confidential technical logs, raw endpoint strings, or internal errors.
 - **Brand Emblem**: Uses the official `/logo.png` image with accessible screen-reader headers.
 - **Title Badge**: "System Administration Portal" with status indicator.
+- **Apple Card Styling**: Floating frosted glass card (`bg-white/95 backdrop-blur-xl rounded-3xl shadow-[0_8px_32px_rgba(0,38,84,0.06)] ring-1 ring-black/5`).
 - **Defense-in-Depth Rate Limiting**:
-  - Consecutive failed attempts track in state.
+  - Consecutive failed attempts tracked in state.
   - 5 consecutive failures triggers a 60-second cooldown lock with an active countdown display (`Clock` icon).
   - Submit button and input controls disable during lockout.
 - **Uniform Anti-Enumeration Error Return**:
@@ -97,7 +112,7 @@ Access permissions are enforced dynamically across routes via [`RoleGuard.tsx`](
 
 ### 5.2 Clinical Command Dashboard (`/`)
 
-- **Operational Banner**: Displays real-time status (`HealthDastaan Clinical Mesh: Operational`).
+- **Operational Banner**: Displays real-time status with luminous glass orb (`HealthDastaan Clinical Mesh: Operational`).
 - **5 High-Density Telemetry Metric Cards**:
   1. _Total Registered Users_: Breakdown of doctors, patients, and dual-role users.
   2. _Pending Doctor Verifications_: Count of clinicians awaiting PMDC review.
@@ -221,9 +236,17 @@ Production Build (npm run build):
 
 ---
 
-## 8. Deployment & Environment Configuration
+## 8. Master Testing Credentials & Deployment Configuration
 
-### 8.1 Environment Variables Matrix
+### 8.1 Master System Administrative Testing Account
+
+Always use this account for manual and automated verification across development and production environments:
+
+- **Official Work Email**: `superadmin@healthdastaan.com`
+- **Master Password**: `HealthDastaan@SuperAdmin2026!`
+- **Assigned Role**: `super_admin` (Unrestricted platform authority across all modules)
+
+### 8.2 Environment Variables Matrix
 
 | Variable                   | Scope            | Default / Recommended              | Purpose                                             |
 | -------------------------- | ---------------- | ---------------------------------- | --------------------------------------------------- |

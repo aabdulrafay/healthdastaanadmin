@@ -22,21 +22,22 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
         {label && (
           <label
             htmlFor={selectId}
-            className="block text-xs font-semibold uppercase tracking-wider text-[#434750]"
+            className="block text-xs font-semibold uppercase tracking-wider text-[#434750] pl-0.5"
           >
             {label}
           </label>
         )}
-        <div className="relative">
+        <div className="relative group">
           <select
             id={selectId}
             ref={ref}
             disabled={disabled}
             className={cn(
-              'w-full h-11 pl-3.5 pr-10 text-sm text-[#121D27] bg-white rounded-lg border border-slate-300 appearance-none transition-colors duration-150',
-              'focus:outline-none focus:border-[#00A896] focus:ring-2 focus:ring-[#00A896]/20',
-              'disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed',
-              error && 'border-[#BA1A1A] focus:border-[#BA1A1A]',
+              'w-full h-11 pl-3.5 pr-10 text-sm text-[#121D27] bg-slate-50/60 hover:bg-slate-50/90 focus:bg-white rounded-xl border border-slate-200 appearance-none shadow-xs transition-all duration-200 ease-out',
+              'focus:outline-none focus:border-[#00A896] focus:ring-4 focus:ring-[#00A896]/15',
+              'disabled:bg-slate-100/60 disabled:text-slate-400 disabled:cursor-not-allowed',
+              error &&
+                'border-[#BA1A1A] bg-red-50/20 focus:border-[#BA1A1A] focus:ring-4 focus:ring-[#BA1A1A]/15',
               className
             )}
             {...props}
@@ -47,11 +48,11 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
               </option>
             ))}
           </select>
-          <div className="absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">
+          <div className="absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400 group-focus-within:text-[#00A896] transition-colors duration-200">
             <ChevronDown className="w-4 h-4" />
           </div>
         </div>
-        {error && <p className="text-xs text-[#BA1A1A] font-medium">{error}</p>}
+        {error && <p className="text-xs text-[#BA1A1A] font-medium pl-0.5">{error}</p>}
       </div>
     );
   }

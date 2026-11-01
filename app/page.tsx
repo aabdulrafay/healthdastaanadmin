@@ -25,7 +25,6 @@ import {
   Sliders,
   ArrowRight,
   Activity,
-  Server,
   Clock,
   Building2,
 } from 'lucide-react';
@@ -83,16 +82,16 @@ export default function DashboardPage() {
       pendingVerificationsCount={pendingVerifications.length}
       pendingOrganizationsCount={pendingOrgs.length}
     >
-      <div className="space-y-8">
-        {/* Welcome & System Status Banner */}
-        <div className="relative bg-gradient-to-r from-[#002654] via-[#0B3C78] to-[#006B5F] rounded-2xl p-6 sm:p-8 text-white shadow-xl shadow-[#002654]/10 overflow-hidden">
+      <div className="space-y-8 select-none">
+        {/* Apple-style Welcome & Clinical System Banner */}
+        <div className="relative bg-gradient-to-r from-[#001E42] via-[#0B3C78] to-[#006B5F] rounded-3xl p-6 sm:p-8 text-white shadow-xl shadow-[#002654]/12 border border-white/10 overflow-hidden">
           {/* Subtle luminous glass orb */}
           <div className="absolute right-0 top-0 bottom-0 w-1/3 bg-gradient-to-l from-[#0ED2B0]/20 to-transparent pointer-events-none" />
 
           <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div className="space-y-2">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md text-xs font-semibold text-[#8EF3E2] border border-white/15">
-                <span className="w-2 h-2 rounded-full bg-[#0ED2B0] animate-pulse" />
+            <div className="space-y-2.5">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/10 backdrop-blur-md text-xs font-semibold text-[#8EF3E2] border border-white/15 shadow-xs">
+                <span className="w-2 h-2 rounded-full bg-[#0ED2B0] animate-pulse shadow-[0_0_8px_#0ED2B0]" />
                 <span>HealthDastaan Clinical Mesh: Operational</span>
               </div>
               <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
@@ -117,7 +116,7 @@ export default function DashboardPage() {
                 <Button
                   variant="secondary"
                   size="md"
-                  className="bg-white text-[#002654] border-transparent hover:bg-[#EDF4FF] shadow-md font-bold"
+                  className="bg-white/95 text-[#002654] border-transparent hover:bg-white shadow-md font-bold"
                   rightIcon={<ArrowRight className="w-4 h-4" />}
                 >
                   Doctor Verifications ({pendingVerifications.length})
@@ -127,7 +126,7 @@ export default function DashboardPage() {
                 <Button
                   variant="secondary"
                   size="md"
-                  className="bg-[#00A896] text-white border-transparent hover:bg-[#008375] shadow-md font-bold"
+                  className="bg-gradient-to-r from-[#00A896] to-[#00875A] text-white border-transparent hover:brightness-105 shadow-md font-bold"
                   leftIcon={<Building2 className="w-4 h-4" />}
                 >
                   Organizations ({pendingOrgs.length})
@@ -137,7 +136,7 @@ export default function DashboardPage() {
                 <Button
                   variant="outline"
                   size="md"
-                  className="bg-white/10 text-white border-white/30 hover:bg-white/20"
+                  className="bg-white/10 text-white border-white/30 hover:bg-white/20 backdrop-blur-md"
                   leftIcon={<Sliders className="w-4 h-4" />}
                 >
                   API Control
@@ -200,24 +199,24 @@ export default function DashboardPage() {
           {/* Left 2 Cols: Pending Verifications Queue & Telemetry */}
           <div className="lg:col-span-2 space-y-8">
             {/* Pending Doctor Applications Card */}
-            <div className="bg-white rounded-2xl border border-slate-200/80 shadow-[0_2px_8px_-2px_rgba(11,60,120,0.05)] overflow-hidden">
-              <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-[#F7F9FF]/40">
+            <div className="bg-white/95 backdrop-blur-md rounded-3xl border border-slate-200/70 shadow-[0_4px_20px_-4px_rgba(0,38,84,0.05)] overflow-hidden transition-all">
+              <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-[#F7F9FF]/60">
                 <div className="flex items-center gap-2.5">
-                  <div className="p-2 rounded-lg bg-[#00A896]/15 text-[#006B5F]">
+                  <div className="p-2.5 rounded-xl bg-[#00A896]/15 text-[#006B5F] shadow-xs">
                     <Stethoscope className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="text-base font-bold text-[#002654]">
+                    <h3 className="text-base font-bold text-[#002654] tracking-tight">
                       Pending Practitioner Verifications
                     </h3>
-                    <p className="text-xs text-[#737781]">
+                    <p className="text-xs text-[#737781] font-medium">
                       Clinicians awaiting identity and medical degree authorization
                     </p>
                   </div>
                 </div>
                 <Link
                   href="/verification"
-                  className="text-xs font-bold text-[#00A896] hover:text-[#006B5F] flex items-center gap-1 hover:underline"
+                  className="text-xs font-bold text-[#00A896] hover:text-[#006B5F] flex items-center gap-1 hover:underline transition-colors"
                 >
                   <span>View All Queue</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -233,7 +232,7 @@ export default function DashboardPage() {
                   pendingVerifications.slice(0, 3).map((app) => (
                     <div
                       key={app.id}
-                      className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50/70 transition-colors"
+                      className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50/80 transition-colors duration-150"
                     >
                       <div className="space-y-1">
                         <div className="flex items-center gap-2">
@@ -244,7 +243,7 @@ export default function DashboardPage() {
                         </div>
                         <p className="text-xs text-[#434750]">
                           <strong className="text-[#002654]">PMDC #:</strong> {app.pmdcNumber} •{' '}
-                          <span className="font-medium text-[#00A896]">{app.specialization}</span>
+                          <span className="font-semibold text-[#00A896]">{app.specialization}</span>
                         </p>
                         <p className="text-xs text-[#737781]">
                           {app.clinicHospitalName} • Submitted {formatTimeAgo(app.submittedAt)}
@@ -265,17 +264,17 @@ export default function DashboardPage() {
             </div>
 
             {/* Clinical Telemetry & Health Tracker */}
-            <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-[0_2px_8px_-2px_rgba(11,60,120,0.05)] space-y-5">
+            <div className="bg-white/95 backdrop-blur-md rounded-3xl border border-slate-200/70 p-6 shadow-[0_4px_20px_-4px_rgba(0,38,84,0.05)] space-y-5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <div className="p-2 rounded-lg bg-[#00875A]/10 text-[#00875A]">
+                  <div className="p-2.5 rounded-xl bg-[#00875A]/10 text-[#00875A] shadow-xs">
                     <Activity className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="text-base font-bold text-[#002654]">
+                    <h3 className="text-base font-bold text-[#002654] tracking-tight">
                       System Health & API Telemetry
                     </h3>
-                    <p className="text-xs text-[#737781]">
+                    <p className="text-xs text-[#737781] font-medium">
                       Real-time response latencies across health data services
                     </p>
                   </div>
@@ -288,10 +287,8 @@ export default function DashboardPage() {
               <div className="space-y-4">
                 {/* Telemetry Item 1 */}
                 <div className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-[#121D27]">
-                      WebRTC Encrypted Teleconsultation Relay
-                    </span>
+                  <div className="flex items-center justify-between text-xs font-medium">
+                    <span className="text-[#121D27]">WebRTC Encrypted Teleconsultation Relay</span>
                     <span className="text-[#00875A] font-bold">18ms • Optimal</span>
                   </div>
                   <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
@@ -301,10 +298,8 @@ export default function DashboardPage() {
 
                 {/* Telemetry Item 2 */}
                 <div className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-[#121D27]">
-                      Prescription AI OCR Neural Parser
-                    </span>
+                  <div className="flex items-center justify-between text-xs font-medium">
+                    <span className="text-[#121D27]">Prescription AI OCR Neural Parser</span>
                     <span className="text-[#00A896] font-bold">42ms • Stable</span>
                   </div>
                   <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
@@ -314,10 +309,8 @@ export default function DashboardPage() {
 
                 {/* Telemetry Item 3 */}
                 <div className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-[#121D27]">
-                      JazzCash / EasyPaisa Payment Rails
-                    </span>
+                  <div className="flex items-center justify-between text-xs font-medium">
+                    <span className="text-[#121D27]">JazzCash / EasyPaisa Payment Rails</span>
                     <span className="text-amber-600 font-bold">Maintenance Hold</span>
                   </div>
                   <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
@@ -331,11 +324,13 @@ export default function DashboardPage() {
           {/* Right Col: Recent Audit Stream & Admin Shortcuts */}
           <div className="space-y-8">
             {/* Audit Stream */}
-            <div className="bg-white rounded-2xl border border-slate-200/80 shadow-[0_2px_8px_-2px_rgba(11,60,120,0.05)] p-5 space-y-4">
+            <div className="bg-white/95 backdrop-blur-md rounded-3xl border border-slate-200/70 shadow-[0_4px_20px_-4px_rgba(0,38,84,0.05)] p-5 space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <div className="flex items-center gap-2">
                   <Clock className="w-4 h-4 text-[#002654]" />
-                  <h3 className="text-sm font-bold text-[#002654]">Recent Audit Activity</h3>
+                  <h3 className="text-sm font-bold text-[#002654] tracking-tight">
+                    Recent Audit Activity
+                  </h3>
                 </div>
                 <Link
                   href="/audit-logs"
@@ -349,62 +344,48 @@ export default function DashboardPage() {
                 {auditLogs.slice(0, 5).map((log) => (
                   <div
                     key={log.id}
-                    className="text-xs space-y-1 border-b border-slate-50 pb-3 last:border-0 last:pb-0"
+                    className="p-3 rounded-2xl bg-slate-50/70 border border-slate-100 flex items-start justify-between gap-3 text-xs hover:bg-slate-50 transition-colors"
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-[#121D27]">
+                    <div className="space-y-1 min-w-0">
+                      <p className="font-bold text-[#121D27] truncate">
                         {log.action.replace(/_/g, ' ')}
-                      </span>
-                      <span className="text-[11px] text-[#737781]">
-                        {formatTimeAgo(log.timestamp)}
-                      </span>
+                      </p>
+                      <p className="text-[11px] text-[#434750] truncate">{log.description}</p>
+                      <p className="text-[10px] text-[#737781] font-mono">
+                        {formatTimeAgo(log.timestamp)} • {log.actor.name}
+                      </p>
                     </div>
-                    <p className="text-[#434750] line-clamp-2 leading-relaxed">{log.description}</p>
-                    <div className="flex items-center gap-2 pt-0.5">
-                      <span className="text-[10px] text-slate-500">
-                        Actor: <strong className="text-[#002654]">{log.actor.name}</strong>
-                      </span>
-                    </div>
+                    <Badge variant={log.status === 'success' ? 'active' : 'blocked'} size="sm" dot>
+                      {log.status.toUpperCase()}
+                    </Badge>
                   </div>
                 ))}
               </div>
             </div>
 
-            {/* Quick Administrative Shortcuts */}
-            <div className="bg-white rounded-2xl border border-slate-200/80 shadow-[0_2px_8px_-2px_rgba(11,60,120,0.05)] p-5 space-y-3">
-              <h3 className="text-sm font-bold text-[#002654]">Quick Operations</h3>
+            {/* Quick Links Card */}
+            <div className="bg-gradient-to-br from-[#F7F9FF] to-[#EDF4FF] rounded-3xl border border-slate-200/80 p-5 space-y-3 shadow-xs">
+              <h4 className="text-xs font-bold text-[#002654] uppercase tracking-wider">
+                Quick Administrative Tasks
+              </h4>
               <div className="space-y-2">
                 <Link
                   href="/users"
-                  className="flex items-center justify-between p-2.5 rounded-xl border border-slate-200 hover:border-[#002654] hover:bg-[#EDF4FF] transition-all text-xs font-semibold text-[#121D27]"
+                  className="block p-3 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200/80 text-xs font-semibold text-[#121D27] shadow-xs transition-all hover:translate-x-0.5"
                 >
-                  <div className="flex items-center gap-2">
-                    <Users className="w-4 h-4 text-[#002654]" />
-                    <span>Manage User Accounts & Block Lists</span>
-                  </div>
-                  <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
+                  Inspect User Lifecycle & Accounts
                 </Link>
-
+                <Link
+                  href="/organizations"
+                  className="block p-3 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200/80 text-xs font-semibold text-[#121D27] shadow-xs transition-all hover:translate-x-0.5"
+                >
+                  Manage Hospitals & Clinical Facilities
+                </Link>
                 <Link
                   href="/feature-flags"
-                  className="flex items-center justify-between p-2.5 rounded-xl border border-slate-200 hover:border-[#00A896] hover:bg-slate-50 transition-all text-xs font-semibold text-[#121D27]"
+                  className="block p-3 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200/80 text-xs font-semibold text-[#121D27] shadow-xs transition-all hover:translate-x-0.5"
                 >
-                  <div className="flex items-center gap-2">
-                    <Sliders className="w-4 h-4 text-[#00A896]" />
-                    <span>Control API Switches & Feature Flags</span>
-                  </div>
-                  <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
-                </Link>
-
-                <Link
-                  href="/audit-logs"
-                  className="flex items-center justify-between p-2.5 rounded-xl border border-slate-200 hover:border-[#00875A] hover:bg-slate-50 transition-all text-xs font-semibold text-[#121D27]"
-                >
-                  <div className="flex items-center gap-2">
-                    <Server className="w-4 h-4 text-[#00875A]" />
-                    <span>Export Compliance & Audit Reports</span>
-                  </div>
-                  <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
+                  Configure System Kill-Switches
                 </Link>
               </div>
             </div>

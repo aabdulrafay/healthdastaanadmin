@@ -105,8 +105,8 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f7f9ff] flex flex-col justify-between py-10 px-4 sm:px-6 lg:px-8 relative overflow-hidden select-none">
-      {/* Background Subtle Oceanic & Leaf Accents */}
+    <div className="min-h-screen bg-gradient-to-br from-[#F7F9FF] via-[#F0F4FC] to-[#E9F0FA] flex flex-col justify-between py-10 px-4 sm:px-6 lg:px-8 relative overflow-hidden select-none">
+      {/* Background Subtle Luminous Accents */}
       <div className="absolute -top-32 -right-32 w-96 h-96 rounded-full bg-[#00a896]/10 blur-3xl pointer-events-none" />
       <div className="absolute -bottom-32 -left-32 w-96 h-96 rounded-full bg-[#002654]/10 blur-3xl pointer-events-none" />
 
@@ -121,33 +121,33 @@ export default function LoginPage() {
               width={240}
               height={153}
               priority
-              className="h-16 sm:h-20 w-auto object-contain"
+              className="h-16 sm:h-20 w-auto object-contain transition-transform duration-300 hover:scale-102"
             />
           </div>
 
           <div>
             <h1 className="sr-only">HealthDastaan</h1>
-            <div className="inline-flex items-center gap-2 mt-2 px-3.5 py-1 rounded-full bg-[#edf4ff] border border-[#002654]/10">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#00875a]" />
+            <div className="inline-flex items-center gap-2 mt-2 px-3.5 py-1 rounded-full bg-white/80 backdrop-blur-md border border-[#002654]/10 shadow-xs">
+              <span className="w-2 h-2 rounded-full bg-[#00875a] shadow-[0_0_6px_#00875A]" />
               <span className="text-xs font-semibold text-[#002654] tracking-wide">
                 System Administration Portal
               </span>
             </div>
           </div>
 
-          <p className="text-sm text-[#434750] max-w-sm mx-auto leading-relaxed">
+          <p className="text-sm text-[#434750] max-w-sm mx-auto leading-relaxed font-medium">
             Authorized healthcare operations and platform governance console.
           </p>
         </div>
 
-        {/* Card Surface */}
-        <div className="bg-white py-8 px-6 sm:px-10 rounded-2xl border border-[rgba(11,60,120,0.08)] shadow-[0_2px_8px_-2px_rgba(11,60,120,0.05),0_8px_24px_-4px_rgba(11,60,120,0.08)] relative">
+        {/* Apple-style Frosted Glass Card Surface */}
+        <div className="bg-white/95 backdrop-blur-xl py-8 px-6 sm:px-10 rounded-3xl border border-white/80 shadow-[0_8px_32px_rgba(0,38,84,0.06),0_1px_3px_rgba(0,0,0,0.04)] ring-1 ring-black/5 relative transition-all duration-300">
           {/* Top Tri-Color Clinical Gradient Line */}
-          <div className="absolute top-0 left-0 right-0 h-1.5 rounded-t-2xl bg-gradient-to-r from-[#0b3c78] via-[#00a896] to-[#00875a]" />
+          <div className="absolute top-0 left-0 right-0 h-1.5 rounded-t-3xl bg-gradient-to-r from-[#0b3c78] via-[#00a896] to-[#00875a]" />
 
           {/* Active Security Lockout Alert */}
           {cooldownSeconds > 0 && (
-            <div className="mb-6 p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 flex items-start gap-3 animate-pulse">
+            <div className="mb-6 p-4 rounded-2xl bg-amber-50/90 border border-amber-200/80 text-amber-900 flex items-start gap-3 animate-pulse shadow-xs">
               <Clock className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
               <div className="text-xs">
                 <p className="font-bold text-amber-800">Security Rate-Limit Active</p>
@@ -162,7 +162,7 @@ export default function LoginPage() {
 
           {/* Access Denied Warning Alert */}
           {isAccessDenied && cooldownSeconds === 0 && (
-            <div className="mb-6 p-4 rounded-xl bg-red-50 border border-red-200 text-red-900 flex items-start gap-3">
+            <div className="mb-6 p-4 rounded-2xl bg-red-50/90 border border-red-200/80 text-red-900 flex items-start gap-3 shadow-xs">
               <ShieldAlert className="w-5 h-5 text-[#ba1a1a] shrink-0 mt-0.5" />
               <div className="text-xs">
                 <p className="font-bold text-[#ba1a1a]">Access Denied</p>
@@ -173,7 +173,7 @@ export default function LoginPage() {
 
           {/* Generic Error Alert */}
           {errorMessage && !isAccessDenied && cooldownSeconds === 0 && (
-            <div className="mb-6 p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs text-[#ba1a1a] font-medium flex items-center gap-2">
+            <div className="mb-6 p-3.5 rounded-2xl bg-red-50/90 border border-red-200/80 text-xs text-[#ba1a1a] font-medium flex items-center gap-2 shadow-xs">
               <ShieldAlert className="w-4 h-4 shrink-0" />
               <span>{errorMessage}</span>
             </div>
@@ -214,7 +214,7 @@ export default function LoginPage() {
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3.5 top-[38px] text-slate-400 hover:text-slate-600 focus:outline-none"
+                className="absolute right-3.5 top-[38px] text-slate-400 hover:text-slate-600 focus:outline-none transition-colors"
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
                 disabled={cooldownSeconds > 0}
               >
@@ -223,19 +223,19 @@ export default function LoginPage() {
             </div>
 
             <div className="flex items-center justify-between text-xs">
-              <label className="flex items-center gap-2 cursor-pointer text-[#434750]">
+              <label className="flex items-center gap-2 cursor-pointer text-[#434750] font-medium">
                 <input
                   type="checkbox"
                   checked={rememberMe}
                   onChange={(e) => setRememberMe(e.target.checked)}
                   disabled={cooldownSeconds > 0}
-                  className="rounded text-[#002654] focus:ring-[#00a896] w-4 h-4 border-slate-300"
+                  className="rounded-md text-[#002654] focus:ring-[#00a896] w-4 h-4 border-slate-300"
                 />
                 <span>Remember me</span>
               </label>
               <a
                 href="mailto:support@healthdastaan.com"
-                className="text-[#006b5f] hover:underline font-semibold"
+                className="text-[#006b5f] hover:underline font-semibold transition-colors"
               >
                 Need help?
               </a>
@@ -245,7 +245,7 @@ export default function LoginPage() {
               type="submit"
               variant="primary"
               size="lg"
-              className="w-full font-bold shadow-md shadow-[#002654]/15"
+              className="w-full font-bold shadow-md shadow-[#002654]/20"
               isLoading={isSubmitting}
               disabled={isSubmitting || cooldownSeconds > 0}
               onClick={(e) => {
