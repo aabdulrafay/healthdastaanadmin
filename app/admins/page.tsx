@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { Modal } from '@/components/ui/Modal';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { TableDataLoader } from '@/components/ui/DataLoader';
 import { useToast } from '@/hooks/useToast';
 import { useAuth } from '@/hooks/useAuth';
 import { adminService } from '@/services/adminService';
@@ -263,13 +264,12 @@ export default function AdminManagementPage() {
                   </tr>
                 </thead>
 
-                <tbody className="divide-y divide-slate-100 text-xs">
+                <tbody className="divide-y divide-slate-100 dark:divide-[#1E3046] text-xs">
                   {loading ? (
-                    <tr>
-                      <td colSpan={7} className="py-12 text-center text-[#737781]">
-                        Loading administrator personnel...
-                      </td>
-                    </tr>
+                    <TableDataLoader
+                      colSpan={7}
+                      message="Loading administrative personnel directory..."
+                    />
                   ) : (
                     admins.map((adm) => {
                       const isSuper = adm.role === 'super_admin';

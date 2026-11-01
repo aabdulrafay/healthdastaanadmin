@@ -8,6 +8,7 @@ import { Switch } from '@/components/ui/Switch';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Modal } from '@/components/ui/Modal';
 import { SearchInput } from '@/components/ui/SearchInput';
+import { DataLoader } from '@/components/ui/DataLoader';
 import { useToast } from '@/hooks/useToast';
 import { useAuth } from '@/hooks/useAuth';
 import { featureFlagService } from '@/services/featureFlagService';
@@ -197,11 +198,11 @@ export default function FeatureFlagsPage() {
         {/* Feature Flags Cards List */}
         <div className="grid grid-cols-1 gap-4">
           {loading ? (
-            <div className="py-16 text-center text-xs text-[#737781] bg-white rounded-2xl border border-slate-200">
-              Loading API feature flags...
+            <div className="bg-white dark:bg-[#111C2A] rounded-2xl border border-slate-200 dark:border-[#1E3046]">
+              <DataLoader message="Loading feature flags and API controls..." />
             </div>
           ) : filteredFlags.length === 0 ? (
-            <div className="py-16 text-center text-xs text-[#737781] bg-white rounded-2xl border border-slate-200">
+            <div className="py-16 text-center text-xs text-[#737781] dark:text-[#CBD5E1] bg-white dark:bg-[#111C2A] rounded-2xl border border-slate-200 dark:border-[#1E3046]">
               No feature flags matching the query.
             </div>
           ) : (

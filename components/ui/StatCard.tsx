@@ -47,9 +47,9 @@ export function StatCard({
     <div
       onClick={onClick}
       className={cn(
-        'group relative bg-white/90 backdrop-blur-sm rounded-2xl p-5 border border-slate-200/80 shadow-[0_2px_12px_-2px_rgba(0,38,84,0.04)] overflow-hidden transition-all duration-300 ease-out',
+        'group relative bg-white/90 dark:bg-[#111C2A]/90 backdrop-blur-sm rounded-2xl p-5 border border-slate-200/80 dark:border-[#1E3046] shadow-[0_2px_12px_-2px_rgba(0,38,84,0.04)] dark:shadow-[0_4px_16px_rgba(0,0,0,0.3)] overflow-hidden transition-all duration-300 ease-out',
         onClick &&
-          'cursor-pointer hover:shadow-[0_12px_28px_-6px_rgba(0,38,84,0.12)] hover:-translate-y-1 hover:border-slate-300',
+          'cursor-pointer hover:shadow-[0_12px_28px_-6px_rgba(0,38,84,0.12)] dark:hover:shadow-[0_12px_28px_-6px_rgba(0,0,0,0.5)] hover:-translate-y-1 hover:border-slate-300 dark:hover:border-[rgba(0,168,150,0.35)]',
         className
       )}
     >
@@ -63,11 +63,15 @@ export function StatCard({
 
       <div className="flex items-start justify-between gap-3 pl-2">
         <div className="space-y-1">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#434750]">{title}</p>
-          <p className="text-2xl sm:text-3xl font-extrabold text-[#002654] tracking-tight">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#434750] dark:text-[#CBD5E1]">
+            {title}
+          </p>
+          <p className="text-2xl sm:text-3xl font-extrabold text-[#002654] dark:text-[#F1F5F9] tracking-tight">
             {value}
           </p>
-          {subtitle && <p className="text-xs text-[#737781] mt-0.5">{subtitle}</p>}
+          {subtitle && (
+            <p className="text-xs text-[#737781] dark:text-[#8DA8DE] mt-0.5">{subtitle}</p>
+          )}
         </div>
 
         {icon && (
@@ -83,18 +87,23 @@ export function StatCard({
       </div>
 
       {trend && (
-        <div className="mt-3.5 pt-3 border-t border-slate-100/80 flex items-center gap-1.5 text-xs pl-2">
+        <div className="mt-3.5 pt-3 border-t border-slate-100/80 dark:border-[#1E3046] flex items-center gap-1.5 text-xs pl-2">
           {trend.isPositive ? (
-            <TrendingUp className="w-3.5 h-3.5 text-[#00875A]" />
+            <TrendingUp className="w-3.5 h-3.5 text-[#00875A] dark:text-[#10B981]" />
           ) : (
-            <TrendingDown className="w-3.5 h-3.5 text-[#BA1A1A]" />
+            <TrendingDown className="w-3.5 h-3.5 text-[#BA1A1A] dark:text-[#FF6B6B]" />
           )}
           <span
-            className={cn('font-semibold', trend.isPositive ? 'text-[#00875A]' : 'text-[#BA1A1A]')}
+            className={cn(
+              'font-semibold',
+              trend.isPositive
+                ? 'text-[#00875A] dark:text-[#10B981]'
+                : 'text-[#BA1A1A] dark:text-[#FF6B6B]'
+            )}
           >
             {trend.value}
           </span>
-          {trend.label && <span className="text-[#737781]">{trend.label}</span>}
+          {trend.label && <span className="text-[#737781] dark:text-[#8DA8DE]">{trend.label}</span>}
         </div>
       )}
     </div>
