@@ -1,7 +1,7 @@
 # HealthDastaan Admin Frontend — Full Architecture Details & Current System State
 
 > **Last Updated**: November 1, 2026  
-> **Status**: Production-Ready, 100% Passing Unit Tests (20/20), 0 TypeScript Errors, 0 Linter Warnings, Standalone Docker & Vercel Optimized Build.  
+> **Status**: Production-Ready, 100% Passing Unit Tests (29/29), 0 TypeScript Errors, 0 Linter Warnings, Standalone Docker & Vercel Optimized Build.  
 > **Framework**: Next.js 16.4.3 (Turbopack, App Router, React 19)  
 > **Brand & Design System**: Clinical Vitality (Deep Oceanic Blue `#002654`, Electric Cyan `#00A896` / `#0ED2B0`, Leaf Emerald `#00875A`)
 
@@ -16,12 +16,16 @@ The **HealthDastaan Admin Portal** is an enterprise-grade administrative control
 1. **System Administration & Public Readiness**: Refined authentication portal displaying the official brand emblem, URL-safe asset paths, and zero technical leaks.
 2. **Multi-Tier Rate-Limiting & Security Lockout**: Client-side countdown lockout (60s after 5 consecutive failures), edge proxy rate-limiting, and account-level brute-force defense.
 3. **Anti-Enumeration & Generic Error Architecture**: All authentication rejections return unified non-differentiating errors; network gateways mask internal hostnames and stack traces.
-4. **Dual-Role User & Session Governance**: Manages unified user profiles supporting simultaneous Patient and Practitioner identities, with account blocking and instantaneous refresh token revocation.
-5. **Medical Credential Verification**: End-to-end PMDC (Pakistan Medical & Dental Council) license review, qualification inspection, and medical degree verification.
-6. **Healthcare Organizations & Facilities Management**: Full multi-tenant governance over Hospitals, Clinics, Diagnostic Laboratories, Individual Doctor Practices, and linked OAuth2 EHR/FHIR API clients.
-7. **Dynamic Feature Flags & Real-time Kill Switches**: Instantaneous activation/deactivation of core platform endpoints without requiring code redeployments.
-8. **Immutable Regulatory Audit Logging**: Append-only audit trail recording every administrative decision with actor tracking and regulatory justification notes.
-9. **High-Efficiency API Proxy Architecture**: Built-in same-origin reverse proxy (`/api/proxy/[...path]`) and concurrent in-flight request deduplication eliminating browser CORS failures and minimizing network roundtrips.
+4. **SSRF & Path Traversal Prevention**: Strict regex-whitelisted proxy path validation (`/^[a-zA-Z0-9_\-]+$/`) blocking directory traversal and cloud metadata IP ranges (`169.254.169.254`).
+5. **CSRF & Tight CORS Enforcement**: Sec-Fetch-Site and Origin verification on all mutating proxy verbs (`POST`, `PUT`, `PATCH`, `DELETE`) with zero wildcard `*` CORS allowances.
+6. **Clinical File Upload Security**: Multi-tier file validator inspecting magic byte signatures, 5MB size caps, and strictly prohibiting SVG formats to prevent stored XSS attacks.
+7. **Structured Log Sanitization**: Automated recursive PII, token, and Pakistani CNIC (`maskCNIC`) masking prior to logging or diagnostic telemetry.
+8. **Dual-Role User & Session Governance**: Manages unified user profiles supporting simultaneous Patient and Practitioner identities, with account blocking and instantaneous refresh token revocation.
+9. **Medical Credential Verification**: End-to-end PMDC (Pakistan Medical & Dental Council) license review, qualification inspection, and medical degree verification.
+10. **Healthcare Organizations & Facilities Management**: Full multi-tenant governance over Hospitals, Clinics, Diagnostic Laboratories, Individual Doctor Practices, and linked OAuth2 EHR/FHIR API clients.
+11. **Dynamic Feature Flags & Real-time Kill Switches**: Instantaneous activation/deactivation of core platform endpoints without requiring code redeployments.
+12. **Immutable Regulatory Audit Logging**: Append-only audit trail recording every administrative decision with actor tracking and regulatory justification notes.
+13. **High-Efficiency API Proxy Architecture**: Built-in same-origin reverse proxy (`/api/proxy/[...path]`) and concurrent in-flight request deduplication eliminating browser CORS failures and minimizing network roundtrips.
 
 ---
 
@@ -147,7 +151,9 @@ Access permissions are enforced dynamically across routes via [`RoleGuard.tsx`](
 
 ### 6.1 Direct Same-Origin Reverse Proxy (`/api/proxy/[...path]`)
 
-- **CORS Preflight Elimination**: Browser client calls route to same-origin `/api/proxy/*`, eliminating failing cross-origin `OPTIONS` requests from `https://admin.healthdastaan.com` to `https://api.healthdastaan.com`.
+- **SSRF & Path Traversal Guard**: Strict regex segment whitelisting (`/^[a-zA-Z0-9_\-]+$/`) blocking traversal tokens (`..`) and cloud metadata IPs (`169.254.169.254`).
+- **CSRF Protection**: Inspects `Sec-Fetch-Site` and validates `Origin` headers on mutating HTTP requests (`POST`, `PUT`, `PATCH`, `DELETE`).
+- **Tight CORS Policy**: Wildcard `*` completely eliminated; access is restricted exclusively to authenticated and verified origins.
 - **Double-Roundtrip Optimization**: Cuts client network request latency in half.
 - **Sanitized Gateway Responses**: Catches upstream network errors and returns non-disclosing generic 502 messages without leaking internal hostnames or stack traces.
 
@@ -162,14 +168,16 @@ Access permissions are enforced dynamically across routes via [`RoleGuard.tsx`](
 - Queues concurrent failing requests while a single refresh token exchange executes against `/auth/refresh`.
 - Replays all queued requests with the newly minted Bearer access token upon completion.
 
-### 6.4 Comprehensive Security Headers
+### 6.4 Comprehensive Security Headers & Source Map Suppression
 
 Configured across `next.config.ts` and `vercel.json`:
 
+- `productionBrowserSourceMaps: false` (removes exposed source maps in production)
 - `X-Frame-Options: DENY` (anti-clickjacking)
 - `X-Content-Type-Options: nosniff` (anti-MIME confusion)
 - `X-XSS-Protection: 1; mode=block`
 - `Referrer-Policy: strict-origin-when-cross-origin`
+- `X-DNS-Prefetch-Control: on`
 - `Permissions-Policy: camera=(), microphone=(), geolocation=()`
 
 ---
@@ -188,10 +196,12 @@ Linter (npm run lint):
   Status:  0 Errors, 0 Warnings (eslint)
 
 Unit Tests (npm test):
-  Test Suites: 6 passed, 6 total
-  Tests:       20 passed, 20 total
-  Duration:    ~6.0s
+  Test Suites: 8 passed, 8 total
+  Tests:       29 passed, 29 total
+  Duration:    ~7.0s
   Suites:
+    ✓ lib/__tests__/fileValidation.test.ts (6 tests)
+    ✓ lib/__tests__/sanitizer.test.ts (3 tests)
     ✓ services/__tests__/apiClient.test.ts (4 tests)
     ✓ services/__tests__/authService.test.ts (5 tests)
     ✓ services/__tests__/organizationService.test.ts (3 tests)
@@ -220,21 +230,3 @@ Production Build (npm run build):
 | `NODE_ENV`                 | Container / Host | `production`                       | Production runtime optimization flag                |
 
 > **Security Mandate**: Never prefix database credentials, service role tokens, or private secrets with `NEXT_PUBLIC_*`.
-
-### 8.2 Docker Deployment
-
-```bash
-# Build multi-stage production container
-docker build -t healthdastaan-admin:latest .
-
-# Run with container networking
-docker run -d \
-  -p 3001:3000 \
-  --name healthdastaan-admin \
-  --env-file .env.production \
-  healthdastaan-admin:latest
-```
-
-### 8.3 Vercel Deployment
-
-The repository includes a production-tuned [`vercel.json`](file:///vercel.json) ensuring security headers (`X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`) and proxy compatibility across Vercel Edge networks.
