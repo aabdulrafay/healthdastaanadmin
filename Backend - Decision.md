@@ -35,6 +35,7 @@ Every endpoint, database query, data transfer object (DTO), background worker, a
 - [ADR-BE-012: Structured Logging Sanitization & PII/PHI Redaction](#adr-be-012-structured-logging-sanitization--piiphi-redaction)
 - [ADR-BE-013: Immutable Regulatory Audit Trail & Non-Repudiation](#adr-be-013-immutable-regulatory-audit-trail--non-repudiation)
 - [ADR-BE-014: Continuous Vulnerability Scanning & Supply Chain Hardening](#adr-be-014-continuous-vulnerability-scanning--supply-chain-hardening)
+- [ADR-BE-015: Instantaneous Access Token Invalidation via `tokenVersion` & Session Inspection API](#adr-be-015-instantaneous-access-token-invalidation-via-tokenversion--session-inspection-api)
 
 ---
 
@@ -524,11 +525,104 @@ Outdated dependencies in Node.js or Python packages can introduce known remote c
 
 ---
 
+## ADR-BE-015: Instantaneous Access Token Invalidation via `tokenVersion` & Session Inspection API
+
+### Status
+
+Accepted / Recommended for Immediate Backend Implementation
+
+### Context
+
+When an administrator revokes a user's sessions via `POST /v1/admin/users/:id/revoke-tokens`, the backend updates active rows in the `refresh_tokens` table (`revokedAt = NOW()`).
+However, access tokens (`accessToken`) are signed stateless JWTs with a 15-minute lifespan (`expiresIn: '15m'`). In `JwtStrategy.validate()`, the backend validates:
+
+1. JWT cryptographic signature and expiration timestamp (`exp`).
+2. User existence in `users` table.
+3. User status (`user.status === 'blocked'` or `'suspended'`).
+
+`JwtStrategy` **does not check whether refresh tokens were revoked**. Consequently:
+
+- If a user is active, their client continues presenting the in-memory stateless JWT.
+- For up to **15 minutes** (until the access token expires), the user can continue executing authenticated requests.
+- Only when the access token expires and the browser attempts to rotate the token at `/v1/auth/refresh` does the backend reject the revoked refresh token and terminate the session.
+- Conversely, when an admin **Blocks or Suspends** a user (`PATCH /v1/admin/users/:id/status`), the user is kicked out **instantly (0 seconds)** because `JwtStrategy` checks `user.status` on every request.
+
+Furthermore, administrators currently cannot inspect active session devices (browser, IP, login time) because there is no `GET /v1/admin/users/:id/sessions` query endpoint.
+
+### Decision
+
+1. **Instant Access Token Invalidation via `tokenVersion` ($O(1)$ DB / Cached Lookup)**:
+   - **Schema Migration**: Add an integer column `tokenVersion` to `model User` in `prisma/schema.prisma`:
+     ```prisma
+     model User {
+       // ... existing fields
+       tokenVersion Int @default(1) @map("token_version")
+     }
+     ```
+   - **JWT Payload Inclusion**: When issuing access tokens in `auth.service.ts`:
+     ```typescript
+     const payload: JwtPayload = {
+       sub: user.id,
+       roles,
+       tokenVersion: user.tokenVersion ?? 1,
+       // ...
+     };
+     ```
+   - **Guarded Validation in `JwtStrategy`** (`src/modules/auth/strategies/jwt.strategy.ts`):
+     ```typescript
+     if (payload.tokenVersion !== undefined && payload.tokenVersion < (user.tokenVersion ?? 1)) {
+       throw new UnauthorizedException('Session has been revoked. Please sign in again.');
+     }
+     ```
+   - **Instant Revocation Execution** (`src/modules/admin/admin.repository.ts`):
+     When `revokeUserTokens(userId)` is triggered:
+     ```typescript
+     await client.user.update({
+       where: { id: userId },
+       data: { tokenVersion: { increment: 1 } },
+     });
+     await client.refreshToken.updateMany({
+       where: { userId, revokedAt: null },
+       data: { revokedAt: new Date() },
+     });
+     ```
+     **Outcome**: The instant an administrator clicks "Revoke Sessions", all active access tokens across all devices immediately fail validation on their very next HTTP call (0ms delay).
+
+2. **Session Inspection Endpoint (`GET /v1/admin/users/:id/sessions`)**:
+   - Provide an administrative inspection route to query active `RefreshToken` entries:
+     ```typescript
+     @Get('users/:id/sessions')
+     @Roles('super_admin', 'support_admin')
+     @ApiOperation({ summary: 'List all active and recent device sessions for a user' })
+     async getUserSessions(@Param('id', new ParseUUIDPipe({ version: '4' })) id: string) {
+       return this.adminService.getUserSessions(id);
+     }
+     ```
+   - Returns sanitized session items:
+     ```json
+     {
+       "sessions": [
+         {
+           "id": "uuid",
+           "ipAddress": "39.40.12.34",
+           "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+           "createdAt": "2026-11-01T10:00:00.000Z",
+           "expiresAt": "2026-11-08T10:00:00.000Z",
+           "isRevoked": false
+         }
+       ]
+     }
+     ```
+
+---
+
 ## Backend Implementation Checklist
 
 | Subsystem / Task                   | Priority | Key Target File(s)                                    | Status / Action Needed                                                                                                   |
 | ---------------------------------- | -------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | **Admin Provisioning DTO**         | **P0**   | `src/modules/admin/dto/create-admin.dto.ts`           | Complete. Whitelisted `fullName`, `email`, `password`, `roles`, `isSuperAdmin`, `department`, `phone`.                   |
+| **Instant Token Invalidation**     | **P0**   | `prisma/schema.prisma` & `jwt.strategy.ts`            | **Recommended**. Add `tokenVersion` on User and increment in `revokeUserTokens` for 0ms access token revocation.         |
+| **Session List API**               | **P1**   | `src/modules/admin/admin.controller.ts`               | **Recommended**. Add `GET /v1/admin/users/:id/sessions` returning `RefreshToken` IP and `userAgent`.                     |
 | **Organization Status Mutation**   | **P0**   | `src/modules/organization/organization.controller.ts` | Complete. `PATCH /v1/admin/organizations/:id/status` accepts `status` and `reason`, revokes OAuth2 tokens on suspension. |
 | **Authentication Rate Limiting**   | **P0**   | `src/modules/auth/auth.controller.ts`                 | Complete. `@Throttle({ default: { limit: 5, ttl: 60000 } })` applied to `/v1/auth/login`.                                |
 | **Anti-Enumeration Error Mapping** | **P0**   | `src/modules/auth/auth.service.ts`                    | Complete. Standardized 401 error message to `"Invalid email or password"` with constant-time dummy hash verification.    |
