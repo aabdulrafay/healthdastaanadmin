@@ -108,13 +108,17 @@ export function AdminLayout({
           )}
         </main>
 
-        {/* Modern Professional ERP Footer */}
-        <footer className="px-6 py-4 border-t border-slate-200/60 dark:border-[#1E3046] bg-white/50 dark:bg-[#0B131E]/50 backdrop-blur-sm flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#737781] dark:text-[#8DA8DE]">
+        {/* Modern Apple-grade Minimal ERP Footer */}
+        <footer className="px-6 sm:px-8 py-3.5 border-t border-slate-200/60 dark:border-[#1E3046]/70 bg-white/40 dark:bg-[#070D18]/40 backdrop-blur-xl flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs text-[#737781] dark:text-[#8DA8DE] transition-colors">
           <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-[#00875A] dark:bg-[#10B981]" />
-            <span>HealthDastaan Administration Portal • Secure & Private</span>
+            <span className="w-2 h-2 rounded-full bg-[#00875A] dark:bg-[#10B981] shadow-[0_0_8px_#10B981]" />
+            <span className="font-semibold text-slate-700 dark:text-slate-300">
+              HealthDastaan Administration Portal
+            </span>
           </div>
-          <div>© {new Date().getFullYear()} HealthDastaan Inc. All rights reserved.</div>
+          <div className="text-[11px] text-slate-500 dark:text-slate-400">
+            © {new Date().getFullYear()} HealthDastaan Inc. All rights reserved.
+          </div>
         </footer>
       </div>
     </div>
