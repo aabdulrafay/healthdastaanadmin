@@ -54,19 +54,19 @@ export function ConfirmDialog({
 
   const iconConfig = {
     danger: {
-      icon: <AlertTriangle className="w-5 h-5 text-[#BA1A1A]" />,
-      bg: 'bg-red-50/80',
-      border: 'border-red-200/80',
+      icon: <AlertTriangle className="w-5 h-5 text-[#BA1A1A] dark:text-[#FF6B6B]" />,
+      bg: 'bg-red-50/80 dark:bg-red-950/30',
+      border: 'border-red-200/80 dark:border-red-800/40',
     },
     warning: {
-      icon: <AlertCircle className="w-5 h-5 text-amber-600" />,
-      bg: 'bg-amber-50/80',
-      border: 'border-amber-200/80',
+      icon: <AlertCircle className="w-5 h-5 text-amber-600 dark:text-amber-400" />,
+      bg: 'bg-amber-50/80 dark:bg-amber-950/30',
+      border: 'border-amber-200/80 dark:border-amber-800/40',
     },
     info: {
-      icon: <Info className="w-5 h-5 text-[#00A896]" />,
-      bg: 'bg-cyan-50/80',
-      border: 'border-cyan-200/80',
+      icon: <Info className="w-5 h-5 text-[#00A896] dark:text-[#0ED2B0]" />,
+      bg: 'bg-cyan-50/80 dark:bg-cyan-950/30',
+      border: 'border-cyan-200/80 dark:border-cyan-800/40',
     },
   }[type];
 
@@ -101,13 +101,15 @@ export function ConfirmDialog({
           )}
         >
           <div className="shrink-0 mt-0.5">{iconConfig.icon}</div>
-          <p className="text-sm text-[#121D27] leading-relaxed font-medium">{description}</p>
+          <p className="text-sm text-[#121D27] dark:text-[#F1F5F9] leading-relaxed font-medium">
+            {description}
+          </p>
         </div>
 
         {requireReason && (
           <div className="space-y-1.5">
-            <label className="block text-xs font-semibold uppercase tracking-wider text-[#434750] pl-0.5">
-              Reason / Justification <span className="text-[#BA1A1A]">*</span>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-[#434750] dark:text-[#CBD5E1] pl-0.5">
+              Reason / Justification <span className="text-[#BA1A1A] dark:text-[#FF6B6B]">*</span>
             </label>
             <textarea
               value={reason}
@@ -117,9 +119,13 @@ export function ConfirmDialog({
               }}
               rows={3}
               placeholder={reasonPlaceholder}
-              className="w-full p-3 text-sm rounded-xl border border-slate-200 bg-slate-50/60 focus:bg-white focus:outline-none focus:border-[#00A896] focus:ring-4 focus:ring-[#00A896]/15 transition-all duration-200 ease-out"
+              className="w-full p-3 text-sm rounded-xl border border-slate-200 dark:border-[#1E3046] bg-slate-50/60 dark:bg-[#111C2A] text-[#121D27] dark:text-[#F1F5F9] focus:bg-white dark:focus:bg-[#111C2A] focus:outline-none focus:border-[#00A896] dark:focus:border-[#00B4D8] focus:ring-4 focus:ring-[#00A896]/15 dark:focus:ring-[#00B4D8]/20 transition-all duration-200 ease-out"
             />
-            {error && <p className="text-xs text-[#BA1A1A] font-medium pl-0.5">{error}</p>}
+            {error && (
+              <p className="text-xs text-[#BA1A1A] dark:text-[#FF6B6B] font-medium pl-0.5">
+                {error}
+              </p>
+            )}
           </div>
         )}
       </div>

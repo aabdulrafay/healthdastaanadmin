@@ -647,3 +647,41 @@ Large-scale healthcare software systems (HL7 FHIR Release 4) require precise ali
 - **Positive:** Complete elimination of documentation drift between frontend implementation and backend contracts.
 - **Positive:** Developers, security auditors, and AI agents have immediate, deterministic visibility into live portal capabilities and test coverage.
 - **Positive:** Prevents regressions when coordinating cross-cutting security features between the Next.js frontend and NestJS backend.
+
+---
+
+## ADR 022: Clinical Vitality Dual-Mode Architecture & Human-Centered Calming System Feedback
+
+### Status
+
+Accepted
+
+### Context
+
+Clinical administrative operators require prolonged cognitive focus when reviewing patient profiles, practitioner qualifications, and security telemetry. The user interface must balance high diagnostic precision with human warmth and calming feedback. Previous loader interfaces exposed engineering-heavy terminology ("HL7 FHIR Handshake", "telemetry verification", "JWT mesh") and mechanical spinning wheels that increased operator anxiety. Furthermore, direct one-click session termination without confirmation led to accidental data loss.
+
+### Decision
+
+1. **Dual-Mode Clinical Vitality Design System**:
+   - Standardize CSS design tokens across Light Mode (`#FAFBFD` / `#F7F9FF` oceanic canvas, `#FFFFFF` containers, fine `rgba(11, 60, 120, 0.08)` borders) and Dark Mode (`#0B131E` base canvas, `#111C2A` containers, `#162436` elevated modules, `#1E3046` structural outlines, and cyan/emerald glowing telemetry accents).
+   - Standardize typography on Plus Jakarta Sans with geometric headline weights and generous body line-heights.
+   - Enforce an 8px rhythmic grid and continuous curvature squircles (`rounded-xl` controls, `rounded-2xl` cards, `rounded-[28px]` overlays).
+
+2. **Empathetic, Zero-Jargon System Loaders**:
+   - Eliminate all robotic technical jargon from user-facing loading screens.
+   - Replace mechanical spinners with an organic breathing emblem glow (`animate-gentle-breathe`) and an Apple-inspired hardware-accelerated 60fps shimmer track (`animate-shimmer-slide`).
+   - Use warm, reassuring microcopy: "Setting Up Your Workspace" and "Please hold on a moment while we load your dashboard and preferences."
+
+3. **Confirmed Administrative Logout Protocol**:
+   - Mandate an explicit confirmation modal dialog ([`ConfirmDialog`](file:///components/ui/ConfirmDialog.tsx)) for all session termination touchpoints (sidebar footer and clearance barrier).
+
+4. **Timestamped Multi-Session Invalidation & Re-Login Synchronization**:
+   - Replace static revocation ID sets with epoch timestamp mappings (`{ [userId]: timestamp }`).
+   - Automatically reconcile local revocation flags with live server database token counts whenever `user.lastLoginAt` updates or `activeSessionsCount > 0`.
+
+### Consequences
+
+- **Positive:** Drastically reduced operator anxiety and cognitive friction through welcoming, human-centered UI feedback.
+- **Positive:** Full dual-mode token compliance across Light and Dark theme palettes.
+- **Positive:** Complete defense against accidental logout disconnections.
+- **Positive:** Real-time data consistency between PostgreSQL refresh tokens and administrative session telemetry.

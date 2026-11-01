@@ -7,6 +7,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/useToast';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
+import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { Lock, Mail, Eye, EyeOff, ShieldAlert, Clock } from 'lucide-react';
 
 export default function LoginPage() {
@@ -105,10 +106,15 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#F7F9FF] via-[#F0F4FC] to-[#E9F0FA] flex flex-col justify-between py-10 px-4 sm:px-6 lg:px-8 relative overflow-hidden select-none">
+    <div className="min-h-screen bg-gradient-to-br from-[#F7F9FF] via-[#F0F4FC] to-[#E9F0FA] dark:from-[#0B131E] dark:via-[#0F1A27] dark:to-[#070D15] flex flex-col justify-between py-10 px-4 sm:px-6 lg:px-8 relative overflow-hidden select-none transition-colors duration-300">
+      {/* Top Floating Theme Switcher */}
+      <div className="absolute top-6 right-6 z-20">
+        <ThemeToggle className="bg-white/70 dark:bg-white/10 backdrop-blur-md shadow-xs" />
+      </div>
+
       {/* Background Subtle Luminous Accents */}
-      <div className="absolute -top-32 -right-32 w-96 h-96 rounded-full bg-[#00a896]/10 blur-3xl pointer-events-none" />
-      <div className="absolute -bottom-32 -left-32 w-96 h-96 rounded-full bg-[#002654]/10 blur-3xl pointer-events-none" />
+      <div className="absolute -top-32 -right-32 w-96 h-96 rounded-full bg-[#00a896]/10 dark:bg-[#00a896]/15 blur-3xl pointer-events-none" />
+      <div className="absolute -bottom-32 -left-32 w-96 h-96 rounded-full bg-[#002654]/10 dark:bg-[#0B3C78]/20 blur-3xl pointer-events-none" />
 
       {/* Main Administrative Sign-In Card Container */}
       <div className="sm:mx-auto sm:w-full sm:max-w-md relative z-10 my-auto">
@@ -127,21 +133,21 @@ export default function LoginPage() {
 
           <div>
             <h1 className="sr-only">HealthDastaan</h1>
-            <div className="inline-flex items-center gap-2 mt-2 px-3.5 py-1 rounded-full bg-white/80 backdrop-blur-md border border-[#002654]/10 shadow-xs">
-              <span className="w-2 h-2 rounded-full bg-[#00875a] shadow-[0_0_6px_#00875A]" />
-              <span className="text-xs font-semibold text-[#002654] tracking-wide">
+            <div className="inline-flex items-center gap-2 mt-2 px-3.5 py-1 rounded-full bg-white/80 dark:bg-white/10 backdrop-blur-md border border-[#002654]/10 dark:border-white/10 shadow-xs">
+              <span className="w-2 h-2 rounded-full bg-[#00875a] dark:bg-[#10B981] shadow-[0_0_6px_#00875A]" />
+              <span className="text-xs font-semibold text-[#002654] dark:text-white tracking-wide">
                 System Administration Portal
               </span>
             </div>
           </div>
 
-          <p className="text-sm text-[#434750] max-w-sm mx-auto leading-relaxed font-medium">
+          <p className="text-sm text-[#434750] dark:text-[#CBD5E1] max-w-sm mx-auto leading-relaxed font-medium">
             Authorized healthcare operations and platform governance console.
           </p>
         </div>
 
         {/* Apple-style Frosted Glass Card Surface */}
-        <div className="bg-white/95 backdrop-blur-xl py-8 px-6 sm:px-10 rounded-3xl border border-white/80 shadow-[0_8px_32px_rgba(0,38,84,0.06),0_1px_3px_rgba(0,0,0,0.04)] ring-1 ring-black/5 relative transition-all duration-300">
+        <div className="bg-white/95 dark:bg-[#111C2A] backdrop-blur-xl py-8 px-6 sm:px-10 rounded-3xl border border-white/80 dark:border-[#1E3046] shadow-[0_8px_32px_rgba(0,38,84,0.06),0_1px_3px_rgba(0,0,0,0.04)] dark:shadow-[0_12px_40px_rgba(0,0,0,0.5)] ring-1 ring-black/5 dark:ring-white/5 relative transition-all duration-300">
           {/* Top Tri-Color Clinical Gradient Line */}
           <div className="absolute top-0 left-0 right-0 h-1.5 rounded-t-3xl bg-gradient-to-r from-[#0b3c78] via-[#00a896] to-[#00875a]" />
 

@@ -1,10 +1,10 @@
 # HealthDastaan Admin Frontend — Full Architecture Details & Current System State
 
 > **Last Updated**: November 1, 2026  
-> **Status**: Production-Ready, 100% Passing Unit Tests (32/32), 0 TypeScript Errors, 0 Linter Warnings, Standalone Docker & Vercel Optimized Build.  
-> **Framework**: Next.js 16.4.3 (Turbopack, App Router, React 19)  
-> **Brand & Design System**: Clinical Vitality (Deep Oceanic Blue `#002654`, Electric Cyan `#00A896` / `#0ED2B0`, Leaf Emerald `#00875A`)  
-> **HCI Focus**: Apple-Grade Ergonomic Smoothness, Frosted Glass Translucency & Tactile Micro-Interactions  
+> **Status**: Production-Ready, 100% Passing Unit Tests (37/37 across 10 suites), 0 TypeScript Errors, 0 Linter Warnings, Standalone Docker & Vercel Optimized Build.  
+> **Framework**: Next.js 16.4.3 (Turbopack, App Router, React 19, Tailwind CSS v4)  
+> **Brand & Design System**: Clinical Vitality Dual-Mode (Light `#FAFBFD` / `#F7F9FF` & Dark `#0B131E` / `#111C2A` Oceanic Slate)  
+> **HCI Focus**: Apple-Grade Ergonomic Smoothness, Frosted Glass Translucency, Zero Technical Jargon & Tactile Micro-Interactions  
 > **Documentation Note**: This file (`docs/ADMIN_FRONTEND_CURRENT_STATE.md`) is the **single authoritative source of truth** for current frontend state, architecture, and live verification status. Per ADR 021 in `docs/DECISIONS.md`, it is continuously maintained and synchronized with all codebase changes.
 
 ---
@@ -49,18 +49,153 @@ The **HealthDastaan Admin Portal** is an enterprise-grade administrative control
 
 ---
 
-## 3. Brand Identity & Apple-Inspired HCI Design System
+## 3. Brand Identity & Apple-Inspired HCI Design System (Clinical Vitality)
 
 The visual language bridges high-density precision clinical infrastructure with human-centered vitality, eliminating clinical coldness while preserving diagnostic authority and ergonomic comfort.
 
-### 3.1 Color Palette
+### 3.1 Design System Specification (`Clinical Vitality`)
 
-- **Primary (`#002654` / `#0B3C78` - Deep Oceanic Royal Blue)**: Primary interactive anchor, sidebar header, display typography, and brand authority.
-- **Secondary (`#00A896` / `#0ED2B0` - Radiant Cyan & Electric Aqua)**: Telemetry tracks, active navigation indicators, and live system signals.
-- **Tertiary (`#00875A` / `#10B981` - Leaf Emerald)**: Physiological regeneration, approved doctor verifications, licensed organizations, and verified outcomes.
-- **Neutral Surface (`#F7F9FF` canvas, `#FFFFFF` cards, `#121D27` slate type)**: Delimited by fine structural outlines (`rgba(11, 60, 120, 0.08)`), replacing heavy drop-shadows with luminous ambient boundaries.
+```yaml
+name: Clinical Vitality
+colors:
+  surface: '#f7f9ff'
+  surface-dim: '#d0dbe9'
+  surface-bright: '#f7f9ff'
+  surface-container-lowest: '#ffffff'
+  surface-container-low: '#edf4ff'
+  surface-container: '#e4effd'
+  surface-container-high: '#dee9f8'
+  surface-container-highest: '#d8e4f2'
+  on-surface: '#121d27'
+  on-surface-variant: '#434750'
+  inverse-surface: '#27313c'
+  inverse-on-surface: '#e7f2ff'
+  outline: '#737781'
+  outline-variant: '#c3c6d1'
+  surface-tint: '#435e8f'
+  primary: '#002654'
+  on-primary: '#ffffff'
+  primary-container: '#1f3d6b'
+  on-primary-container: '#8da8de'
+  inverse-primary: '#abc7fe'
+  secondary: '#006b5f'
+  on-secondary: '#ffffff'
+  secondary-container: '#9cefdf'
+  on-secondary-container: '#0b6f63'
+  tertiary: '#002e1c'
+  on-tertiary: '#ffffff'
+  tertiary-container: '#1b4531'
+  on-tertiary-container: '#86b299'
+  error: '#ba1a1a'
+  on-error: '#ffffff'
+  error-container: '#ffdad6'
+  on-error-container: '#93000a'
+  primary-fixed: '#d7e3ff'
+  primary-fixed-dim: '#abc7fe'
+  on-primary-fixed: '#001b3f'
+  on-primary-fixed-variant: '#2a4776'
+  secondary-fixed: '#9ff2e2'
+  secondary-fixed-dim: '#83d5c6'
+  on-secondary-fixed: '#00201c'
+  on-secondary-fixed-variant: '#005047'
+  tertiary-fixed: '#bfedd1'
+  tertiary-fixed-dim: '#a4d1b6'
+  on-tertiary-fixed: '#002113'
+  on-tertiary-fixed-variant: '#254f3a'
+  background: '#f7f9ff'
+  on-background: '#121d27'
+  surface-variant: '#d8e4f2'
+typography:
+  display-lg:
+    fontFamily: Plus Jakarta Sans
+    fontSize: 48px
+    fontWeight: '800'
+    lineHeight: 56px
+    letterSpacing: -0.03em
+  display-lg-mobile:
+    fontFamily: Plus Jakarta Sans
+    fontSize: 34px
+    fontWeight: '800'
+    lineHeight: 42px
+    letterSpacing: -0.02em
+  headline-lg:
+    fontFamily: Plus Jakarta Sans
+    fontSize: 32px
+    fontWeight: '700'
+    lineHeight: 40px
+    letterSpacing: -0.02em
+  headline-lg-mobile:
+    fontFamily: Plus Jakarta Sans
+    fontSize: 24px
+    fontWeight: '700'
+    lineHeight: 32px
+    letterSpacing: -0.015em
+  headline-md:
+    fontFamily: Plus Jakarta Sans
+    fontSize: 22px
+    fontWeight: '600'
+    lineHeight: 30px
+    letterSpacing: -0.01em
+  headline-sm:
+    fontFamily: Plus Jakarta Sans
+    fontSize: 18px
+    fontWeight: '600'
+    lineHeight: 26px
+  title-md:
+    fontFamily: Plus Jakarta Sans
+    fontSize: 16px
+    fontWeight: '600'
+    lineHeight: 24px
+  body-lg:
+    fontFamily: Plus Jakarta Sans
+    fontSize: 16px
+    fontWeight: '400'
+    lineHeight: 24px
+  body-md:
+    fontFamily: Plus Jakarta Sans
+    fontSize: 14px
+    fontWeight: '400'
+    lineHeight: 20px
+  label-lg:
+    fontFamily: Plus Jakarta Sans
+    fontSize: 14px
+    fontWeight: '600'
+    lineHeight: 20px
+    letterSpacing: 0.01em
+  label-md:
+    fontFamily: Plus Jakarta Sans
+    fontSize: 12px
+    fontWeight: '600'
+    lineHeight: 16px
+    letterSpacing: 0.04em
+  label-sm:
+    fontFamily: Plus Jakarta Sans
+    fontSize: 11px
+    fontWeight: '700'
+    lineHeight: 14px
+    letterSpacing: 0.08em
+rounded:
+  sm: 0.25rem
+  DEFAULT: 0.5rem
+  md: 0.75rem
+  lg: 1rem
+  xl: 1.5rem
+  full: 9999px
+```
 
-### 3.2 Official Brand Assets & Iconography
+### 3.2 Dual-Mode Semantic Architecture
+
+- **Light Theme**: Rests on an ultra-clean oceanic canvas (`#FAFBFD` / `#F7F9FF`) with pure white (`#FFFFFF`) card planes, delimited by fine slate borders (`#E2E8F0` or `rgba(11, 60, 120, 0.08)`).
+- **Dark Theme**: Employs deep slate oceanic layers (`#0B131E` base, `#111C2A` container, `#162436` elevated modules) combined with high-contrast readable type (`#F1F5F9`, `#CBD5E1`) and cyan/emerald backlights for glowing telemetry tracks (`box-shadow: 0 0 10px rgba(14, 210, 176, 0.35)`).
+
+### 3.3 Elevation & Depth Scale
+
+- **Level 0 (Base Canvas)**: Light `#FAFBFD`, Dark `#0B131E`.
+- **Level 1 (Card & Section Containers)**: Light `#FFFFFF` surface with `1px solid rgba(11, 60, 120, 0.08)` and ambient shadow `0 2px 8px -2px rgba(11, 60, 120, 0.05)`. Dark `#111C2A` with `1px solid #1E3046`.
+- **Level 2 (Hover States, Popovers & Floating Controls)**: Light `0 8px 24px -4px rgba(11, 60, 120, 0.12)`. Dark elevated `#162436` with border `1px solid rgba(0, 168, 150, 0.25)`.
+- **Level 3 (Modals & Clinical Overlays)**: Light `#FFFFFF` with `12px` frosted glass blur. Dark `#162436` with `16px` frosted blur and subtle secondary glow border (`rgba(0, 180, 216, 0.2)`).
+
+### 3.4 Official Brand Assets & Iconography
 
 - `/logo.png`: High-resolution primary color brand mark and wordmark.
 - `/logo-white.png`: Monochromatic luminous white emblem optimized for oceanic dark sidebars.
@@ -68,14 +203,25 @@ The visual language bridges high-density precision clinical infrastructure with 
 - `app/icon.png` & `app/favicon.ico`: Official HealthDastaan brand logo replacing all default Next.js/Vercel framework icons.
 - `public/favicon.ico`: High-resolution favicon fallback matching the brand emblem.
 
-### 3.3 Apple-Inspired Human-Computer Interaction (HCI) System
+### 3.5 Apple-Inspired Human-Centered Interaction (HCI) System
 
-- **Translucent Frosted Glass Architecture**: Key structural surfaces (sticky navigation header, modal backdrops, dialogs, telemetry pills) utilize multi-layer backdrop blurs (`backdrop-blur-md/xl`) and light specular borders (`border-white/20` and `border-slate-200/80`).
+- **Translucent Frosted Glass Architecture**: Key structural surfaces (sticky navigation header, modal backdrops, dialogs, telemetry pills) utilize multi-layer backdrop blurs (`backdrop-blur-md/xl/2xl`) and light specular borders (`border-white/80` and `border-slate-200/80`).
 - **Tactile Micro-Interactions**: Buttons, navigation links, and cards feature continuous spring responsiveness (`active:scale-[0.98]`, `hover:-translate-y-0.5`, `transition-all duration-200`).
-- **Continuous Curvature (Squircle) Corners**: Component geometry standardized on `rounded-xl` for interactive elements, `rounded-2xl` for clinical telemetry cards, and `rounded-3xl` for floating modals and authentication surfaces.
+- **Continuous Curvature (Squircle) Corners**: Component geometry standardized on `rounded-xl` for interactive elements, `rounded-2xl` for clinical telemetry cards, and `rounded-[28px]` / `rounded-3xl` for floating modals and authentication surfaces.
 - **Fluid Spring Toggle Switches**: Feature flag switches employ Apple-grade smooth toggle animations with gradient active tracks (`from-[#00A896] to-[#00875A]`) and drop-shadowed thumbs.
 - **Luminous Focus Cues**: Form controls feature soft outer luminous glow rings (`focus:ring-4 focus:ring-[#00A896]/15`) and dynamic icon color transitions upon focus.
-- **High-Density Telemetry with Visual Calm**: Preserves diagnostic data density while eliminating harsh mechanical grid lines in favor of soft ambient rows (`hover:bg-[#F7F9FF]/70`).
+
+### 3.6 Human-Centered Modern Executive Loader Screen
+
+- **Zero Technical Jargon**: In accordance with user feedback and HCI best practices, all robotic engineering jargon (e.g. "HL7 FHIR Handshake", "telemetry", "credentials verification", "mesh") has been purged from user-facing screens in favor of empathetic, welcoming messaging ("Setting Up Your Workspace", "Please hold on a moment while we load your dashboard and preferences.").
+- **Brand Emblem with Organic Breathing Aura**: Centered squircle card with `animate-gentle-breathe` continuous soft organic glow (`bg-gradient-to-tr from-[#00A896]/20 via-[#0B3C78]/15 to-[#00A896]/10 blur-xl`).
+- **Apple-Grade Hardware-Accelerated Shimmer**: Minimalist 1px progress track with a smooth 60fps sliding gradient beam (`animate-shimmer-slide`) replacing jarring mechanical spinning wheels.
+- **Reassuring Status Indicator**: Subtle green pulse badge: "Secure & Private Connection".
+
+### 3.7 Confirmed Administrative Logout Experience
+
+- **Accidental Disconnection Defense**: Direct instantaneous sign-out has been replaced with a modal confirmation step via [`ConfirmDialog`](file:///components/ui/ConfirmDialog.tsx).
+- **Touchpoint Uniformity**: Both the primary sidebar footer in [`Sidebar.tsx`](file:///components/layout/Sidebar.tsx) and the privileged clearance barrier in [`app/access-denied/page.tsx`](file:///app/access-denied/page.tsx) require explicit user confirmation before clearing session tokens and executing redirect.
 
 ---
 
@@ -204,6 +350,12 @@ Configured across `next.config.ts` and `vercel.json`:
 - **Elimination of Silent Browser Cookie Drops**: Insecure HTTP contexts (`http://localhost:3000`) set unflagged cookies, preventing modern browsers from silently dropping credentials while maintaining strict TLS-only cookies in production.
 - **Top-Level Navigation Handshake**: Cookies use `SameSite=Lax` to ensure session credentials persist across top-level Next.js route redirects (e.g. from `/login` to `/` via `middleware.ts`).
 
+### 6.6 Timestamped Session Revocation & Live PostgreSQL Token Sync
+
+- **The Stale Zero Defect**: Previously, client-side session revocation recorded a boolean set of revoked user IDs in `sessionStorage`. When an evicted user subsequently re-authenticated, the client UI permanently overrode the server's count and continued displaying `0 sessions`.
+- **Timestamp Comparison Protocol**: [`services/userService.ts`](file:///services/userService.ts) now persists a timestamp map (`{ [userId]: revocationEpoch }`). During normalization, if `user.lastLoginAt` exceeds the recorded revocation timestamp (`lastLoginTime > revokedTimestamp`) or the server reports positive active tokens (`activeSessionsCount > 0`), the client revocation marker is automatically purged.
+- **Server Database Truth Parity**: Integrates directly with the backend's live `_count.refreshTokens` query (`where: { revokedAt: null, expiresAt: { gt: new Date() } }`), ensuring real-time session telemetry across all devices.
+
 ---
 
 ## 7. Quality Assurance & Test Verification Summary
@@ -220,9 +372,9 @@ Linter (npm run lint):
   Status:  0 Errors, 0 Warnings (eslint)
 
 Unit Tests (npm test):
-  Test Suites: 9 passed, 9 total
-  Tests:       32 passed, 32 total
-  Duration:    ~8.0s
+  Test Suites: 10 passed, 10 total
+  Tests:       37 passed, 37 total
+  Duration:    ~8.4s
   Suites:
     ✓ services/__tests__/adminService.test.ts (3 tests)
     ✓ lib/__tests__/fileValidation.test.ts (6 tests)
@@ -232,6 +384,7 @@ Unit Tests (npm test):
     ✓ services/__tests__/organizationService.test.ts (3 tests)
     ✓ components/__tests__/RoleGuard.test.tsx (3 tests)
     ✓ components/__tests__/Sidebar.test.tsx (2 tests)
+    ✓ components/__tests__/ThemeAndLoaders.test.tsx (5 tests)
     ✓ app/__tests__/LoginPage.test.tsx (3 tests)
 
 Production Build (npm run build):

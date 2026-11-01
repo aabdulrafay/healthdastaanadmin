@@ -6,6 +6,7 @@ import { AdminLayout } from '@/components/layout/AdminLayout';
 import { StatCard } from '@/components/ui/StatCard';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { DataLoader } from '@/components/ui/DataLoader';
 import { userService } from '@/services/userService';
 import { verificationService } from '@/services/verificationService';
 import { featureFlagService } from '@/services/featureFlagService';
@@ -36,7 +37,7 @@ export default function DashboardPage() {
   const [organizations, setOrganizations] = useState<Organization[]>([]);
   const [flags, setFlags] = useState<FeatureFlag[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
-  const [_loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     async function fetchDashboardData() {
@@ -223,9 +224,11 @@ export default function DashboardPage() {
                 </Link>
               </div>
 
-              <div className="divide-y divide-slate-100">
-                {pendingVerifications.length === 0 ? (
-                  <div className="p-8 text-center text-sm text-[#737781]">
+              <div className="divide-y divide-slate-100 dark:divide-[#1E3046]">
+                {loading ? (
+                  <DataLoader message="Loading practitioner verification queue..." />
+                ) : pendingVerifications.length === 0 ? (
+                  <div className="p-8 text-center text-sm text-[#737781] dark:text-[#CBD5E1]">
                     No pending practitioner applications in queue.
                   </div>
                 ) : (
@@ -341,25 +344,39 @@ export default function DashboardPage() {
               </div>
 
               <div className="space-y-3.5">
-                {auditLogs.slice(0, 5).map((log) => (
-                  <div
-                    key={log.id}
-                    className="p-3 rounded-2xl bg-slate-50/70 border border-slate-100 flex items-start justify-between gap-3 text-xs hover:bg-slate-50 transition-colors"
-                  >
-                    <div className="space-y-1 min-w-0">
-                      <p className="font-bold text-[#121D27] truncate">
-                        {log.action.replace(/_/g, ' ')}
-                      </p>
-                      <p className="text-[11px] text-[#434750] truncate">{log.description}</p>
-                      <p className="text-[10px] text-[#737781] font-mono">
-                        {formatTimeAgo(log.timestamp)} • {log.actor.name}
-                      </p>
-                    </div>
-                    <Badge variant={log.status === 'success' ? 'active' : 'blocked'} size="sm" dot>
-                      {log.status.toUpperCase()}
-                    </Badge>
+                {loading ? (
+                  <DataLoader message="Loading recent audit activity..." compact />
+                ) : auditLogs.length === 0 ? (
+                  <div className="p-6 text-center text-xs text-[#737781] dark:text-[#CBD5E1]">
+                    No recent audit activity detected.
                   </div>
-                ))}
+                ) : (
+                  auditLogs.slice(0, 5).map((log) => (
+                    <div
+                      key={log.id}
+                      className="p-3 rounded-2xl bg-slate-50/70 dark:bg-white/[0.03] border border-slate-100 dark:border-[#1E3046] flex items-start justify-between gap-3 text-xs hover:bg-slate-50 dark:hover:bg-white/[0.06] transition-colors"
+                    >
+                      <div className="space-y-1 min-w-0">
+                        <p className="font-bold text-[#121D27] dark:text-[#F1F5F9] truncate">
+                          {log.action.replace(/_/g, ' ')}
+                        </p>
+                        <p className="text-[11px] text-[#434750] dark:text-[#CBD5E1] truncate">
+                          {log.description}
+                        </p>
+                        <p className="text-[10px] text-[#737781] dark:text-[#8DA8DE] font-mono">
+                          {formatTimeAgo(log.timestamp)} • {log.actor.name}
+                        </p>
+                      </div>
+                      <Badge
+                        variant={log.status === 'success' ? 'active' : 'blocked'}
+                        size="sm"
+                        dot
+                      >
+                        {log.status.toUpperCase()}
+                      </Badge>
+                    </div>
+                  ))
+                )}
               </div>
             </div>
 

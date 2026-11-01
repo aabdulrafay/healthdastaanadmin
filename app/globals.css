@@ -1,10 +1,12 @@
 @import 'tailwindcss';
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @layer base {
   :root {
     --font-jakarta: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
 
-    /* Design Tokens: Clinical Vitality */
+    /* Design Tokens: Clinical Vitality (Light Theme) */
     --clinical-surface: #f7f9ff;
     --clinical-surface-dim: #d0dbe9;
     --clinical-surface-bright: #f7f9ff;
@@ -15,31 +17,113 @@
     --clinical-surface-highest: #d8e4f2;
     --clinical-on-surface: #121d27;
     --clinical-on-surface-variant: #434750;
+    --clinical-inverse-surface: #27313c;
+    --clinical-inverse-on-surface: #e7f2ff;
+
+    --clinical-outline: #737781;
+    --clinical-outline-variant: #c3c6d1;
+    --clinical-surface-tint: #435e8f;
 
     --clinical-primary: #002654;
     --clinical-primary-navy: #0b3c78;
     --clinical-primary-container: #1f3d6b;
     --clinical-on-primary: #ffffff;
     --clinical-on-primary-container: #8da8de;
+    --clinical-inverse-primary: #abc7fe;
 
     --clinical-secondary: #006b5f;
     --clinical-secondary-cyan: #00a896;
     --clinical-secondary-aqua: #0ed2b0;
     --clinical-secondary-container: #9cefdf;
+    --clinical-on-secondary: #ffffff;
+    --clinical-on-secondary-container: #0b6f63;
 
     --clinical-tertiary: #002e1c;
     --clinical-tertiary-emerald: #00875a;
     --clinical-tertiary-leaf: #10b981;
     --clinical-tertiary-container: #1b4531;
+    --clinical-on-tertiary: #ffffff;
+    --clinical-on-tertiary-container: #86b299;
 
     --clinical-error: #ba1a1a;
     --clinical-error-container: #ffdad6;
+    --clinical-on-error: #ffffff;
+    --clinical-on-error-container: #93000a;
     --clinical-warning: #b45309;
     --clinical-warning-container: #fef3c7;
 
-    --clinical-outline: #737781;
-    --clinical-outline-variant: #c3c6d1;
+    --clinical-primary-fixed: #d7e3ff;
+    --clinical-primary-fixed-dim: #abc7fe;
+    --clinical-on-primary-fixed: #001b3f;
+    --clinical-on-primary-fixed-variant: #2a4776;
+
+    --clinical-secondary-fixed: #9ff2e2;
+    --clinical-secondary-fixed-dim: #83d5c6;
+    --clinical-on-secondary-fixed: #00201c;
+    --clinical-on-secondary-fixed-variant: #005047;
+
+    --clinical-tertiary-fixed: #bfedd1;
+    --clinical-tertiary-fixed-dim: #a4d1b6;
+    --clinical-on-tertiary-fixed: #002113;
+    --clinical-on-tertiary-fixed-variant: #254f3a;
+
+    --clinical-background: #f7f9ff;
+    --clinical-on-background: #121d27;
+    --clinical-surface-variant: #d8e4f2;
     --clinical-border: rgba(11, 60, 120, 0.08);
+  }
+
+  .dark {
+    /* Design Tokens: Clinical Vitality (Dark Theme - Deep Oceanic Slate) */
+    --clinical-surface: #0b131e;
+    --clinical-surface-dim: #070d15;
+    --clinical-surface-bright: #162436;
+    --clinical-surface-lowest: #0e1724;
+    --clinical-surface-low: #0f1a27;
+    --clinical-surface-container: #111c2a;
+    --clinical-surface-high: #162436;
+    --clinical-surface-highest: #1e3046;
+    --clinical-on-surface: #f1f5f9;
+    --clinical-on-surface-variant: #cbd5e1;
+    --clinical-inverse-surface: #e7f2ff;
+    --clinical-inverse-on-surface: #121d27;
+
+    --clinical-outline: #8da8de;
+    --clinical-outline-variant: #2a4776;
+    --clinical-surface-tint: #abc7fe;
+
+    --clinical-primary: #0b3c78;
+    --clinical-primary-navy: #1f3d6b;
+    --clinical-primary-container: #002654;
+    --clinical-on-primary: #ffffff;
+    --clinical-on-primary-container: #abc7fe;
+    --clinical-inverse-primary: #002654;
+
+    --clinical-secondary: #00a896;
+    --clinical-secondary-cyan: #00b4d8;
+    --clinical-secondary-aqua: #0ed2b0;
+    --clinical-secondary-container: #005047;
+    --clinical-on-secondary: #ffffff;
+    --clinical-on-secondary-container: #9cefdf;
+
+    --clinical-tertiary: #10b981;
+    --clinical-tertiary-emerald: #10b981;
+    --clinical-tertiary-leaf: #34d399;
+    --clinical-tertiary-container: #002e1c;
+    --clinical-on-tertiary: #ffffff;
+    --clinical-on-tertiary-container: #bfedd1;
+
+    --clinical-error: #ff6b6b;
+    --clinical-error-container: #93000a;
+    --clinical-on-error: #ffffff;
+    --clinical-on-error-container: #ffdad6;
+    --clinical-warning: #f59e0b;
+    --clinical-warning-container: #78350f;
+
+    --clinical-background: #0b131e;
+    --clinical-on-background: #f1f5f9;
+    --clinical-surface-variant: #1e3046;
+    --clinical-border: #1e3046;
   }
 }
 
@@ -98,4 +182,37 @@ body {
   -webkit-backdrop-filter: blur(16px);
   border: 1px solid rgba(226, 232, 240, 0.8);
   box-shadow: 0 4px 20px -2px rgba(0, 38, 84, 0.04);
+}
+
+/* Apple-style Smooth Shimmer & Breathing Animations */
+@keyframes shimmer-slide {
+  0% {
+    transform: translateX(-100%);
+  }
+  50% {
+    transform: translateX(100%);
+  }
+  100% {
+    transform: translateX(-100%);
+  }
+}
+
+.animate-shimmer-slide {
+  animation: shimmer-slide 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes gentle-breathe {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 0.75;
+    transform: scale(1.05);
+  }
+}
+
+.animate-gentle-breathe {
+  animation: gentle-breathe 3.5s ease-in-out infinite;
 }

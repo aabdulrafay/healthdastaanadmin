@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { SearchInput } from '@/components/ui/SearchInput';
 import { Modal } from '@/components/ui/Modal';
+import { DataLoader } from '@/components/ui/DataLoader';
 import { useToast } from '@/hooks/useToast';
 import { useAuth } from '@/hooks/useAuth';
 import { organizationService } from '@/services/organizationService';
@@ -421,17 +422,16 @@ export default function OrganizationsPage() {
         </div>
 
         {/* Organizations Table */}
-        <div className="bg-white rounded-2xl border border-[rgba(11,60,120,0.08)] shadow-sm overflow-hidden">
+        <div className="bg-white dark:bg-[#111C2A] rounded-2xl border border-[rgba(11,60,120,0.08)] dark:border-[#1E3046] shadow-sm overflow-hidden transition-colors">
           {loading ? (
-            <div className="p-12 text-center text-[#434750] space-y-3">
-              <RefreshCw className="w-6 h-6 animate-spin mx-auto text-[#00a896]" />
-              <p className="text-sm font-medium">Loading organization directory...</p>
-            </div>
+            <DataLoader message="Loading organization directory..." />
           ) : organizations.length === 0 ? (
-            <div className="p-12 text-center text-[#737781] space-y-3">
-              <Building2 className="w-12 h-12 mx-auto text-slate-300" />
-              <p className="text-base font-bold text-[#002654]">No Organizations Found</p>
-              <p className="text-xs max-w-sm mx-auto text-[#434750]">
+            <div className="p-12 text-center text-[#737781] dark:text-[#CBD5E1] space-y-3">
+              <Building2 className="w-12 h-12 mx-auto text-slate-300 dark:text-slate-600" />
+              <p className="text-base font-bold text-[#002654] dark:text-[#F1F5F9]">
+                No Organizations Found
+              </p>
+              <p className="text-xs max-w-sm mx-auto text-[#434750] dark:text-[#94A3B8]">
                 No healthcare organizations match the current filter criteria.
               </p>
             </div>
@@ -439,7 +439,7 @@ export default function OrganizationsPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-slate-100 bg-[#f7f9ff] text-xs font-bold text-[#002654] uppercase tracking-wider">
+                  <tr className="border-b border-slate-100 dark:border-[#1E3046] bg-[#f7f9ff] dark:bg-[#0F1A27] text-xs font-bold text-[#002654] dark:text-[#8DA8DE] uppercase tracking-wider">
                     <th className="py-3.5 px-4 sm:px-6">Facility Details</th>
                     <th className="py-3.5 px-4">Type & Registration</th>
                     <th className="py-3.5 px-4">Contact & Location</th>

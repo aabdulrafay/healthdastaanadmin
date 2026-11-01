@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { SearchInput } from '@/components/ui/SearchInput';
 import { Select } from '@/components/ui/Select';
 import { Modal } from '@/components/ui/Modal';
+import { TableDataLoader } from '@/components/ui/DataLoader';
 import { useToast } from '@/hooks/useToast';
 import { auditService } from '@/services/auditService';
 import { AuditLog, AuditSeverity } from '@/types/audit';
@@ -194,16 +195,15 @@ export default function AuditLogsPage() {
                 </tr>
               </thead>
 
-              <tbody className="divide-y divide-slate-100 text-xs">
+              <tbody className="divide-y divide-slate-100 dark:divide-[#1E3046] text-xs">
                 {loading ? (
-                  <tr>
-                    <td colSpan={7} className="py-12 text-center text-[#737781]">
-                      Loading audit log trail...
-                    </td>
-                  </tr>
+                  <TableDataLoader colSpan={7} message="Loading immutable audit log trail..." />
                 ) : logs.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="py-12 text-center text-[#737781]">
+                    <td
+                      colSpan={7}
+                      className="py-12 text-center text-[#737781] dark:text-[#CBD5E1]"
+                    >
                       No audit records found matching the filter parameters.
                     </td>
                   </tr>

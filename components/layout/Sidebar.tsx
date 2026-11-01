@@ -1,10 +1,12 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { NAV_ITEMS, ROLE_CONFIGS } from '@/lib/constants';
 import { getInitials } from '@/lib/utils';
 import {
@@ -34,6 +36,18 @@ export function Sidebar({
 }: SidebarProps) {
   const pathname = usePathname();
   const { user, logout, isSuperAdmin } = useAuth();
+  const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+
+  const handleConfirmLogout = async () => {
+    setIsLoggingOut(true);
+    try {
+      await logout();
+    } finally {
+      setIsLoggingOut(false);
+      setIsLogoutModalOpen(false);
+    }
+  };
 
   const getIcon = (iconName: string) => {
     switch (iconName) {
@@ -183,8 +197,14 @@ export function Sidebar({
             </div>
           </div>
 
+          <div className="flex items-center justify-between px-1.5 py-1 rounded-xl bg-white/[0.04] border border-white/5">
+            <span className="text-[11px] font-medium text-slate-300">Appearance</span>
+            <ThemeToggle showLabel className="text-white hover:bg-white/10 px-2 py-1 h-auto" />
+          </div>
+
           <button
-            onClick={() => logout()}
+            type="button"
+            onClick={() => setIsLogoutModalOpen(true)}
             className="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold rounded-xl text-slate-300 hover:text-white hover:bg-red-500/20 hover:border-red-500/40 border border-transparent transition-all duration-200"
           >
             <LogOut className="w-3.5 h-3.5 text-red-400" />
@@ -192,6 +212,19 @@ export function Sidebar({
           </button>
         </div>
       </aside>
+
+      <ConfirmDialog
+        isOpen={isLogoutModalOpen}
+        onClose={() => setIsLogoutModalOpen(false)}
+        onConfirm={handleConfirmLogout}
+        title="Confirm Sign Out"
+        description="Are you sure you want to end your administrative session for the HealthDastaan Admin Portal? Any unsaved changes will be discarded."
+        confirmLabel="Sign Out"
+        cancelLabel="Stay Signed In"
+        type="danger"
+        isLoading={isLoggingOut}
+        requireReason={false}
+      />
     </>
   );
 }

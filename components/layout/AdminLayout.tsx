@@ -5,7 +5,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
-import { Loader2 } from 'lucide-react';
+import { PageLoader } from '@/components/ui/PageLoader';
 
 interface AdminLayoutProps {
   children: React.ReactNode;
@@ -30,16 +30,7 @@ export function AdminLayout({
   }, [isAuthenticated, isLoading, router]);
 
   if (isLoading) {
-    return (
-      <div className="min-h-screen bg-[#F7F9FF] flex flex-col items-center justify-center gap-3">
-        <div className="w-12 h-12 rounded-2xl bg-[#002654] flex items-center justify-center shadow-lg shadow-[#002654]/20 animate-pulse">
-          <Loader2 className="w-6 h-6 text-[#00A896] animate-spin" />
-        </div>
-        <p className="text-sm font-semibold text-[#002654] tracking-tight">
-          Verifying HealthDastaan Credentials...
-        </p>
-      </div>
-    );
+    return <PageLoader />;
   }
 
   if (!isAuthenticated || !user) {
@@ -50,7 +41,7 @@ export function AdminLayout({
   const isAllowed = canAccessRoute(pathname);
 
   return (
-    <div className="min-h-screen bg-[#F7F9FF] flex">
+    <div className="min-h-screen bg-[#F7F9FF] dark:bg-[#0B131E] flex transition-colors duration-200">
       {/* Sidebar */}
       <Sidebar
         isOpen={sidebarOpen}

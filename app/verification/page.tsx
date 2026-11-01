@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { SearchInput } from '@/components/ui/SearchInput';
 import { Modal } from '@/components/ui/Modal';
+import { DataLoader } from '@/components/ui/DataLoader';
 import { useToast } from '@/hooks/useToast';
 import { useAuth } from '@/hooks/useAuth';
 import { verificationService } from '@/services/verificationService';
@@ -232,11 +233,11 @@ export default function VerificationPage() {
         {/* Application Cards Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {loading ? (
-            <div className="col-span-full py-16 text-center text-xs text-[#737781]">
-              Loading practitioner credentials...
+            <div className="col-span-full bg-white dark:bg-[#111C2A] rounded-2xl border border-slate-200/80 dark:border-[#1E3046]">
+              <DataLoader message="Loading practitioner credential applications..." />
             </div>
           ) : filteredApps.length === 0 ? (
-            <div className="col-span-full py-16 text-center text-xs text-[#737781]">
+            <div className="col-span-full py-16 text-center text-xs text-[#737781] dark:text-[#CBD5E1] bg-white dark:bg-[#111C2A] rounded-2xl border border-slate-200/80 dark:border-[#1E3046]">
               No practitioner applications found under this status filter.
             </div>
           ) : (
