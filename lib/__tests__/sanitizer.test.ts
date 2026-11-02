@@ -13,7 +13,7 @@ describe('sanitizer utility', () => {
 
   it('redacts sensitive fields in nested payloads', () => {
     const rawPayload = {
-      user: 'superadmin@healthdastaan.com',
+      user: 'superadmintest@healthdastaan.com',
       password: 'HealthDastaan@SuperAdmin2026!',
       accessToken: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.doNotLeakThis',
       refreshToken: 'refresh_token_value_abc',
@@ -25,7 +25,7 @@ describe('sanitizer utility', () => {
 
     const sanitized = sanitizeForLogging(rawPayload) as typeof rawPayload;
 
-    expect(sanitized.user).toBe('superadmin@healthdastaan.com');
+    expect(sanitized.user).toBe('superadmintest@healthdastaan.com');
     expect(sanitized.password).toBe('[REDACTED]');
     expect(sanitized.accessToken).toBe('[REDACTED]');
     expect(sanitized.refreshToken).toBe('[REDACTED]');
