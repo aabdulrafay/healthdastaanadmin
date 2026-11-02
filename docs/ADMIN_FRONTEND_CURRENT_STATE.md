@@ -412,7 +412,7 @@ Production Build (npm run build):
 
 Always use this account for manual and automated verification across development and production environments:
 
-- **Official Work Email**: `superadmin@healthdastaan.com`
+- **Official Work Email**: `superadmintest@healthdastaan.com`
 - **Master Password**: `HealthDastaan@SuperAdmin2026!`
 - **Assigned Role**: `super_admin` (Unrestricted platform authority across all modules)
 
