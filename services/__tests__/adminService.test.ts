@@ -103,7 +103,7 @@ describe('adminService', () => {
     vi.spyOn(apiClientModule, 'apiClient').mockResolvedValueOnce([
       {
         id: 'adm_01',
-        email: 'superadmin@healthdastaan.com',
+        email: 'superadmintest@healthdastaan.com',
         fullName: 'Super Administrator',
         adminProfile: {
           isSuperAdmin: true,
