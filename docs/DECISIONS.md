@@ -635,7 +635,7 @@ Large-scale healthcare software systems (HL7 FHIR Release 4) require precise ali
 
 2. **Mandatory Invariants in Current State Documentation**:
    - **Quality Gate Metrics**: Must record exact passing unit test counts (currently 32/32 tests across 9 suites), TypeScript error status (0 errors), linter warnings (0 warnings), and production build status (standalone Turbopack compilation).
-   - **Master Testing Credentials**: Must clearly state the authorized testing identity (`superadmintest@healthdastaan.com` / `HealthDastaan@SuperAdmin2026!`) with zero leaked production database passwords or private API keys.
+   - **Master Testing Credentials**: Must clearly state the authorized testing identity (`superadmintest@healthdastaan.com` / `[REDACTED - Injected via TEST_ADMIN_PASSWORD]`) with zero leaked production database passwords or private API keys.
    - **API Schema & DTO Alignment**: Must document wire format contracts matching backend `ValidationPipe` whitelists (`fullName`, `email`, `password`, `roles`, `isSuperAdmin`, `department`, `phone`).
    - **Security Architecture**: Must document active defense-in-depth protections (SSRF path regex validation, CSRF origin verification, magic byte upload checks, rate-limiting cooldown timers, and PII log redaction).
 
