@@ -10,7 +10,7 @@ vi.mock('next/navigation', () => ({
 }));
 
 describe('Sidebar Navigation Component', () => {
-  it('renders all governance modules for Super Admin', () => {
+  it('renders all governance modules including Identity & Merges for Super Admin', () => {
     vi.spyOn(useAuthModule, 'useAuth').mockReturnValue({
       user: {
         id: 'adm_01',
@@ -32,13 +32,14 @@ describe('Sidebar Navigation Component', () => {
 
     expect(screen.getByText('Dashboard')).toBeInTheDocument();
     expect(screen.getByText('User Management')).toBeInTheDocument();
+    expect(screen.getByText('Identity & Merges')).toBeInTheDocument();
     expect(screen.getByText('Practitioner Verification')).toBeInTheDocument();
     expect(screen.getByText('Feature Flags & APIs')).toBeInTheDocument();
     expect(screen.getByText('Audit Logs')).toBeInTheDocument();
     expect(screen.getByText('Admin Governance')).toBeInTheDocument();
   });
 
-  it('hides Admin Governance module from Verification Admin', () => {
+  it('renders Identity & Merges but hides Admin Governance for Verification Admin', () => {
     vi.spyOn(useAuthModule, 'useAuth').mockReturnValue({
       user: {
         id: 'adm_02',
@@ -58,6 +59,7 @@ describe('Sidebar Navigation Component', () => {
 
     render(<Sidebar isOpen={true} onClose={vi.fn()} />);
 
+    expect(screen.getByText('Identity & Merges')).toBeInTheDocument();
     expect(screen.getByText('Practitioner Verification')).toBeInTheDocument();
     expect(screen.queryByText('Admin Governance')).not.toBeInTheDocument();
   });

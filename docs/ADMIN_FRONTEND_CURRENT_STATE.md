@@ -1,8 +1,8 @@
 # HealthDastaan Admin Frontend — Full Architecture Details & Current System State
 
-> **Last Updated**: November 1, 2026  
-> **Status**: Production-Ready, 100% Passing Unit Tests (40/40 across 11 suites), 0 TypeScript Errors, 0 Linter Warnings, Standalone Docker & Vercel Optimized Build.  
-> **Framework**: Next.js 16.4.3 (Turbopack, App Router, React 19, Tailwind CSS v4)  
+> **Last Updated**: November 18, 2026  
+> **Status**: Production-Ready, 100% Passing Unit Tests (55/55 across 13 suites), 100% Passing E2E Tests (11/11 across 2 suites, 0 skipped), 0 TypeScript Errors, 0 Linter Warnings, Standalone Docker & Vercel Optimized Build.  
+> **Framework**: Next.js 16.4.6 (Turbopack, App Router, React 19, Tailwind CSS v4)  
 > **Brand & Design System**: Clinical Vitality Dual-Mode (Light `#FAFBFD` / `#F7F9FF` & Dark `#0B131E` / `#111C2A` Oceanic Slate)  
 > **HCI Focus**: Apple-Grade Ergonomic Smoothness, Frosted Glass Translucency, Zero Technical Jargon, Collapsible ERP Navigation & Tactile Micro-Interactions  
 > **Documentation Note**: This file (`docs/ADMIN_FRONTEND_CURRENT_STATE.md`) is the **single authoritative source of truth** for current frontend state, architecture, and live verification status. Per ADR 021 in `docs/DECISIONS.md`, it is continuously maintained and synchronized with all codebase changes.
@@ -37,7 +37,7 @@ The **HealthDastaan Admin Portal** is an enterprise-grade administrative control
 
 | Layer / Component           | Technology               | Version            | Purpose                                                     |
 | --------------------------- | ------------------------ | ------------------ | ----------------------------------------------------------- |
-| **Core Framework**          | **Next.js (App Router)** | `16.4.3`           | React 19 server/client hybrid architecture with Turbopack   |
+| **Core Framework**          | **Next.js (App Router)** | `16.4.6`           | React 19 server/client hybrid architecture with Turbopack   |
 | **Language & Typing**       | **TypeScript**           | `5.7.3`            | Strict type checking, zero `any` shortcuts                  |
 | **Styling & Design System** | **Tailwind CSS**         | `3.4.17`           | Utility-first tokenized Clinical Vitality design system     |
 | **Typography**              | **Plus Jakarta Sans**    | Next/Font          | High-clarity clinical typography with ergonomic scanability |
@@ -229,13 +229,13 @@ rounded:
 
 Access permissions are enforced dynamically across routes via [`RoleGuard.tsx`](file:///components/layout/RoleGuard.tsx), [`AdminLayout.tsx`](file:///components/layout/AdminLayout.tsx), and [`useRoleAccess.ts`](file:///hooks/useRoleAccess.ts).
 
-| Role Key             | Role Label             | Badge Color         | Accessible Routes                                                                            | Primary Administrative Responsibilities                                                                                   |
-| -------------------- | ---------------------- | ------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `super_admin`        | **Super Admin**        | `#002654` (Navy)    | `/`, `/users`, `/verification`, `/organizations`, `/feature-flags`, `/audit-logs`, `/admins` | Unrestricted authority across all clinical subsystems, administrator CRUD, privilege allocation, and platform governance. |
-| `verification_admin` | **Verification Admin** | `#006B5F` (Teal)    | `/`, `/verification`, `/organizations`, `/users`                                             | PMDC practitioner licensing reviews, medical degree validation, hospital/clinic registration reviews.                     |
-| `support_admin`      | **Support Admin**      | `#00A896` (Aqua)    | `/`, `/users`                                                                                | User lifecycle management, patient/doctor status controls (active, suspended, blocked), session resets.                   |
-| `compliance_admin`   | **Compliance Admin**   | `#00875A` (Emerald) | `/`, `/audit-logs`, `/users`                                                                 | Regulatory compliance inspection, immutable audit log auditing, data protection enforcement.                              |
-| `api_control_admin`  | **API Control Admin**  | `#0B3C78` (Blue)    | `/`, `/feature-flags`, `/audit-logs`                                                         | Dynamic feature flag toggling, endpoint kill-switches, API rate limit overrides.                                          |
+| Role Key             | Role Label             | Badge Color         | Accessible Routes                                                                                         | Primary Administrative Responsibilities                                                                                   |
+| -------------------- | ---------------------- | ------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `super_admin`        | **Super Admin**        | `#002654` (Navy)    | `/`, `/users`, `/verification`, `/organizations`, `/identity`, `/feature-flags`, `/audit-logs`, `/admins` | Unrestricted authority across all clinical subsystems, administrator CRUD, privilege allocation, and platform governance. |
+| `verification_admin` | **Verification Admin** | `#006B5F` (Teal)    | `/`, `/verification`, `/organizations`, `/identity`, `/users`                                             | PMDC practitioner licensing reviews, medical degree validation, hospital/clinic registration reviews.                     |
+| `support_admin`      | **Support Admin**      | `#00A896` (Aqua)    | `/`, `/users`, `/identity`                                                                                | User lifecycle management, patient/doctor status controls (active, suspended, blocked), session resets.                   |
+| `compliance_admin`   | **Compliance Admin**   | `#00875A` (Emerald) | `/`, `/audit-logs`, `/users`, `/identity`                                                                 | Regulatory compliance inspection, immutable audit log auditing, data protection enforcement.                              |
+| `api_control_admin`  | **API Control Admin**  | `#0B3C78` (Blue)    | `/`, `/feature-flags`, `/audit-logs`                                                                      | Dynamic feature flag toggling, endpoint kill-switches, API rate limit overrides.                                          |
 
 ---
 
@@ -308,6 +308,44 @@ Access permissions are enforced dynamically across routes via [`RoleGuard.tsx`](
 - **Cryptographic Password Generator**: Auto-generates compliant temporary passwords (`Admin@2026Xy7!`).
 - **Fail-Safe Protection**: Safeguarded against self-deletion or removing the last active Super Admin.
 - **Automated Wire Testing**: Dedicated unit tests ([`services/__tests__/adminService.test.ts`](file:///services/__tests__/adminService.test.ts)) asserting zero forbidden keys sent to backend.
+
+### 5.9 Master Patient Index & Identity Management (`/identity`)
+
+- **Enterprise Master Patient Index (MPI) Operations**: Centralized console for maintaining high data integrity across master patient records, resolving algorithmic duplicate flags, safely merging duplicate identities, reassigning mislinked clinical records, and reviewing complete audit histories.
+- **Review Tasks Queue ([`components/identity/ReviewTasksQueue.tsx`](file:///components/identity/ReviewTasksQueue.tsx))**:
+  - Server-side paginated list of identity review tasks with live filtering by status (`open`, `resolved_merge`, `resolved_different`, `dismissed`) and patient ID search.
+  - Visual score badges color-coded by match strength: High Match (score ≥ 80, Emerald), Medium Match (50–79, Amber), Low Match (< 50, Slate). Explicit tooltip clarification: _"Match score indicates demographic and identifier signal strength (0-100), not mathematical probability."_
+  - Matching signal tags indicating detection origin (`Same CNIC`, `Same Phone`, `Same Passport`, `Demographics`).
+  - Scan trigger button launching duplicate detection scans directly from the header toolbar.
+- **Side-by-Side Comparison & Resolution Modal ([`components/identity/ComparisonModal.tsx`](file:///components/identity/ComparisonModal.tsx))**:
+  - Detailed dual-column visual comparison between Source Candidate and Target Candidate profiles (full name, gender, date of birth, blood group, address, registration date).
+  - Security-hardened masked identifiers (e.g. Pakistani CNIC masked as `42101-*******-1`, phone numbers as `+92-300-***-1234`).
+  - Signal breakdown card detailing exact matching evidence and matching confidence score.
+  - Granular resolution actions:
+    - **Confirmed Same**: Opens surviving patient selector (`Source` vs `Target`), collects mandatory operational reason, and triggers atomic merge.
+    - **Confirmed Different**: Dismisses false positive with required administrative justification.
+    - **Dismiss**: Closes task without merge or classification.
+- **Patient Merge Tool ([`components/identity/MergePatientsModal.tsx`](file:///components/identity/MergePatientsModal.tsx))**:
+  - Direct administrative tool for merging any two patient profiles outside the review queue.
+  - Clear visual demarcation of surviving (active) and deprecated (merged) records with an instant one-click candidate swap button.
+  - Healthcare data safety impact warning detailing clinical record relinking (encounters, observations, conditions, medication requests, allergies, diagnostic documents) and dual-account login handling.
+  - Required operational justification note and explicit two-step confirmation dialog.
+- **Reversible Merge Undo Tool ([`components/identity/MergeHistoryModal.tsx`](file:///components/identity/MergeHistoryModal.tsx))**:
+  - Paginated audit log of all identity operations (`merge`, `undo`, `move`) for a patient.
+  - Displays operation type, surviving/deprecated patient UUIDs, actor, execution timestamp, and administrative reason.
+  - Privileged **Undo Merge** action available exclusively to `super_admin` users, triggering atomic restoration of deprecated patient records, identifiers, and clinical relationships from snapshot.
+- **Mislinked Clinical Record Movement Tool ([`components/identity/MoveRecordModal.tsx`](file:///components/identity/MoveRecordModal.tsx))**:
+  - Corrects clinician data entry errors by reassigning a mislinked clinical record to its correct patient.
+  - Supports 10 clinical resource types: `Encounter`, `Observation`, `Condition`, `MedicationRequest`, `MedicationStatement`, `AllergyIntolerance`, `DocumentReference`, `CarePlan`, `Immunization`, `Procedure`.
+  - Encounter Cascade Warning: Notifies administrator that moving an Encounter automatically cascades to all associated child observations, conditions, and medication orders.
+  - Mandatory audit reason and explicit confirmation.
+- **Algorithmic Duplicate Detection Trigger ([`components/identity/DetectDuplicatesModal.tsx`](file:///components/identity/DetectDuplicatesModal.tsx))**:
+  - Administrative scan trigger supporting global database scans or targeted single-patient scans.
+  - Feedback banner summarizing scan results (review tasks created vs skipped).
+- **Executive Telemetry Cards ([`app/identity/page.tsx`](file:///app/identity/page.tsx))**:
+  - 4 real-time telemetry metric cards: _Open Review Tasks_, _Confirmed Merges_, _Confirmed Different_, and _MPI Matching Engine_ status indicator.
+  - Sub-tab navigation between Review Tasks Queue and Identity History Lookup.
+- **RBAC Enforcement**: Accessible by `super_admin`, `verification_admin`, `support_admin`, and `compliance_admin`. Mutating operations (`merge`, `undo`, `detect-duplicates`) gated strictly by server-side zero-trust authorization.
 
 ---
 
@@ -382,10 +420,12 @@ Linter (npm run lint):
   Status:  0 Errors, 0 Warnings (eslint)
 
 Unit Tests (npx vitest run):
-  Test Suites: 11 passed, 11 total
-  Tests:       40 passed, 40 total
-  Duration:    ~12.26s
+  Test Suites: 13 passed, 13 total
+  Tests:       55 passed, 55 total
+  Duration:    ~14.5s
   Suites:
+    ✓ services/__tests__/identityService.test.ts (8 tests)
+    ✓ components/__tests__/IdentityModule.test.tsx (7 tests)
     ✓ services/__tests__/adminService.test.ts (3 tests)
     ✓ lib/__tests__/fileValidation.test.ts (6 tests)
     ✓ lib/__tests__/sanitizer.test.ts (3 tests)
@@ -398,9 +438,25 @@ Unit Tests (npx vitest run):
     ✓ components/__tests__/SidebarAndLayout.test.tsx (3 tests)
     ✓ app/__tests__/LoginPage.test.tsx (3 tests)
 
+E2E Browser Workflow Tests (npx playwright test - Hermetic/Mocked UI Layer):
+  Test Suites: 2 passed, 2 total
+  Tests:       11 passed, 11 total (0 skipped, 0 failed)
+  Duration:    ~37.8s
+  Role:        Hermetic verification of user flows, modals, forms, and client routing using mock network layer
+  Suites:
+    ✓ e2e/identity.spec.ts (6 tests: Review queue, Comparison modal & merge, Direct merge tool, Mislinked record move, Identity history & undo, Duplicate scan)
+    ✓ e2e/smoke.spec.ts (5 tests: Health probe, Login form branding, Protected route gating, Dashboard auth shell, Module navigation)
+
+Actual Backend Integration Tests (executed via NestJS + Supertest against live PostgreSQL):
+  Test Suite:  healthdastaanbackend/test/identity.e2e-spec.ts
+  Status:      38 passed, 38 total (0 failed)
+  Duration:    ~132s
+  Environment: Isolated PostgreSQL with synthetic patient fixtures (Alpha/Beta)
+  Scope:       Live advisory locks, transactional consistency, audit triggers, and database constraint enforcement
+
 Production Build (npm run build):
-  Status:  Compiled successfully to standalone output
-  Output:  .next/standalone + public assets copied
+  Status:  Compiled successfully to standalone output with Next.js 16.4.6 (Exit code 0)
+  Output:  .next/standalone + public assets copied, 15 static routes generated including /identity
 ========================================================================
 ```
 
@@ -410,11 +466,14 @@ Production Build (npm run build):
 
 ### 8.1 Master System Administrative Testing Account
 
-Always use this account for manual and automated verification across development and production environments:
+Always use this account for manual and automated verification across development and production environments. Authentication secrets must NEVER be hardcoded in version control; they must be supplied via environment variables (`TEST_ADMIN_EMAIL`, `TEST_ADMIN_PASSWORD`) or CI/CD secrets.
 
-- **Official Work Email**: `superadmintest@healthdastaan.com`
-- **Master Password**: `HealthDastaan@SuperAdmin2026!`
+- **Official Work Email**: `superadmintest@healthdastaan.com` (or set via `TEST_ADMIN_EMAIL`)
+- **Master Password**: `[REDACTED - Set via TEST_ADMIN_PASSWORD environment secret]`
 - **Assigned Role**: `super_admin` (Unrestricted platform authority across all modules)
+
+> [!CAUTION] **Security Exception & Credential Rotation Notice**
+> Prior iterations of development documentation and local tests contained an unredacted reference to the master testing account password. In accordance with zero-trust security standards, this static password is considered compromised and **MUST be rotated immediately** in the staging/development user database. All CI/CD pipelines and developer environments must transition strictly to `TEST_ADMIN_PASSWORD` secret injection.
 
 ### 8.2 Environment Variables Matrix
 
