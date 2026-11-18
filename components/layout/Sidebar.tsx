@@ -6,7 +6,6 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
-import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { NAV_ITEMS, ROLE_CONFIGS } from '@/lib/constants';
 import { getInitials } from '@/lib/utils';
 import {
@@ -17,6 +16,7 @@ import {
   ShieldCheck,
   LockKeyhole,
   Building2,
+  Fingerprint,
   LogOut,
   X,
 } from 'lucide-react';
@@ -26,6 +26,7 @@ interface SidebarProps {
   onClose: () => void;
   pendingVerificationsCount?: number;
   pendingOrganizationsCount?: number;
+  pendingIdentityTasksCount?: number;
 }
 
 export function Sidebar({
@@ -33,6 +34,7 @@ export function Sidebar({
   onClose,
   pendingVerificationsCount = 0,
   pendingOrganizationsCount = 0,
+  pendingIdentityTasksCount = 0,
 }: SidebarProps) {
   const pathname = usePathname();
   const { user, logout, isSuperAdmin } = useAuth();
@@ -55,6 +57,8 @@ export function Sidebar({
         return <LayoutDashboard className="w-5 h-5" />;
       case 'Users':
         return <Users className="w-5 h-5" />;
+      case 'Fingerprint':
+        return <Fingerprint className="w-5 h-5" />;
       case 'Stethoscope':
         return <Stethoscope className="w-5 h-5" />;
       case 'Sliders':
@@ -140,7 +144,9 @@ export function Sidebar({
                 ? pendingVerificationsCount
                 : item.badgeCountKey === 'pendingOrganizations'
                   ? pendingOrganizationsCount
-                  : null;
+                  : item.badgeCountKey === 'pendingIdentityTasks'
+                    ? pendingIdentityTasksCount
+                    : null;
 
             return (
               <Link
