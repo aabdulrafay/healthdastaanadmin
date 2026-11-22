@@ -37,9 +37,20 @@ export function ConfirmDialog({
   const [error, setError] = useState('');
 
   const handleConfirm = async () => {
-    if (requireReason && !reason.trim()) {
-      setError('A reason is required to perform this administrative action.');
-      return;
+    if (requireReason) {
+      const trimmed = reason.trim();
+      if (!trimmed) {
+        setError('A reason is required to perform this administrative action.');
+        return;
+      }
+      if (trimmed.length < 5) {
+        setError('Please provide an explanatory reason of at least 5 characters.');
+        return;
+      }
+      if (trimmed.length > 500) {
+        setError('Reason must not exceed 500 characters.');
+        return;
+      }
     }
     setError('');
     await onConfirm(reason);

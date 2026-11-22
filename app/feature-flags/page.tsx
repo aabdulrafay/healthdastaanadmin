@@ -12,7 +12,6 @@ import { DataLoader } from '@/components/ui/DataLoader';
 import { useToast } from '@/hooks/useToast';
 import { useAuth } from '@/hooks/useAuth';
 import { featureFlagService } from '@/services/featureFlagService';
-import { auditService } from '@/services/auditService';
 import { FeatureFlag } from '@/types/featureFlag';
 import { formatDate, formatTimeAgo } from '@/lib/utils';
 import { AlertTriangle, History, Terminal, RefreshCw } from 'lucide-react';
@@ -98,30 +97,6 @@ export default function FeatureFlagsPage() {
       });
 
       setFlags((prev) => prev.map((f) => (f.id === updated.id ? updated : f)));
-
-      await auditService.logAction({
-        actor: {
-          id: currentAdmin?.id || 'admin',
-          name: currentAdmin?.name || 'Admin',
-          email: currentAdmin?.email || 'admin@healthdastaan.com',
-          role: currentAdmin?.role || 'api_control_admin',
-          ipAddress: '127.0.0.1',
-        },
-        action: targetState ? 'FEATURE_FLAG_ENABLED' : 'FEATURE_FLAG_DISABLED',
-        targetResource: `${flag.key}:${flag.name}`,
-        description: targetState
-          ? `Enabled API Feature Flag "${flag.name}".`
-          : `Disabled API Feature Flag "${flag.name}". Reason: ${reason}`,
-        severity: flag.criticality === 'critical' ? 'critical' : 'warning',
-        status: targetState ? 'success' : 'warning',
-        metadata: {
-          flagKey: flag.key,
-          previousState: flag.isEnabled,
-          newState: targetState,
-          reason,
-          affectedApis: flag.affectedApis,
-        },
-      });
 
       if (targetState) {
         success('Feature Flag Enabled', `${flag.name} is now active across all API gateways.`);

@@ -8,7 +8,7 @@ import { SearchInput } from '@/components/ui/SearchInput';
 import { Select } from '@/components/ui/Select';
 import { DataLoader } from '@/components/ui/DataLoader';
 import { maskCNIC, maskPhone } from '@/lib/sanitizer';
-import { formatDate } from '@/lib/utils';
+import { formatDate, formatSignal } from '@/lib/utils';
 import {
   RefreshCw,
   ScanFace,
@@ -156,7 +156,10 @@ export function ReviewTasksQueue({
         )}
         {!hasSignals && typeof task.matchReason === 'string' && task.matchReason && (
           <span className="px-1.5 py-0.2 rounded bg-slate-500/15 text-slate-700 dark:text-slate-300 border border-slate-500/30">
-            {task.matchReason}
+            {task.matchReason
+              .split(',')
+              .map((s) => formatSignal(s.trim()))
+              .join(' • ')}
           </span>
         )}
       </div>
@@ -170,7 +173,7 @@ export function ReviewTasksQueue({
         <div className="flex flex-wrap items-center gap-3 flex-1">
           <div className="w-full sm:w-64">
             <SearchInput
-              placeholder="Search by Patient Record UUID..."
+              placeholder="Search by Patient Record Identifier or Name..."
               value={patientIdSearch}
               onChange={onPatientIdSearchChange}
             />
