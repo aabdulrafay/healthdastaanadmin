@@ -129,7 +129,8 @@ async function handleProxy(req: NextRequest, context: { params: Promise<{ path: 
       lower !== 'connection' &&
       lower !== 'origin' &&
       lower !== 'referer' &&
-      lower !== 'content-length'
+      lower !== 'content-length' &&
+      lower !== 'accept-encoding'
     ) {
       forwardHeaders.set(key, value);
     }
@@ -172,6 +173,10 @@ async function handleProxy(req: NextRequest, context: { params: Promise<{ path: 
       const lower = key.toLowerCase();
       if (
         lower !== 'content-encoding' &&
+        lower !== 'content-length' &&
+        lower !== 'transfer-encoding' &&
+        lower !== 'connection' &&
+        lower !== 'keep-alive' &&
         lower !== 'cross-origin-resource-policy' &&
         lower !== 'content-security-policy'
       ) {

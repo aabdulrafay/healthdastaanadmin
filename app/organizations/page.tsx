@@ -8,11 +8,9 @@ import { SearchInput } from '@/components/ui/SearchInput';
 import { Modal } from '@/components/ui/Modal';
 import { DataLoader } from '@/components/ui/DataLoader';
 import { useToast } from '@/hooks/useToast';
-import { useAuth } from '@/hooks/useAuth';
 import { organizationService } from '@/services/organizationService';
-import { auditService } from '@/services/auditService';
 import { Organization, OrganizationStatus, OrganizationType } from '@/types/organization';
-import { formatDate, formatTimeAgo } from '@/lib/utils';
+import { formatDate, formatTimeAgo, formatUserFacingError } from '@/lib/utils';
 import {
   Building2,
   CheckCircle2,
@@ -32,7 +30,6 @@ import {
 } from 'lucide-react';
 
 export default function OrganizationsPage() {
-  const { user: currentAdmin } = useAuth();
   const { success, error: toastError } = useToast();
 
   const [organizations, setOrganizations] = useState<Organization[]>([]);
@@ -110,14 +107,16 @@ export default function OrganizationsPage() {
   const handleConfirmStatusChange = async () => {
     if (!selectedOrg) return;
 
-    if (
-      (targetStatus === 'rejected' || targetStatus === 'suspended') &&
-      statusReason.trim().length < 5
-    ) {
+    if (!statusReason.trim() || statusReason.trim().length < 5) {
       toastError(
         'Reason Required',
-        'Please provide an explanatory reason of at least 5 characters.'
+        'Please provide an administrative reason or justification of at least 5 characters.'
       );
+      return;
+    }
+
+    if (statusReason.trim().length > 500) {
+      toastError('Reason Too Long', 'The justification reason must not exceed 500 characters.');
       return;
     }
 
@@ -125,50 +124,28 @@ export default function OrganizationsPage() {
     try {
       const updated = await organizationService.updateOrganizationStatus(selectedOrg.id, {
         status: targetStatus,
-        reason: statusReason.trim() || undefined,
+        reason: statusReason.trim(),
       });
 
-      setOrganizations((prev) => prev.map((o) => (o.id === updated.id ? { ...o, ...updated } : o)));
+      setOrganizations((prev) =>
+        prev.map((o) => (o.id === selectedOrg.id ? { ...o, ...updated, status: targetStatus } : o))
+      );
 
-      if (selectedOrg.id === updated.id) {
-        setSelectedOrg((prev) => (prev ? { ...prev, ...updated } : null));
+      if (selectedOrg) {
+        setSelectedOrg((prev) => (prev ? { ...prev, ...updated, status: targetStatus } : null));
       }
-
-      await auditService.logAction({
-        actor: {
-          id: currentAdmin?.id || 'admin',
-          name: currentAdmin?.name || 'Administrator',
-          email: currentAdmin?.email || '',
-          role: currentAdmin?.role || 'verification_admin',
-          ipAddress: '127.0.0.1',
-        },
-        action:
-          targetStatus === 'verified'
-            ? 'VERIFICATION_APPROVED'
-            : targetStatus === 'rejected'
-              ? 'VERIFICATION_REJECTED'
-              : 'USER_SUSPENDED',
-        targetResource: `organization:${selectedOrg.id}:${selectedOrg.name}`,
-        targetId: selectedOrg.id,
-        description: `Set organization status for "${selectedOrg.name}" to ${targetStatus}${
-          statusReason ? `: ${statusReason}` : ''
-        }`,
-        severity: targetStatus === 'verified' ? 'info' : 'warning',
-        status: 'success',
-        metadata: {
-          organizationId: selectedOrg.id,
-          targetStatus,
-          reason: statusReason,
-        },
-      });
 
       success(
         'Status Updated',
         `Facility "${selectedOrg.name}" is now marked as ${targetStatus.toUpperCase()}.`
       );
       setStatusChangeModalOpen(false);
+      setStatusReason('');
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to update organization status';
+      const msg = formatUserFacingError(
+        err,
+        'Failed to update facility status. Please verify facility details and try again.'
+      );
       toastError('Update Failed', msg);
     } finally {
       setIsSubmitting(false);
@@ -922,25 +899,34 @@ export default function OrganizationsPage() {
                 </div>
               </div>
 
-              {(targetStatus === 'rejected' || targetStatus === 'suspended') && (
-                <div>
-                  <label className="block text-xs font-bold text-[#002654] uppercase tracking-wider mb-1.5">
-                    Regulatory / Administrative Justification Reason{' '}
-                    <span className="text-red-500">*</span>
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={statusReason}
-                    onChange={(e) => setStatusReason(e.target.value)}
-                    placeholder="Provide specific justification (min 5 characters) for the immutable audit log..."
-                    className="w-full text-xs p-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#002654]"
-                    required
-                  />
-                  <p className="text-[11px] text-slate-400 mt-1">
-                    This note is stored permanently in the clinical audit trail.
-                  </p>
+              <div>
+                <label className="block text-xs font-bold text-[#002654] dark:text-[#CBD5E1] uppercase tracking-wider mb-1.5">
+                  {targetStatus === 'verified'
+                    ? 'Accreditation / Verification Justification'
+                    : targetStatus === 'rejected'
+                      ? 'Regulatory / Rejection Reason'
+                      : 'Administrative Justification Reason'}{' '}
+                  <span className="text-red-500">*</span>
+                </label>
+                <textarea
+                  rows={3}
+                  value={statusReason}
+                  onChange={(e) => setStatusReason(e.target.value)}
+                  placeholder={
+                    targetStatus === 'verified'
+                      ? 'Specify operating license verification details (e.g. Valid healthcare commission license verified via provincial registry)...'
+                      : targetStatus === 'rejected'
+                        ? 'Provide specific rejection reason (e.g. Incomplete licensing documentation or failed accreditation check)...'
+                        : 'Provide specific administrative reason (min 5 characters) for the permanent audit trail...'
+                  }
+                  className="w-full text-xs p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#002654]"
+                  required
+                />
+                <div className="flex items-center justify-between text-[11px] text-slate-400 dark:text-slate-500 mt-1">
+                  <span>This note is permanently recorded in the clinical audit trail.</span>
+                  <span>{statusReason.trim().length}/500</span>
                 </div>
-              )}
+              </div>
 
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
                 <Button

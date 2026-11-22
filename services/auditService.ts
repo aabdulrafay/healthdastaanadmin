@@ -96,6 +96,9 @@ export const auditService = {
     }
   },
 
+  /**
+   * @deprecated Server-side audit logging is authoritative. Client-side state changes are automatically audited by backend services.
+   */
   async logAction(newLog: Omit<AuditLog, 'id' | 'timestamp'>): Promise<AuditLog> {
     return {
       ...newLog,

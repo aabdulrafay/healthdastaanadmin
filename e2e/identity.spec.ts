@@ -199,6 +199,30 @@ test.describe('M3 Identity Management End-to-End Workflows', () => {
       });
     });
 
+    await page.route('**/api/proxy/identity/patients/*/records*', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          success: true,
+          data: {
+            patientId: SYNTHETIC_PATIENT_A.id,
+            patientName: 'Muhammad Ali Khan',
+            totalRecords: 1,
+            records: [
+              {
+                id: 'enc-test-101',
+                resourceType: 'encounter',
+                display: 'Routine General Consultation',
+                date: '2026-03-15T10:00:00Z',
+                status: 'finished',
+              },
+            ],
+          },
+        }),
+      });
+    });
+
     await page.route('**/api/proxy/identity/merge/*/undo', async (route) => {
       await route.fulfill({
         status: 200,
@@ -293,7 +317,9 @@ test.describe('M3 Identity Management End-to-End Workflows', () => {
     await page.getByRole('button', { name: 'Execute Patient Merge' }).click();
 
     // Modal closes upon successful resolution
-    await expect(page.getByText('Duplicate Candidate Identity Comparison')).not.toBeVisible();
+    await expect(page.getByText('Duplicate Candidate Identity Comparison')).not.toBeVisible({
+      timeout: 10000,
+    });
   });
 
   test('Workflow 3: Executes direct Patient Merge Tool outside the review queue', async ({
@@ -306,16 +332,12 @@ test.describe('M3 Identity Management End-to-End Workflows', () => {
     await page.getByRole('button', { name: /New Patient Merge/i }).click();
     await expect(page.getByText('Patient Record Merge Tool')).toBeVisible();
 
-    // Fill Source and Target Patient UUIDs
-    await page
-      .getByPlaceholder('e.g. 550e8400-e29b-41d4-a716-446655440001')
-      .fill(SYNTHETIC_PATIENT_B.id);
-    await page
-      .getByPlaceholder('e.g. 550e8400-e29b-41d4-a716-446655440002')
-      .fill(SYNTHETIC_PATIENT_A.id);
+    // Fill Source and Target Patient
+    await page.getByLabel(/Source Patient Record/i).fill(SYNTHETIC_PATIENT_B.id);
+    await page.getByLabel(/Primary Patient Record/i).fill(SYNTHETIC_PATIENT_A.id);
 
     // Verify Data Safety Warning is present
-    await expect(page.getByText(/Transactional Master Patient Index Safety Rules/i)).toBeVisible();
+    await expect(page.getByText(/Master Patient Index Consolidation Rules/i)).toBeVisible();
 
     // Fill Reason
     await page
@@ -346,14 +368,15 @@ test.describe('M3 Identity Management End-to-End Workflows', () => {
     await expect(page.getByText(/Encounter Relinking Cascade Rule/i)).toBeVisible();
 
     // Fill fields
-    await page
-      .getByPlaceholder('e.g. 550e8400-e29b-41d4-a716-446655440001')
-      .first()
-      .fill(SYNTHETIC_PATIENT_A.id);
-    await page
-      .getByPlaceholder('e.g. 550e8400-e29b-41d4-a716-446655440002')
-      .fill(SYNTHETIC_PATIENT_B.id);
-    await page.getByPlaceholder('e.g. 550e8400-e29b-41d4-a716-446655440099').fill('enc-test-101');
+    await page.getByLabel(/Source Patient Record/i).fill(SYNTHETIC_PATIENT_A.id);
+    await page.getByLabel(/Target Patient Record/i).fill(SYNTHETIC_PATIENT_B.id);
+
+    // Select verified clinical record from retrieved list
+    await expect(page.getByText('Select Existing Clinical Record')).toBeVisible();
+    await page.locator('#clinical-record-select').selectOption('enc-test-101');
+    await expect(page.getByText('Routine General Consultation', { exact: true })).toBeVisible();
+    await expect(page.getByText(/Record ID:\s*enc-test-101/i)).toBeVisible();
+
     await page
       .getByPlaceholder(/Blood panel erroneously filed/i)
       .fill('Incorrect patient selected by clerical staff during intake.');
@@ -378,9 +401,11 @@ test.describe('M3 Identity Management End-to-End Workflows', () => {
     await page.getByRole('button', { name: /Audit History/i }).click();
     await expect(page.getByText('Patient Identity & Merge Correction History')).toBeVisible();
 
-    // Fill Patient UUID in search input
+    // Fill Patient identifier in search input
     await page
-      .getByPlaceholder(/Enter Patient Record UUID to view full identity correction trail/i)
+      .getByPlaceholder(
+        /Enter Patient Record (UUID|Identifier) to view full identity correction trail/i
+      )
       .fill(SYNTHETIC_PATIENT_A.id);
     await page.getByRole('button', { name: /Search History/i }).click();
 

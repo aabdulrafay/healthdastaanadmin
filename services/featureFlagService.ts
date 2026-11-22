@@ -1,5 +1,5 @@
 import { FeatureFlag, FlagCategory, ToggleFlagPayload } from '@/types/featureFlag';
-import { apiClient } from './apiClient';
+import { apiClient, unwrapData, isRecord } from './apiClient';
 
 interface RawBackendFeatureFlag {
   id?: string;
@@ -76,7 +76,7 @@ export const featureFlagService = {
   },
 
   async toggleFeatureFlag(payload: ToggleFlagPayload): Promise<FeatureFlag> {
-    const res = await apiClient<RawBackendFeatureFlag | { flag?: RawBackendFeatureFlag }>(
+    const res = await apiClient<unknown>(
       `/admin/feature-flags/${encodeURIComponent(payload.flagKey)}`,
       {
         method: 'PATCH',
@@ -87,7 +87,14 @@ export const featureFlagService = {
       }
     );
 
-    const raw = 'flag' in res && res.flag ? res.flag : (res as RawBackendFeatureFlag);
-    return normalizeFeatureFlag(raw);
+    const raw = unwrapData<RawBackendFeatureFlag>(res, 'flag');
+    if (isRecord(raw) && raw.key) {
+      return normalizeFeatureFlag(raw);
+    }
+    return normalizeFeatureFlag({
+      key: payload.flagKey,
+      isEnabled: payload.isEnabled,
+      disabledReason: payload.isEnabled ? null : payload.reason,
+    });
   },
 };

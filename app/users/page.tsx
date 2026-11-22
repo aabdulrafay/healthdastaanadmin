@@ -10,9 +10,7 @@ import { Modal } from '@/components/ui/Modal';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { TableDataLoader } from '@/components/ui/DataLoader';
 import { useToast } from '@/hooks/useToast';
-import { useAuth } from '@/hooks/useAuth';
 import { userService } from '@/services/userService';
-import { auditService } from '@/services/auditService';
 import { User } from '@/types/user';
 import { formatDate, formatTimeAgo, getInitials } from '@/lib/utils';
 import {
@@ -29,7 +27,6 @@ import {
 } from 'lucide-react';
 
 export default function UserManagementPage() {
-  const { user: currentAdmin } = useAuth();
   const { success, error: toastError, info } = useToast();
 
   const [users, setUsers] = useState<User[]>([]);
@@ -122,22 +119,6 @@ export default function UserManagementPage() {
         setUsers((prev) => prev.map((u) => (u.id === updated.id ? updated : u)));
         if (selectedUser?.id === targetUser.id) setSelectedUser(updated);
 
-        await auditService.logAction({
-          actor: {
-            id: currentAdmin?.id || 'admin',
-            name: currentAdmin?.name || 'Admin',
-            email: currentAdmin?.email || 'admin@healthdastaan.com',
-            role: currentAdmin?.role || 'admin',
-            ipAddress: '127.0.0.1',
-          },
-          action: 'USER_BLOCKED',
-          targetResource: `${targetUser.id}:${targetUser.fullName}`,
-          description: `User ${targetUser.fullName} was blocked. Reason: ${reason}`,
-          severity: 'critical',
-          status: 'success',
-          metadata: { reason },
-        });
-
         success(
           'User Blocked',
           `${targetUser.fullName} has been blocked from accessing the platform.`
@@ -153,41 +134,11 @@ export default function UserManagementPage() {
         setUsers((prev) => prev.map((u) => (u.id === updated.id ? updated : u)));
         if (selectedUser?.id === targetUser.id) setSelectedUser(updated);
 
-        await auditService.logAction({
-          actor: {
-            id: currentAdmin?.id || 'admin',
-            name: currentAdmin?.name || 'Admin',
-            email: currentAdmin?.email || 'admin@healthdastaan.com',
-            role: currentAdmin?.role || 'admin',
-            ipAddress: '127.0.0.1',
-          },
-          action: 'USER_SUSPENDED',
-          targetResource: `${targetUser.id}:${targetUser.fullName}`,
-          description: `User ${targetUser.fullName} suspended for 14 days. Reason: ${reason}`,
-          severity: 'warning',
-          status: 'success',
-        });
-
         success('User Suspended', `${targetUser.fullName} suspended for 14 days.`);
       } else if (actionDialog.type === 'activate') {
         const updated = await userService.updateUserStatus(targetUser.id, 'active');
         setUsers((prev) => prev.map((u) => (u.id === updated.id ? updated : u)));
         if (selectedUser?.id === targetUser.id) setSelectedUser(updated);
-
-        await auditService.logAction({
-          actor: {
-            id: currentAdmin?.id || 'admin',
-            name: currentAdmin?.name || 'Admin',
-            email: currentAdmin?.email || 'admin@healthdastaan.com',
-            role: currentAdmin?.role || 'admin',
-            ipAddress: '127.0.0.1',
-          },
-          action: 'USER_UNBLOCKED',
-          targetResource: `${targetUser.id}:${targetUser.fullName}`,
-          description: `User ${targetUser.fullName} restored to active standing.`,
-          severity: 'info',
-          status: 'success',
-        });
 
         success('User Activated', `${targetUser.fullName} account status restored to active.`);
       } else if (actionDialog.type === 'revoke_sessions') {
@@ -195,21 +146,6 @@ export default function UserManagementPage() {
         const updatedUser = { ...targetUser, activeSessionsCount: 0 };
         setUsers((prev) => prev.map((u) => (u.id === targetUser.id ? updatedUser : u)));
         if (selectedUser?.id === targetUser.id) setSelectedUser(updatedUser);
-
-        await auditService.logAction({
-          actor: {
-            id: currentAdmin?.id || 'admin',
-            name: currentAdmin?.name || 'Admin',
-            email: currentAdmin?.email || 'admin@healthdastaan.com',
-            role: currentAdmin?.role || 'admin',
-            ipAddress: '127.0.0.1',
-          },
-          action: 'ALL_SESSIONS_REVOKED',
-          targetResource: `${targetUser.id}:${targetUser.fullName}`,
-          description: `Revoked all active tokens/sessions for ${targetUser.fullName}.`,
-          severity: 'warning',
-          status: 'success',
-        });
 
         info(
           'Sessions Terminated',
@@ -700,14 +636,15 @@ export default function UserManagementPage() {
                     <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-[#162436] border border-slate-200 dark:border-[#1E3046] flex items-center justify-between">
                       <div>
                         <p className="font-semibold text-[#121D27] dark:text-[#F1F5F9]">
-                          Chrome 122 on Windows 11 (Desktop)
+                          {selectedUser.activeSessionsCount} Authorized Session
+                          {selectedUser.activeSessionsCount > 1 ? 's' : ''} Active
                         </p>
                         <p className="text-[11px] text-slate-500 dark:text-[#94A3B8]">
-                          IP: 182.185.122.90 • Islamabad, PK
+                          Protected by cryptographically signed refresh tokens.
                         </p>
                       </div>
                       <Badge variant="active" size="sm" dot>
-                        Online
+                        Active
                       </Badge>
                     </div>
                   </div>

@@ -11,7 +11,7 @@ import { TableDataLoader } from '@/components/ui/DataLoader';
 import { useToast } from '@/hooks/useToast';
 import { auditService } from '@/services/auditService';
 import { AuditLog, AuditSeverity } from '@/types/audit';
-import { formatDate, formatTimeAgo } from '@/lib/utils';
+import { formatDate, formatTimeAgo, formatActionCode } from '@/lib/utils';
 import { Download, Eye, Terminal, RefreshCw } from 'lucide-react';
 
 export default function AuditLogsPage() {
@@ -260,7 +260,7 @@ export default function AuditLogsPage() {
                         {/* Action Badge */}
                         <td className="py-3 px-4 whitespace-nowrap">
                           <Badge variant={variant} size="sm">
-                            {log.action}
+                            {formatActionCode(log.action)}
                           </Badge>
                         </td>
 

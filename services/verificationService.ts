@@ -3,7 +3,7 @@ import {
   ApplicationStatus,
   CredentialDocument,
 } from '@/types/verification';
-import { apiClient } from './apiClient';
+import { apiClient, unwrapData, isRecord } from './apiClient';
 
 interface RawBackendPractitionerUser {
   id: string;
@@ -134,12 +134,11 @@ export const verificationService = {
 
   async getApplicationById(id: string): Promise<PractitionerApplication | null> {
     try {
-      const res = await apiClient<
-        { user?: RawBackendPractitionerUser } | RawBackendPractitionerUser
-      >(`/admin/users/${id}`);
-      const raw = 'user' in res && res.user ? res.user : (res as RawBackendPractitionerUser);
-      if (raw && raw.id) {
-        return mapUserToPractitionerApplication(raw);
+      const res = await apiClient<unknown>(`/admin/users/${id}`);
+      if (!res) return null;
+      const raw = unwrapData<RawBackendPractitionerUser>(res, 'user');
+      if (isRecord(raw) && raw.id) {
+        return mapUserToPractitionerApplication(raw as RawBackendPractitionerUser);
       }
       return null;
     } catch {

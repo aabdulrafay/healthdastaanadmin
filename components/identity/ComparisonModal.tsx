@@ -205,7 +205,7 @@ export function ComparisonModal({
           </div>
 
           <div className="pt-2 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400">
-            <span className="font-medium">PHR Record UUID: </span>
+            <span className="font-medium">Patient Identifier: </span>
             <span className="font-mono select-all text-slate-600 dark:text-slate-300">
               {patientId}
             </span>

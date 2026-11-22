@@ -204,9 +204,7 @@ describe('Identity Module Components', () => {
 
       expect(screen.getByText('Move Mislinked Clinical Record')).toBeInTheDocument();
       expect(screen.getByText('Encounter Relinking Cascade Rule')).toBeInTheDocument();
-      expect(
-        screen.getByLabelText(/Source Patient Record UUID \(Current Owner\)/i)
-      ).toBeInTheDocument();
+      expect(screen.getByLabelText(/Source Patient Record \(Current Owner\)/i)).toBeInTheDocument();
     });
   });
 
@@ -249,7 +247,7 @@ describe('Identity Module Components', () => {
       const singlePatientBtn = screen.getByText('Single Patient');
       fireEvent.click(singlePatientBtn);
 
-      expect(screen.getByLabelText(/Patient Record UUID/i)).toBeInTheDocument();
+      expect(screen.getByLabelText(/Patient Record Identifier/i)).toBeInTheDocument();
     });
   });
 });

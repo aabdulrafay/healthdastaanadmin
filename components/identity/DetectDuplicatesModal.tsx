@@ -134,7 +134,7 @@ export function DetectDuplicatesModal({ isOpen, onClose, onSuccess }: DetectDupl
             >
               <p className="text-xs">Single Patient</p>
               <p className="text-[10px] text-slate-500 dark:text-slate-400 font-normal mt-0.5">
-                Target matches for a specific patient UUID
+                Target matches for a specific patient record
               </p>
             </button>
           </div>
@@ -142,8 +142,8 @@ export function DetectDuplicatesModal({ isOpen, onClose, onSuccess }: DetectDupl
 
         {mode === 'single' && (
           <Input
-            label="Patient Record UUID"
-            placeholder="e.g. 550e8400-e29b-41d4-a716-446655440001"
+            label="Patient Record Identifier"
+            placeholder="e.g. Enter patient record ID or paste from search"
             value={patientId}
             onChange={(e) => setPatientId(e.target.value)}
             required
