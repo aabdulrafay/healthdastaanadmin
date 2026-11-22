@@ -17,37 +17,71 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * Type guard checking if a value is a non-null, non-array object.
+ */
+export function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Universal backend envelope unwrapper.
+ * Safely extracts target entity data across varied response wrappers:
+ * 1. Primary key wrapper (e.g. { organization: { ... } })
+ * 2. Standard envelope wrapper (e.g. { success: true, data: { ... } })
+ * 3. Flat payload directly (e.g. { id: '...', ... })
+ * Never throws TypeError regardless of incoming response type.
+ */
+export function unwrapData<T = unknown>(response: unknown, primaryKey?: string): T {
+  if (!isRecord(response)) {
+    return response as T;
+  }
+
+  // 1. Direct primary key extraction
+  if (primaryKey && primaryKey in response && response[primaryKey] !== undefined) {
+    return response[primaryKey] as T;
+  }
+
+  // 2. Standard backend envelope extraction
+  if ('data' in response && response.data !== undefined) {
+    const data = response.data;
+    if (isRecord(data) && primaryKey && primaryKey in data && data[primaryKey] !== undefined) {
+      return data[primaryKey] as T;
+    }
+    return data as T;
+  }
+
+  return response as T;
+}
+
 let isRefreshing = false;
 let refreshQueue: Array<(token: string | null) => void> = [];
 const inFlightGetRequests = new Map<string, Promise<unknown>>();
 
 async function parseResponseBody(response: Response): Promise<unknown> {
   try {
-    if (typeof response.clone === 'function') {
-      try {
-        const cloned = response.clone();
-        if (typeof cloned.text === 'function') {
-          const raw = await cloned.text();
-          try {
-            return raw ? JSON.parse(raw) : null;
-          } catch {
-            return raw;
-          }
-        }
-      } catch {
-        // Fall back to direct read
-      }
-    }
-
     if (typeof response.json === 'function') {
-      return await response.json();
+      try {
+        const cloned = typeof response.clone === 'function' ? response.clone() : response;
+        return await cloned.json();
+      } catch {
+        // Fall back to text parsing if .json() fails
+      }
     }
 
     if (typeof response.text === 'function') {
       const raw = await response.text();
+      if (!raw || !raw.trim()) {
+        return null;
+      }
+
       try {
-        return raw ? JSON.parse(raw) : null;
+        return JSON.parse(raw);
       } catch {
+        const contentType = response.headers?.get ? response.headers.get('content-type') || '' : '';
+        if (contentType.includes('application/json')) {
+          return null;
+        }
         return raw;
       }
     }
@@ -206,15 +240,16 @@ export async function apiClient<T>(endpoint: string, options: RequestOptions = {
 
       if (!response.ok) {
         let message = `HTTP ${response.status}: ${response.statusText}`;
-        if (typeof data === 'object' && data !== null) {
-          if ('message' in data) {
-            const msg = (data as { message: unknown }).message;
+        if (isRecord(data)) {
+          if ('message' in data && data.message) {
+            const msg = data.message;
             message = Array.isArray(msg) ? msg.join(', ') : String(msg);
-          } else if ('error' in data) {
-            message = String((data as { error: unknown }).error);
+          } else if ('error' in data && data.error) {
+            message = String(data.error);
           }
         } else if (typeof data === 'string' && data.trim()) {
-          message = data;
+          // Do not leak raw HTML or binary strings into user messages
+          message = data.startsWith('<') ? `Server returned HTTP ${response.status}` : data;
         }
 
         throw new ApiError(message, response.status, data);
@@ -223,7 +258,13 @@ export async function apiClient<T>(endpoint: string, options: RequestOptions = {
       return (data ?? {}) as T;
     } catch (error) {
       if (error instanceof ApiError) throw error;
-      throw new ApiError(error instanceof Error ? error.message : 'Unknown Network Error', 0);
+      const rawMsg = error instanceof Error ? error.message : 'Unknown Network Error';
+      // Prevent internal JavaScript TypeErrors / SyntaxErrors from surfacing as network errors
+      const sanitizedMsg =
+        rawMsg.includes('Failed to fetch') || rawMsg.includes('NetworkError')
+          ? 'Network request failed. Please check your connectivity.'
+          : rawMsg;
+      throw new ApiError(sanitizedMsg, 0);
     }
   };
 

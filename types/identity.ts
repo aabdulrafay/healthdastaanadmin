@@ -13,8 +13,17 @@ export type MovableClinicalResourceType =
   | 'allergy_intolerance'
   | 'document_reference'
   | 'appointment'
+  | 'care_plan'
   | 'immunization'
   | 'procedure';
+
+export interface MovableClinicalRecord {
+  id: string;
+  resourceType: MovableClinicalResourceType;
+  display: string;
+  date: string | null;
+  status: string | null;
+}
 
 export interface PatientIdentifier {
   id: string;

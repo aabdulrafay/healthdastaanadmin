@@ -10,7 +10,6 @@ import { DataLoader } from '@/components/ui/DataLoader';
 import { useToast } from '@/hooks/useToast';
 import { useAuth } from '@/hooks/useAuth';
 import { verificationService } from '@/services/verificationService';
-import { auditService } from '@/services/auditService';
 import { PractitionerApplication, CredentialDocument } from '@/types/verification';
 import { formatDate, formatTimeAgo, formatFileSize, getInitials } from '@/lib/utils';
 import {
@@ -94,25 +93,6 @@ export default function VerificationPage() {
       setApplications((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
       setSelectedApp(updated);
 
-      await auditService.logAction({
-        actor: {
-          id: currentAdmin?.id || 'admin',
-          name: currentAdmin?.name || 'Admin',
-          email: currentAdmin?.email || 'admin@healthdastaan.com',
-          role: currentAdmin?.role || 'verification_admin',
-          ipAddress: '127.0.0.1',
-        },
-        action: 'VERIFICATION_APPROVED',
-        targetResource: `${selectedApp.userId}:${selectedApp.fullName}`,
-        description: `Approved medical practitioner verification for ${selectedApp.fullName} (PMDC: ${selectedApp.pmdcNumber})`,
-        severity: 'info',
-        status: 'success',
-        metadata: {
-          pmdcNumber: selectedApp.pmdcNumber,
-          specialization: selectedApp.specialization,
-        },
-      });
-
       success(
         'Practitioner Approved',
         `${selectedApp.fullName} has been granted clinical practice rights.`
@@ -143,25 +123,6 @@ export default function VerificationPage() {
 
       setApplications((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
       setSelectedApp(updated);
-
-      await auditService.logAction({
-        actor: {
-          id: currentAdmin?.id || 'admin',
-          name: currentAdmin?.name || 'Admin',
-          email: currentAdmin?.email || 'admin@healthdastaan.com',
-          role: currentAdmin?.role || 'verification_admin',
-          ipAddress: '127.0.0.1',
-        },
-        action: 'VERIFICATION_REJECTED',
-        targetResource: `${selectedApp.userId}:${selectedApp.fullName}`,
-        description: `Rejected practitioner application for ${selectedApp.fullName}. Category: ${rejectCategory}. Reason: ${rejectReason}`,
-        severity: 'critical',
-        status: 'success',
-        metadata: {
-          rejectionCategory: rejectCategory,
-          reason: rejectReason,
-        },
-      });
 
       info(
         'Application Rejected',

@@ -16,6 +16,7 @@ export interface UserSession {
 
 export interface User {
   id: string;
+  patientId?: string;
   firstName: string;
   lastName: string;
   fullName: string;
