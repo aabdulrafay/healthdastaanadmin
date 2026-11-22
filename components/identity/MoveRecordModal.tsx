@@ -1,15 +1,17 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { identityService } from '@/services/identityService';
-import { MovableClinicalResourceType } from '@/types/identity';
+import { MovableClinicalResourceType, MovableClinicalRecord } from '@/types/identity';
 import { useToast } from '@/hooks/useToast';
-import { FolderSync, Layers, FileText, AlertCircle } from 'lucide-react';
+import { FolderSync, Layers, FileText, AlertCircle, Loader2, CheckCircle2 } from 'lucide-react';
+import { PatientSearchSelect } from './PatientSearchSelect';
+import { User } from '@/types/user';
 
 interface MoveRecordModalProps {
   isOpen: boolean;
@@ -59,6 +61,11 @@ const RESOURCE_TYPE_OPTIONS: {
     description: 'Attached medical report or scan',
   },
   { label: 'Appointment', value: 'appointment', description: 'Scheduled patient booking' },
+  {
+    label: 'Care Plan (Longitudinal Care / Goals)',
+    value: 'care_plan',
+    description: 'Longitudinal therapeutic and mental wellness care plan',
+  },
   { label: 'Immunization', value: 'immunization', description: 'Administered vaccine record' },
   {
     label: 'Procedure',
@@ -77,12 +84,54 @@ export function MoveRecordModal({
 
   const [sourcePatientId, setSourcePatientId] = useState(initialSourcePatientId);
   const [targetPatientId, setTargetPatientId] = useState('');
+  const [sourcePatient, setSourcePatient] = useState<User | null>(null);
+  const [targetPatient, setTargetPatient] = useState<User | null>(null);
   const [resourceType, setResourceType] = useState<MovableClinicalResourceType>('encounter');
   const [recordId, setRecordId] = useState('');
   const [reason, setReason] = useState('');
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
+
+  // Actual clinical record retrieval state
+  const [availableRecords, setAvailableRecords] = useState<MovableClinicalRecord[]>([]);
+  const [loadingRecords, setLoadingRecords] = useState(false);
+  const [selectedRecord, setSelectedRecord] = useState<MovableClinicalRecord | null>(null);
+  const [manualEntry, setManualEntry] = useState(false);
+
+  useEffect(() => {
+    if (!sourcePatientId || sourcePatientId.trim().length < 10) {
+      setAvailableRecords([]);
+      setSelectedRecord(null);
+      setRecordId('');
+      return;
+    }
+
+    let isMounted = true;
+    setLoadingRecords(true);
+
+    identityService
+      .getPatientRecords(sourcePatientId.trim(), resourceType)
+      .then((res) => {
+        if (!isMounted) return;
+        setAvailableRecords(res.records || []);
+        setSelectedRecord(null);
+        setRecordId('');
+      })
+      .catch(() => {
+        if (!isMounted) return;
+        setAvailableRecords([]);
+        setSelectedRecord(null);
+        setRecordId('');
+      })
+      .finally(() => {
+        if (isMounted) setLoadingRecords(false);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [sourcePatientId, resourceType]);
 
   const handleValidateAndPrompt = () => {
     setFormError('');
@@ -99,7 +148,7 @@ export function MoveRecordModal({
       return;
     }
     if (!recordId.trim()) {
-      setFormError('Clinical Record ID is required.');
+      setFormError('Please select or specify a Clinical Record to reassign.');
       return;
     }
     if (!reason.trim() || reason.trim().length < 5) {
@@ -190,19 +239,29 @@ export function MoveRecordModal({
           )}
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <Input
-              label="Source Patient Record UUID (Current Owner)"
-              placeholder="e.g. 550e8400-e29b-41d4-a716-446655440001"
+            <PatientSearchSelect
+              label="Source Patient Record (Current Owner)"
+              placeholder="Search by Name, Phone, CNIC, or Record ID"
               value={sourcePatientId}
-              onChange={(e) => setSourcePatientId(e.target.value)}
+              onChange={(id, patient) => {
+                setSourcePatientId(id);
+                setSourcePatient(patient || null);
+              }}
               required
+              variant="source"
+              helperText="Current patient record from which data will be moved."
             />
-            <Input
-              label="Target Patient Record UUID (Correct Recipient)"
-              placeholder="e.g. 550e8400-e29b-41d4-a716-446655440002"
+            <PatientSearchSelect
+              label="Target Patient Record (Correct Recipient)"
+              placeholder="Search by Name, Phone, CNIC, or Record ID"
               value={targetPatientId}
-              onChange={(e) => setTargetPatientId(e.target.value)}
+              onChange={(id, patient) => {
+                setTargetPatientId(id);
+                setTargetPatient(patient || null);
+              }}
               required
+              variant="target"
+              helperText="Verified recipient patient record."
             />
           </div>
 
@@ -225,13 +284,103 @@ export function MoveRecordModal({
             )}
           </div>
 
-          <Input
-            label="Clinical Record UUID (Record ID)"
-            placeholder="e.g. 550e8400-e29b-41d4-a716-446655440099"
-            value={recordId}
-            onChange={(e) => setRecordId(e.target.value)}
-            required
-          />
+          {/* Clinical Record Selection */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <label
+                htmlFor="clinical-record-select"
+                className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5"
+              >
+                <span>Select Existing Clinical Record</span>
+                <span className="text-red-500">*</span>
+              </label>
+              <button
+                type="button"
+                onClick={() => setManualEntry(!manualEntry)}
+                className="text-[11px] font-medium text-[#00A896] hover:underline"
+              >
+                {manualEntry ? 'Select from verified records' : 'Enter Record ID manually'}
+              </button>
+            </div>
+
+            {loadingRecords ? (
+              <div className="flex items-center gap-2 p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/40 text-xs text-slate-500">
+                <Loader2 className="w-4 h-4 animate-spin text-[#00A896]" />
+                <span>Retrieving verified clinical records for source patient...</span>
+              </div>
+            ) : manualEntry ? (
+              <Input
+                id="clinical-record-select"
+                label="Clinical Record Identifier (Record ID)"
+                placeholder="e.g. 550e8400-e29b-41d4-a716-446655440099"
+                value={recordId}
+                onChange={(e) => {
+                  setRecordId(e.target.value);
+                  setSelectedRecord(null);
+                }}
+                required
+              />
+            ) : availableRecords.length > 0 ? (
+              <div className="space-y-2">
+                <Select
+                  id="clinical-record-select"
+                  value={recordId}
+                  onChange={(e) => {
+                    const id = e.target.value;
+                    setRecordId(id);
+                    const match = availableRecords.find((r) => r.id === id) || null;
+                    setSelectedRecord(match);
+                  }}
+                  options={[
+                    { label: '-- Select a verified record to move --', value: '' },
+                    ...availableRecords.map((r) => ({
+                      label: `${r.display} ${r.date ? `(${new Date(r.date).toLocaleDateString()})` : ''} [${r.status || 'recorded'}]`,
+                      value: r.id,
+                    })),
+                  ]}
+                />
+
+                {selectedRecord && (
+                  <div className="p-3 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/20 text-xs text-emerald-900 dark:text-emerald-100 flex items-start gap-2.5">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                    <div className="space-y-0.5">
+                      <div className="font-semibold text-emerald-950 dark:text-emerald-50">
+                        {selectedRecord.display}
+                      </div>
+                      <div className="text-[11px] text-emerald-700 dark:text-emerald-300 font-mono">
+                        Record ID: {selectedRecord.id}
+                      </div>
+                      <div className="text-[11px] text-emerald-600 dark:text-emerald-400">
+                        Ownership verified: Currently assigned to patient{' '}
+                        {sourcePatient?.fullName || sourcePatientId}
+                        {selectedRecord.date &&
+                          ` • Date: ${new Date(selectedRecord.date).toLocaleDateString()}`}
+                        {selectedRecord.status && ` • Status: ${selectedRecord.status}`}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : sourcePatientId ? (
+              <div className="p-3 rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50/80 dark:bg-amber-950/30 text-xs text-amber-800 dark:text-amber-200 flex items-center justify-between">
+                <span>
+                  No existing {selectedTypeConfig?.label || resourceType} records found for this
+                  patient.
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setManualEntry(true)}
+                  className="font-semibold text-[#00A896] underline ml-2"
+                >
+                  Enter Record ID directly
+                </button>
+              </div>
+            ) : (
+              <div className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/30 text-xs text-slate-500 italic">
+                Select a source patient above to retrieve their existing clinical records.
+              </div>
+            )}
+          </div>
 
           <div className="space-y-1">
             <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1">
@@ -254,7 +403,7 @@ export function MoveRecordModal({
         onClose={() => setIsConfirmOpen(false)}
         onConfirm={handleExecuteMove}
         title="Confirm Clinical Record Reassignment"
-        description={`You are about to transfer the clinical ${resourceType} (${recordId}) from patient ${sourcePatientId} to patient ${targetPatientId}. This change will be permanently recorded in the Master Patient Index audit ledger. Proceed?`}
+        description={`You are about to transfer the clinical ${selectedTypeConfig?.label || resourceType} (${selectedRecord?.display ? `"${selectedRecord.display}" [${recordId}]` : recordId}${selectedRecord?.date ? `, dated ${new Date(selectedRecord.date).toLocaleDateString()}` : ''}) from source patient ${sourcePatient?.fullName || sourcePatientId} to target recipient ${targetPatient?.fullName || targetPatientId}. This change will be permanently recorded in the Master Patient Index audit ledger. Proceed?`}
         confirmLabel="Execute Reassignment"
         type="warning"
         requireReason={false}

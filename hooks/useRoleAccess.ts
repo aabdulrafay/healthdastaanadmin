@@ -10,7 +10,7 @@ export function useRoleAccess() {
     canBlockUsers: isSuperAdmin || hasRole('support_admin'),
     canRevokeSessions: isSuperAdmin || hasRole('support_admin'),
     canControlFeatureFlags: isSuperAdmin || hasRole('api_control_admin'),
-    canViewAuditLogs: isSuperAdmin || hasRole('compliance_admin') || hasRole('api_control_admin'),
+    canViewAuditLogs: isSuperAdmin || hasRole('compliance_admin'),
     canManageAdmins: isSuperAdmin,
     currentUserRole: user?.role,
     currentUserName: user?.name,

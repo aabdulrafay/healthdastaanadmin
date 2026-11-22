@@ -13,7 +13,6 @@ import { TableDataLoader } from '@/components/ui/DataLoader';
 import { useToast } from '@/hooks/useToast';
 import { useAuth } from '@/hooks/useAuth';
 import { adminService } from '@/services/adminService';
-import { auditService } from '@/services/auditService';
 import { AdminAccount, CreateAdminPayload } from '@/types/admin';
 import { AdminRole } from '@/types/auth';
 import { formatTimeAgo, getInitials } from '@/lib/utils';
@@ -130,26 +129,6 @@ export default function AdminManagementPage() {
 
       setAdmins((prev) => [...prev, created]);
 
-      await auditService.logAction({
-        actor: {
-          id: currentAdmin?.id || 'admin',
-          name: currentAdmin?.name || 'Admin',
-          email: currentAdmin?.email || 'admin@healthdastaan.com',
-          role: 'super_admin',
-          ipAddress: '127.0.0.1',
-        },
-        action: 'ADMIN_CREATED',
-        targetResource: `${created.id}:${created.email}`,
-        description: `Provisioned new admin account for ${created.name} (${created.role.replace('_', ' ')})`,
-        severity: 'info',
-        status: 'success',
-        metadata: {
-          role: created.role,
-          department: created.department,
-          privileges: created.privileges,
-        },
-      });
-
       success(
         'Admin Account Created',
         `${created.name} provisioned as ${created.role.replace('_', ' ').toUpperCase()}.`
@@ -174,7 +153,7 @@ export default function AdminManagementPage() {
     }
   };
 
-  const handleConfirmStatusChange = async (reason: string) => {
+  const handleConfirmStatusChange = async (_reason: string) => {
     const target = statusDialog.admin;
     if (!target) return;
 
@@ -184,41 +163,10 @@ export default function AdminManagementPage() {
         const updated = await adminService.deactivateAdmin(target.id);
         setAdmins((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
 
-        await auditService.logAction({
-          actor: {
-            id: currentAdmin?.id || 'admin',
-            name: currentAdmin?.name || 'Admin',
-            email: currentAdmin?.email || 'admin@healthdastaan.com',
-            role: 'super_admin',
-            ipAddress: '127.0.0.1',
-          },
-          action: 'ADMIN_DEACTIVATED',
-          targetResource: `${target.id}:${target.name}`,
-          description: `Deactivated administrative privileges for ${target.name}. Reason: ${reason}`,
-          severity: 'critical',
-          status: 'success',
-          metadata: { reason },
-        });
-
         warning('Admin Deactivated', `${target.name} can no longer access the admin portal.`);
       } else {
         const updated = await adminService.activateAdmin(target.id);
         setAdmins((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
-
-        await auditService.logAction({
-          actor: {
-            id: currentAdmin?.id || 'admin',
-            name: currentAdmin?.name || 'Admin',
-            email: currentAdmin?.email || 'admin@healthdastaan.com',
-            role: 'super_admin',
-            ipAddress: '127.0.0.1',
-          },
-          action: 'ADMIN_UPDATED',
-          targetResource: `${target.id}:${target.name}`,
-          description: `Restored active administrative status for ${target.name}.`,
-          severity: 'info',
-          status: 'success',
-        });
 
         success('Admin Restored', `${target.name} has been reactivated.`);
       }

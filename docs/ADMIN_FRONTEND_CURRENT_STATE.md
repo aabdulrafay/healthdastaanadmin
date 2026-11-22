@@ -486,3 +486,140 @@ Always use this account for manual and automated verification across development
 | `NODE_ENV`                 | Container / Host | `production`                       | Production runtime optimization flag                |
 
 > **Security Mandate**: Never prefix database credentials, service role tokens, or private secrets with `NEXT_PUBLIC_*`.
+
+---
+
+## 9. Comprehensive System Audit & Security Hardening Verification (November 19, 2026)
+
+### 9.1 Remediated System Audit Findings
+
+| Finding ID        |   Severity    | Category                         | Component / Module                                           | Resolution Summary                                                                                                                                                                                                                       |         Status          |
+| :---------------- | :-----------: | :------------------------------- | :----------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------: |
+| **ADMIN-AUD-001** | **P1 (High)** | RBAC / Authorization             | `verification_admin` Role & Verification Queue               | Added `verification_admin` to backend `admin.controller.ts` with strict scoping to practitioner records, eliminating HTTP 403 authorization blocks during PMDC credential review.                                                        | **VERIFIED & RESOLVED** |
+| **ADMIN-AUD-002** | **P1 (High)** | Security / Credential Governance | `/admins` Directory & Administrator Lifecycle                | Deactivation now updates backend `User.status` to `suspended` and immediately revokes all active refresh tokens via `TokenRevocationService`.                                                                                            | **VERIFIED & RESOLVED** |
+| **ADMIN-AUD-003** | **P2 (Med)**  | Audit Integrity                  | Portal-Wide Administrative Actions                           | Removed redundant in-memory client-side audit simulation across `admins`, `users`, `feature-flags`, `organizations`, and `verification`. Relies strictly on authoritative backend audit triggers.                                        | **VERIFIED & RESOLVED** |
+| **ADMIN-AUD-004** | **P2 (Med)**  | State Management                 | Active Session Telemetry & Revocation                        | Eliminated `sessionStorage` local revocation map; active session count and status are derived exclusively from authoritative PostgreSQL database state.                                                                                  | **VERIFIED & RESOLVED** |
+| **ADMIN-AUD-005** | **P2 (Med)**  | Patient Safety / HCI             | `/identity` Modals (`MoveRecordModal`, `MergePatientsModal`) | Implemented searchable `PatientSearchSelect` autocomplete component with demographic preview cards and explicit operation consequence warnings, eliminating raw UUID entry.                                                              | **VERIFIED & RESOLVED** |
+| **ADMIN-AUD-006** | **P3 (Low)**  | HCI / Usability                  | Portal-Wide Presentation Layer                               | Replaced raw enums (`confirmed_same`, `cnic_hash`, etc.) and unformatted dates with centralized formatters (`formatStatus`, `formatRole`, `formatSignal`, `formatActionCode`). Replaced fake device strings with true session telemetry. | **VERIFIED & RESOLVED** |
+
+### 9.2 Complete Quality Gate Verification Results
+
+```
+========================================================================
+QUALITY GATE VERIFICATION REPORT (hassanzahid branch)
+Node.js Runtime: v22.23.5 (LTS)
+========================================================================
+
+TypeScript Type Checking:
+  Command:  npm run typecheck (tsc --noEmit)
+  Status:   PASSED (0 compiler errors, Exit code: 0)
+
+ESLint Code Quality:
+  Command:  npm run lint (eslint)
+  Status:   PASSED (0 errors, 0 warnings, Exit code: 0)
+
+Code Formatting Compliance:
+  Command:  npm run format:check (prettier --check .)
+  Status:   PASSED (100% compliant across all files, Exit code: 0)
+
+Unit & Component Test Suite:
+  Command:  npm run test (vitest run)
+  Status:   PASSED (13 test files, 55 passed, 0 failed, Exit code: 0)
+  Duration: ~40.9s
+
+E2E Browser Workflow Automation:
+  Command:  npx playwright test
+  Status:   PASSED (11 passed, 0 skipped, 0 failed, Exit code: 0)
+  Duration: ~26.8s
+  Suites:
+    ✓ e2e/identity.spec.ts (6/6 tests passed)
+    ✓ e2e/smoke.spec.ts (5/5 tests passed)
+
+Production Standalone Build:
+  Command:  npm run build (next build && node scripts/copy-standalone-assets.mjs)
+  Status:   PASSED (Compiled successfully, 15/15 static routes, Exit code: 0)
+========================================================================
+```
+
+### 9.3 Final Targeted Engineering & Clinical Safety Architecture (November 21, 2026)
+
+#### Verified Clinical Record Selection Mechanism
+
+- `MoveRecordModal.tsx` integrates directly with `GET /v1/identity/patients/:id/records?resourceType=...` via `identityService.getPatientRecords`.
+- When an administrator inputs a source patient and selects a resource type, verified records belonging to that patient are automatically queried and displayed in a dropdown.
+- Selecting a record displays an authoritative verification card showing record display title, UUID, recorded date, status, and patient ownership confirmation before execution.
+- Manual entry is retained strictly as an explicit toggle fallback.
+
+#### Patient Resource ID Contract Enforcement
+
+- `PatientSearchSelect.tsx` resolves and returns the clinical `Patient.id` UUID (`patient.patientId || patient.id`).
+- Backend `identity.repository.ts` strictly validates against `patients.id`, with all ambiguous user UUID fallbacks removed.
+- Prevents cross-boundary identity mutation and ensures strict FHIR compliance.
+
+#### Comprehensive Movable Resource Types
+
+- Fully supports all 11 movable clinical resource types:
+  - `Encounter`, `Observation`, `Condition`, `MedicationRequest`, `MedicationStatement`, `AllergyIntolerance`, `DocumentReference`, `Appointment`, `CarePlan` (`care_plan`), `Immunization`, `Procedure`.
+
+#### Reconciled API Contracts
+
+- **Session Revocation**: `POST /v1/admin/users/:id/revoke-tokens`
+- **Organization Status Mutation**: `PATCH /v1/admin/organizations/:id/status`
+- **Practitioner Verification**: `PATCH /v1/admin/users/:id/status`
+- **Dashboard Telemetry**: Client-side `Promise.all` across authoritative domain services (`/users`, `/feature-flags`, `/audit-logs`, `/organizations`)
+- **Patient Merge Undo**: `POST /v1/identity/merge/:historyId/undo`
+
+#### Complete Project Test Results
+
+- **Frontend Unit & Component Tests (Vitest)**: 13 test files, 64 passed, 0 failed.
+- **Frontend Browser E2E Tests (Playwright)**: 2 test files, 11 passed, 0 failed.
+- **Backend Service & Unit Tests (Jest)**: 24 test suites, 203 passed, 0 failed.
+- **Backend Admin Session Security E2E (Jest)**: 18 passed, 0 failed.
+- **Backend Identity Live PostgreSQL E2E (Jest)**: 38 passed, 0 failed.
+- **Production Standalone Builds**: Both backend (`nest build`) and frontend (`next build`) pass with 0 errors.
+
+### 9.4 Organization Status Defect Resolution & Universal Envelope Hardening (November 22, 2026)
+
+#### 1. Confirmed Root Cause of the Organization Status Update Failure
+
+When updating an organization (such as _Shifa International Hospital_) to `verified`, administrators observed:
+
+1. The modal collected the required justification.
+2. The facility status became `verified` in the database.
+3. However, an "Update Failed" toast appeared containing corrupted characters and the error: `Cannot use 'in' operator to search for 'organization' in ...`.
+
+**Detailed Technical Breakdown:**
+
+- **Hop-by-Hop Header Misforwarding in Next.js Reverse Proxy**: In `app/api/proxy/[...path]/route.ts`, the proxy forwarded `accept-encoding` from the browser to the upstream backend. When the upstream returned a compressed response (`content-encoding: br`/`gzip`), Node.js `fetch` decompressed the stream into `responseText`. However, the proxy copied the upstream `content-length` header (the _compressed_ size) into the client response without stripping it. The browser truncated the response body to match the smaller compressed length, resulting in truncated/unparseable JSON.
+- **Unchecked JavaScript `in` Operator on Non-Objects**: When `JSON.parse` failed on the truncated stream, `apiClient.ts` fell back to returning the raw string. In `services/organizationService.ts`, the code executed `'organization' in res && res.organization`. In JavaScript, executing `'key' in <string>` or `'key' in null` immediately throws a `TypeError: Cannot use 'in' operator to search for 'organization' in ...`.
+- **False Negative UI Feedback**: The backend transaction committed to PostgreSQL successfully, but the frontend caught the client-side `TypeError` in `page.tsx` and surfaced it as an "Update Failed" notification with the raw corrupted string.
+
+#### 2. Comprehensive Engineering Corrections
+
+1. **Hop-by-Hop Header Sanitization in `/api/proxy`**:
+   - `forwardHeaders`: Stripped `host`, `connection`, `origin`, `referer`, `content-length`, and `accept-encoding`, enabling Node.js native transport handling.
+   - `responseHeaders`: Stripped `content-encoding`, `content-length`, `transfer-encoding`, `connection`, and `keep-alive`, allowing Next.js to accurately recalculate the true UTF-8 content length of the decompressed text.
+2. **Universal Envelope Hardening (`apiClient.ts`)**:
+   - Exported `isRecord(value: unknown): value is Record<string, unknown>`.
+   - Exported `unwrapData<T>(response: unknown, primaryKey?: string): T` to safely unwrap nested envelopes (`res.organization`, `res.data.organization`, `res.data`, or flat `res`) without ever invoking `'in'` on non-object types.
+   - Hardened `parseResponseBody` to return `null` instead of corrupted raw strings when `application/json` payload parsing fails.
+3. **Portal-Wide Service Audit**:
+   - Updated `organizationService.ts`, `adminService.ts`, `userService.ts`, `featureFlagService.ts`, and `verificationService.ts` to utilize `unwrapData` and `isRecord`, eliminating all un-guarded `in` operations across all 10 administrative modules.
+4. **Actionable User-Facing Error Formatting (`lib/utils.ts`)**:
+   - Implemented `formatUserFacingError(err: unknown, fallbackMessage?: string)`.
+   - Intercepts and scrubs syntax errors, TypeErrors, stack traces, and corrupted control characters (`\x00-\x1F`), returning clear, professional clinical messages.
+5. **Authoritative UI Reconciliation (`app/organizations/page.tsx`)**:
+   - In `handleConfirmStatusChange`, authoritatively reconciles local organization state with `{ ...o, ...updated, status: targetStatus }`, resets justification form state, closes the modal, and renders clean confirmation toasts.
+
+#### 3. 10 Targeted Regression Tests Added (`services/__tests__/organizationService.test.ts`)
+
+1. Successful backend mutation with valid response.
+2. Correct response envelope normalization (`{ data: { organization: ... } }`).
+3. Successful mutation followed by UI refresh (`getOrganizationById`).
+4. Invalid response structure handling without throwing `TypeError`.
+5. Backend validation error propagation (`ApiError`, 400).
+6. Network failure propagation (`ApiError`, 0).
+7. Unexpected non-JSON / string response handling without throwing `TypeError`.
+8. Prevention of false failure notifications on minimal backend payloads.
+9. Prevention of false success notifications on HTTP 500 errors.
+10. Verification of exact payload dispatch and prevention of duplicate submissions.

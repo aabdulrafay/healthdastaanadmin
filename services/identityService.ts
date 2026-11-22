@@ -13,6 +13,8 @@ import {
   MoveRecordResult,
   PatientMergeHistoryRecord,
   MatchReasonSignals,
+  MovableClinicalRecord,
+  MovableClinicalResourceType,
 } from '@/types/identity';
 
 interface BackendEnvelope<T> {
@@ -203,6 +205,42 @@ export const identityService = {
       }
     );
     return unwrapEnvelope(rawRes);
+  },
+
+  /**
+   * Fetch existing movable clinical records for a patient for selection during record reassignment
+   */
+  async getPatientRecords(
+    patientId: string,
+    resourceType?: MovableClinicalResourceType
+  ): Promise<{
+    patientId: string;
+    patientName: string;
+    totalRecords: number;
+    records: MovableClinicalRecord[];
+  }> {
+    const query = resourceType ? `?resourceType=${encodeURIComponent(resourceType)}` : '';
+    const rawRes = await apiClient<
+      | BackendEnvelope<{
+          patientId: string;
+          patientName: string;
+          totalRecords: number;
+          records: MovableClinicalRecord[];
+        }>
+      | {
+          patientId: string;
+          patientName: string;
+          totalRecords: number;
+          records: MovableClinicalRecord[];
+        }
+    >(`/identity/patients/${patientId.trim()}/records${query}`);
+    const data = unwrapEnvelope(rawRes);
+    return {
+      patientId: data?.patientId || patientId,
+      patientName: data?.patientName || '',
+      totalRecords: data?.totalRecords ?? (Array.isArray(data?.records) ? data.records.length : 0),
+      records: Array.isArray(data?.records) ? data.records : [],
+    };
   },
 
   /**

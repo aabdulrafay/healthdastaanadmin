@@ -3,11 +3,12 @@
 import React, { useState } from 'react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Input';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { identityService } from '@/services/identityService';
 import { useToast } from '@/hooks/useToast';
 import { GitMerge, ArrowRightLeft, ShieldCheck, AlertCircle, FileText } from 'lucide-react';
+import { PatientSearchSelect } from './PatientSearchSelect';
+import { User } from '@/types/user';
 
 interface MergePatientsModalProps {
   isOpen: boolean;
@@ -28,15 +29,20 @@ export function MergePatientsModal({
 
   const [sourcePatientId, setSourcePatientId] = useState(initialSourceId);
   const [targetPatientId, setTargetPatientId] = useState(initialTargetId);
+  const [sourcePatient, setSourcePatient] = useState<User | null>(null);
+  const [targetPatient, setTargetPatient] = useState<User | null>(null);
   const [mergeReason, setMergeReason] = useState('');
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
 
   const handleSwap = () => {
-    const temp = sourcePatientId;
+    const tempId = sourcePatientId;
+    const tempPatient = sourcePatient;
     setSourcePatientId(targetPatientId);
-    setTargetPatientId(temp);
+    setSourcePatient(targetPatient);
+    setTargetPatientId(tempId);
+    setTargetPatient(tempPatient);
   };
 
   const handleValidateAndPrompt = () => {
@@ -96,7 +102,7 @@ export function MergePatientsModal({
         footer={
           <div className="flex items-center justify-between w-full">
             <span className="text-xs text-slate-500 dark:text-slate-400">
-              Action enforced by PostgreSQL Row-Level Security
+              Protected by Authorized Healthcare Data Governance
             </span>
             <div className="flex items-center gap-2">
               <Button variant="ghost" size="sm" onClick={onClose} disabled={isSubmitting}>
@@ -119,26 +125,28 @@ export function MergePatientsModal({
           <div className="rounded-2xl p-4 bg-gradient-to-r from-[#002654]/5 via-[#00A896]/10 to-[#0B3C78]/5 dark:from-[#002654]/40 dark:via-[#00A896]/20 dark:to-[#0B3C78]/30 border border-[#00A896]/20 text-xs text-slate-600 dark:text-slate-300 space-y-2">
             <div className="flex items-center gap-2 font-bold text-sm text-[#002654] dark:text-white">
               <ShieldCheck className="w-4.5 h-4.5 text-[#00A896]" />
-              Transactional Master Patient Index Safety Rules
+              Master Patient Index Consolidation Rules
             </div>
             <ul className="list-disc list-inside space-y-1 text-slate-600 dark:text-slate-400">
               <li>
-                <strong>Surviving Patient (Target)</strong>: Retains its profile and gains all
-                clinical encounters, lab results, prescriptions, and unique identifiers from the
-                source.
+                <strong>Primary Patient (Target)</strong>: Retains active clinical identity and
+                receives all medical visits, diagnostic results, medication orders, and authorized
+                identifiers from the duplicate record.
               </li>
               <li>
-                <strong>Deprecated Patient (Source)</strong>: Marked as merged and soft-deprecated
-                (never hard-deleted). Future access is redirected to the surviving record.
+                <strong>Merged Patient (Source)</strong>: Marked as merged and retired from the
+                active registry (safely preserved). Future clinical inquiries automatically route to
+                the surviving record.
               </li>
               <li>
-                <strong>Dual User Account Protection</strong>: Merges between two registered portal
-                accounts are blocked (409 Conflict) to protect user credentials and consent
-                boundaries.
+                <strong>Dual Active Account Safeguard</strong>: Merges between two independently
+                registered portal accounts are restricted to prevent login conflicts and preserve
+                patient consent boundaries.
               </li>
               <li>
-                <strong>Full Reversibility</strong>: An exact JSONB snapshot is preserved in{' '}
-                <code>patient_merge_history</code> for undo support.
+                <strong>Full Audit Reversibility</strong>: A complete historical snapshot is
+                securely archived in the permanent audit ledger to allow administrative reversal if
+                needed.
               </li>
             </ul>
           </div>
@@ -154,43 +162,47 @@ export function MergePatientsModal({
             <div className="p-4 rounded-xl border border-red-200 dark:border-red-900/50 bg-red-50/30 dark:bg-red-950/10 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold uppercase tracking-wider text-red-700 dark:text-red-400">
-                  Source Patient (Deprecated)
+                  Source Patient (Duplicate)
                 </span>
                 <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-red-100 dark:bg-red-900/40 text-red-800 dark:text-red-300">
                   Will be merged away
                 </span>
               </div>
-              <Input
-                label="Source Patient Record UUID"
-                placeholder="e.g. 550e8400-e29b-41d4-a716-446655440001"
+              <PatientSearchSelect
+                label="Source Patient Record (Duplicate)"
+                placeholder="Search by Name, Phone, CNIC, or Record ID"
                 value={sourcePatientId}
-                onChange={(e) => setSourcePatientId(e.target.value)}
+                onChange={(id, patient) => {
+                  setSourcePatientId(id);
+                  setSourcePatient(patient || null);
+                }}
                 required
+                variant="source"
+                helperText="Data will be transferred away from this record."
               />
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                Data will be transferred away from this record.
-              </p>
             </div>
 
             <div className="p-4 rounded-xl border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50/30 dark:bg-emerald-950/10 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
-                  Target Patient (Surviving)
+                  Primary Patient (Surviving)
                 </span>
                 <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300">
                   Retains active identity
                 </span>
               </div>
-              <Input
-                label="Target Patient Record UUID"
-                placeholder="e.g. 550e8400-e29b-41d4-a716-446655440002"
+              <PatientSearchSelect
+                label="Primary Patient Record to Keep (Surviving)"
+                placeholder="Search by Name, Phone, CNIC, or Record ID"
                 value={targetPatientId}
-                onChange={(e) => setTargetPatientId(e.target.value)}
+                onChange={(id, patient) => {
+                  setTargetPatientId(id);
+                  setTargetPatient(patient || null);
+                }}
                 required
+                variant="target"
+                helperText="This record survives and receives all clinical data."
               />
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                This record survives and receives all clinical data.
-              </p>
             </div>
           </div>
 
@@ -227,7 +239,7 @@ export function MergePatientsModal({
         onClose={() => setIsConfirmOpen(false)}
         onConfirm={handleExecuteMerge}
         title="Execute Permanent Record Merge"
-        description={`You are about to merge Source Patient (${sourcePatientId}) into Surviving Patient (${targetPatientId}). All medical encounters, observations, prescriptions, and unique identifiers will be atomically transferred. Are you sure you wish to proceed?`}
+        description={`You are about to merge Source Patient ${sourcePatient?.fullName ? `"${sourcePatient.fullName}"` : 'record'} into Primary Patient ${targetPatient?.fullName ? `"${targetPatient.fullName}"` : 'record'}. All medical encounters, diagnostic results, medication orders, and unique identifiers will be safely consolidated into the primary profile. This action will be permanently recorded in the healthcare audit trail. Are you sure you wish to proceed?`}
         confirmLabel="Confirm & Execute Merge"
         type="danger"
         requireReason={false}

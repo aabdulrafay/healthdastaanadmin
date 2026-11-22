@@ -1,5 +1,5 @@
 import { AdminAccount, CreateAdminPayload, UpdateAdminPayload } from '@/types/admin';
-import { apiClient } from './apiClient';
+import { apiClient, unwrapData, isRecord } from './apiClient';
 
 interface RawBackendAdmin {
   id: string;
@@ -11,7 +11,7 @@ interface RawBackendAdmin {
   additionalRoles?: string[];
   isSuperAdmin?: boolean;
   department?: string;
-  status?: 'active' | 'deactivated';
+  status?: 'active' | 'suspended' | 'blocked' | 'locked' | 'deactivated';
   createdAt?: string;
   phoneNumber?: string;
   phone?: string;
@@ -44,6 +44,8 @@ function normalizeAdmin(raw: RawBackendAdmin): AdminAccount {
   ) as AdminAccount['role'][];
 
   const fullName = raw.fullName || raw.name || raw.email;
+  const isDeactivated =
+    raw.status === 'suspended' || raw.status === 'blocked' || raw.status === 'deactivated';
 
   return {
     id: raw.id,
@@ -53,7 +55,7 @@ function normalizeAdmin(raw: RawBackendAdmin): AdminAccount {
     role: primaryRole,
     additionalRoles,
     department: profile?.department || raw.department || 'Governance',
-    status: raw.status || 'active',
+    status: isDeactivated ? 'deactivated' : 'active',
     privileges: roles.length > 0 ? roles : [primaryRole, ...additionalRoles],
     createdAt: raw.createdAt || new Date().toISOString(),
     phoneNumber: raw.phone || raw.phoneNumber,
@@ -127,13 +129,13 @@ export const adminService = {
       }
     }
 
-    const res = await apiClient<RawBackendAdmin | { admin?: RawBackendAdmin }>('/admin/admins', {
+    const res = await apiClient<unknown>('/admin/admins', {
       method: 'POST',
       body: JSON.stringify(bodyPayload),
     });
 
-    const raw = 'admin' in res && res.admin ? res.admin : (res as RawBackendAdmin);
-    return normalizeAdmin(raw);
+    const raw = unwrapData<RawBackendAdmin>(res, 'admin');
+    return normalizeAdmin(isRecord(raw) ? raw : (raw as RawBackendAdmin));
   },
 
   async updateAdmin(id: string, payload: UpdateAdminPayload): Promise<AdminAccount> {
@@ -165,16 +167,17 @@ export const adminService = {
       bodyPayload.department = payload.department.trim();
     }
 
-    const res = await apiClient<RawBackendAdmin | { admin?: RawBackendAdmin }>(
-      `/admin/admins/${id}`,
-      {
-        method: 'PATCH',
-        body: JSON.stringify(bodyPayload),
-      }
-    );
+    if (payload.status) {
+      bodyPayload.status = payload.status;
+    }
 
-    const raw = 'admin' in res && res.admin ? res.admin : (res as RawBackendAdmin);
-    return normalizeAdmin(raw);
+    const res = await apiClient<unknown>(`/admin/admins/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(bodyPayload),
+    });
+
+    const raw = unwrapData<RawBackendAdmin>(res, 'admin');
+    return normalizeAdmin(isRecord(raw) ? raw : (raw as RawBackendAdmin));
   },
 
   async deleteAdmin(id: string): Promise<void> {

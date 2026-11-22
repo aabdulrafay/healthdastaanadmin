@@ -155,7 +155,7 @@ export function MergeHistoryModal({
           <form onSubmit={handleSearch} className="flex gap-2 items-center">
             <div className="flex-1">
               <Input
-                placeholder="Enter Patient Record UUID to view full identity correction trail..."
+                placeholder="Enter Patient Record Identifier to view full identity correction trail..."
                 value={patientIdInput}
                 onChange={(e) => setPatientIdInput(e.target.value)}
               />
@@ -179,7 +179,7 @@ export function MergeHistoryModal({
                 <p>
                   {activePatientId
                     ? `No identity corrections or merge actions recorded for patient ID ${activePatientId}.`
-                    : 'Enter a Patient UUID above to inspect merge and correction history.'}
+                    : 'Enter a Patient Identifier above to inspect merge and correction history.'}
                 </p>
               </div>
             ) : (
@@ -262,7 +262,7 @@ export function MergeHistoryModal({
         onClose={() => setIsUndoConfirmOpen(false)}
         onConfirm={handleExecuteUndo}
         title="Confirm Patient Merge Reversal"
-        description={`Are you sure you want to reverse merge action (${selectedRecordToUndo?.id})? The original patient profile will be reactivated, and moved clinical records, prescriptions, and unique identifiers will be transactionally returned to their pre-merge state.`}
+        description={`Are you sure you want to reverse this patient merge? The original patient profile will be reactivated, and moved clinical records, prescriptions, and unique identifiers will be transactionally returned to their pre-merge state.`}
         confirmLabel="Execute Reversal"
         type="danger"
         requireReason={true}
