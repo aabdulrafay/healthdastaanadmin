@@ -67,6 +67,11 @@ const SYNTHETIC_MERGE_HISTORY = [
 
 test.describe('M3 Identity Management End-to-End Workflows', () => {
   test.beforeEach(async ({ page }) => {
+    test.skip(
+      !process.env.TEST_ADMIN_EMAIL || !process.env.TEST_ADMIN_PASSWORD,
+      'Skipping authenticated M3 Identity workflows: TEST_ADMIN_EMAIL / TEST_ADMIN_PASSWORD not set'
+    );
+
     // If running without live backend credentials, mock authentication endpoint and shell telemetry
     if (!process.env.TEST_ADMIN_EMAIL) {
       await page.route('**/api/proxy/auth/login', async (route) => {
