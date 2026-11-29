@@ -91,4 +91,19 @@ describe('authService', () => {
     expect(storage.getAccessToken()).toBeNull();
     expect(storage.getUser()).toBeNull();
   });
+
+  it('fetches flat /auth/me user summary cleanly in getCurrentUser', async () => {
+    vi.spyOn(apiClientModule, 'apiClient').mockResolvedValueOnce({
+      id: 'adm_flat_1',
+      email: 'master.admin@healthdastaan.com',
+      fullName: 'Master Admin',
+      roles: ['admin', 'super_admin'],
+    });
+
+    const user = await authService.getCurrentUser();
+    expect(user).not.toBeNull();
+    expect(user?.id).toBe('adm_flat_1');
+    expect(user?.role).toBe('super_admin');
+    expect(user?.email).toBe('master.admin@healthdastaan.com');
+  });
 });

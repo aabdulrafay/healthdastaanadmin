@@ -23,6 +23,8 @@ interface RawUserItem {
     familyName?: string;
     registrationNumber?: string;
     category?: string;
+    verified?: boolean;
+    verificationStatus?: string;
   } | null;
   fullName?: string;
   activeSessionsCount?: number;
@@ -68,10 +70,12 @@ function normalizeUser(item: RawUserItem): User {
   }
 
   const verificationStatus: VerificationStatus =
-    role === 'practitioner'
-      ? item.status === 'active'
+    role === 'practitioner' || role === 'both'
+      ? item.practitioner?.verified && item.practitioner?.verificationStatus === 'approved'
         ? 'verified'
-        : 'pending'
+        : item.practitioner?.verificationStatus === 'rejected'
+          ? 'rejected'
+          : 'pending'
       : role === 'admin'
         ? 'verified'
         : 'unverified';
