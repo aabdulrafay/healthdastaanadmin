@@ -100,8 +100,8 @@ test.describe('HealthDastaan Admin Smoke Suite', () => {
 
   test('Authenticates and loads the clinical command dashboard shell', async ({ page }) => {
     test.skip(
-      !TEST_ADMIN_EMAIL || !TEST_ADMIN_PASSWORD,
-      'Skipping authenticated test: credentials not set'
+      !process.env.TEST_ADMIN_EMAIL || !process.env.TEST_ADMIN_PASSWORD,
+      'Skipping live authenticated test: TEST_ADMIN_EMAIL / TEST_ADMIN_PASSWORD not set'
     );
     await page.goto('/login');
 
@@ -111,9 +111,9 @@ test.describe('HealthDastaan Admin Smoke Suite', () => {
     await page.getByRole('button', { name: /Sign In to Console/i }).click();
 
     // Verify redirected to Dashboard
-    await expect(page).toHaveURL(/\/(#.*)?$/);
+    await expect(page).toHaveURL(/\/(#.*)?$/, { timeout: 15000 });
     await expect(page.getByText(/HealthDastaan Services: Running Smoothly/i)).toBeVisible({
-      timeout: 10000,
+      timeout: 15000,
     });
     await expect(page.getByText('Total Registered Users')).toBeVisible();
     await expect(page.getByText('Pending Doctor Verifications')).toBeVisible();
@@ -128,8 +128,8 @@ test.describe('HealthDastaan Admin Smoke Suite', () => {
 
   test('Navigation to modules renders appropriate views', async ({ page }) => {
     test.skip(
-      !TEST_ADMIN_EMAIL || !TEST_ADMIN_PASSWORD,
-      'Skipping authenticated test: credentials not set'
+      !process.env.TEST_ADMIN_EMAIL || !process.env.TEST_ADMIN_PASSWORD,
+      'Skipping live authenticated test: TEST_ADMIN_EMAIL / TEST_ADMIN_PASSWORD not set'
     );
     // Login first
     await page.goto('/login');

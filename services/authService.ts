@@ -151,13 +151,58 @@ export const authService = {
 
   async getCurrentUser(): Promise<AdminUser | null> {
     try {
-      const res = await apiClient<{ user?: AdminUser }>('/auth/me');
+      const res = await apiClient<{
+        user?: AdminUser;
+        id?: string;
+        roles?: string[];
+        role?: string;
+        email?: string;
+        fullName?: string;
+        givenName?: string;
+        familyName?: string;
+        organizations?: AdminUser['organizations'];
+      }>('/auth/me');
+
       if (res && res.user) {
         storage.setUser(res.user);
         return res.user;
       }
+
+      if (res && res.id) {
+        const roles = Array.isArray(res.roles) ? res.roles : res.role ? [res.role] : [];
+        const primaryRole = roles.find((r) => VALID_ADMIN_ROLES.includes(r as AdminRole)) as
+          AdminRole | undefined;
+        if (!primaryRole) {
+          storage.clearAll();
+          return null;
+        }
+        const additionalRoles = roles.filter(
+          (r) => r !== primaryRole && VALID_ADMIN_ROLES.includes(r as AdminRole)
+        ) as AdminRole[];
+
+        const email = res.email || '';
+        const name =
+          (typeof res.fullName === 'string' && res.fullName.trim()) ||
+          (res.givenName ? `${res.givenName} ${res.familyName || ''}`.trim() : '') ||
+          email ||
+          'Administrator';
+
+        const mapped: AdminUser = {
+          id: res.id,
+          name,
+          email,
+          role: primaryRole,
+          additionalRoles,
+          department: 'Platform Administration',
+          createdAt: new Date().toISOString(),
+          lastLoginAt: new Date().toISOString(),
+          organizations: res.organizations,
+        };
+        storage.setUser(mapped);
+        return mapped;
+      }
     } catch {
-      // Fallback to local storage if offline
+      // Fallback to cached user only if network unavailable
     }
     return storage.getUser<AdminUser>();
   },

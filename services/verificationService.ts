@@ -5,140 +5,133 @@ import {
 } from '@/types/verification';
 import { apiClient, unwrapData, isRecord } from './apiClient';
 
-interface RawBackendPractitionerUser {
+interface RawBackendCredential {
   id: string;
-  email?: string;
-  phone?: string;
-  role: string;
-  status: 'pending_verification' | 'active' | 'suspended' | 'locked' | 'pending' | 'blocked';
-  blockedReason?: string | null;
-  blockedAt?: string | null;
+  docType?: string;
+  fileKey?: string;
+  fileName?: string;
+  contentType?: string;
+  sizeBytes?: number;
+  status?: string;
   createdAt?: string;
-  practitioner?: {
-    id?: string;
-    givenName?: string;
-    familyName?: string;
-    registrationNumber?: string;
-    category?: string;
-    specialization?: string;
-    medicalCouncilState?: string;
-    clinicHospitalName?: string;
-    clinicAddress?: string;
-    yearsOfExperience?: number;
-    qualifications?: string[];
-    documents?: CredentialDocument[];
+}
+
+interface RawBackendPractitioner {
+  id: string;
+  userId: string;
+  givenName?: string;
+  familyName?: string;
+  registrationNumber?: string;
+  registrationAuthority?: string | null;
+  category?: string;
+  qualification?: string | null;
+  bio?: string | null;
+  verified?: boolean;
+  verificationStatus?: 'pending' | 'approved' | 'rejected';
+  verifiedAt?: string | null;
+  createdAt?: string;
+  user?: {
+    id: string;
+    email?: string | null;
+    phone?: string | null;
+    status?: string;
+    createdAt?: string;
   } | null;
-  fullName?: string;
-  documents?: CredentialDocument[];
+  credentials?: RawBackendCredential[];
 }
 
-interface BackendUserListResponse {
-  items?: RawBackendPractitionerUser[];
-  users?: RawBackendPractitionerUser[];
-  applications?: PractitionerApplication[];
+interface BackendPractitionerListResponse {
+  items?: RawBackendPractitioner[];
+  meta?: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
 }
 
-function mapUserToPractitionerApplication(
-  user: RawBackendPractitionerUser
-): PractitionerApplication {
-  const isApproved = user.status === 'active';
-  const isRejected =
-    user.status === 'blocked' || user.status === 'suspended' || user.status === 'locked';
-  const status: ApplicationStatus = isApproved ? 'approved' : isRejected ? 'rejected' : 'pending';
+function mapCredential(c: RawBackendCredential): CredentialDocument {
+  const statusMap: Record<string, CredentialDocument['status']> = {
+    approved: 'valid',
+    rejected: 'suspicious',
+    pending: 'pending_review',
+  };
+  return {
+    id: c.id,
+    name: c.fileName || c.docType || 'Credential Document',
+    type: (c.docType as CredentialDocument['type']) || 'pmdc_license',
+    fileUrl: c.fileKey || '',
+    fileSizeBytes: c.sizeBytes || 0,
+    uploadedAt: c.createdAt || new Date().toISOString(),
+    status: statusMap[c.status || 'pending'] || 'pending_review',
+  };
+}
 
-  const p = user.practitioner;
+function mapPractitionerToApplication(prac: RawBackendPractitioner): PractitionerApplication {
+  const isApproved = prac.verified === true && prac.verificationStatus === 'approved';
+  const status: ApplicationStatus = isApproved
+    ? 'approved'
+    : prac.verificationStatus === 'rejected'
+      ? 'rejected'
+      : 'pending';
+
   const fullName =
-    p?.givenName && p?.familyName
-      ? `${p.givenName} ${p.familyName}`.trim()
-      : user.fullName || user.email || 'Practitioner Applicant';
-
-  const pmdcNumber = p?.registrationNumber || 'PMDC-PENDING';
-  const specialization = p?.category || p?.specialization || 'General Practitioner';
-  const medicalCouncilState = p?.medicalCouncilState || 'Pakistan Medical & Dental Council (PMDC)';
-  const clinicHospitalName = p?.clinicHospitalName || '';
-  const clinicAddress = p?.clinicAddress || '';
-  const yearsOfExperience = p?.yearsOfExperience ?? 0;
-  const qualifications = p?.qualifications || [];
-
-  const documents: CredentialDocument[] = Array.isArray(p?.documents)
-    ? (p.documents as CredentialDocument[])
-    : Array.isArray(user?.documents)
-      ? (user.documents as CredentialDocument[])
-      : [];
+    [prac.givenName, prac.familyName].filter(Boolean).join(' ').trim() ||
+    prac.user?.email ||
+    'Practitioner Applicant';
 
   return {
-    id: user.id,
-    userId: user.id,
+    id: prac.id,
+    userId: prac.userId,
     fullName,
-    email: user.email || '',
-    phone: user.phone || '',
-    pmdcNumber,
-    specialization,
-    qualifications,
-    medicalCouncilState,
-    clinicHospitalName,
-    clinicAddress,
-    yearsOfExperience,
+    email: prac.user?.email || '',
+    phone: prac.user?.phone || '',
+    pmdcNumber: prac.registrationNumber || 'PENDING',
+    specialization: prac.category || 'general_physician',
+    qualifications: prac.qualification
+      ? prac.qualification
+          .split(',')
+          .map((q) => q.trim())
+          .filter(Boolean)
+      : [],
+    medicalCouncilState: prac.registrationAuthority || 'Pakistan Medical & Dental Council (PMDC)',
+    clinicHospitalName: '',
+    clinicAddress: '',
+    yearsOfExperience: 0,
     status,
-    submittedAt: user.createdAt || new Date().toISOString(),
-    reviewedAt: isApproved || isRejected ? user.blockedAt || new Date().toISOString() : undefined,
-    rejectionReason: user.blockedReason || undefined,
-    documents,
+    submittedAt: prac.createdAt || prac.user?.createdAt || new Date().toISOString(),
+    reviewedAt: prac.verifiedAt || undefined,
+    documents: Array.isArray(prac.credentials) ? prac.credentials.map(mapCredential) : [],
+    notes: prac.bio || undefined,
   };
 }
 
 export const verificationService = {
   async getApplications(statusFilter?: string): Promise<PractitionerApplication[]> {
-    try {
-      // 1. Try dedicated practitioner-verifications endpoint if provided by backend
-      try {
-        const dedicatedRes = await apiClient<BackendUserListResponse>(
-          statusFilter && statusFilter !== 'all'
-            ? `/admin/practitioner-verifications?status=${statusFilter}`
-            : '/admin/practitioner-verifications'
-        );
-        if (dedicatedRes && Array.isArray(dedicatedRes.applications)) {
-          return dedicatedRes.applications;
-        }
-      } catch {
-        // Fallback to primary live users endpoint filtered by practitioner
-      }
-
-      // 2. Query live backend database: GET /v1/admin/users?role=practitioner
-      const query = new URLSearchParams();
-      query.set('role', 'practitioner');
-      query.set('limit', '100');
-
-      if (statusFilter && statusFilter !== 'all') {
-        if (statusFilter === 'approved') query.set('status', 'active');
-        else if (statusFilter === 'pending') query.set('status', 'pending_verification');
-        else if (statusFilter === 'rejected') query.set('status', 'blocked');
-      }
-
-      const res = await apiClient<BackendUserListResponse>(`/admin/users?${query.toString()}`);
-      const rawUsers = res?.items || res?.users;
-
-      if (Array.isArray(rawUsers) && rawUsers.length > 0) {
-        let mapped = rawUsers.map(mapUserToPractitionerApplication);
-        if (statusFilter && statusFilter !== 'all') {
-          mapped = mapped.filter((app) => app.status === statusFilter);
-        }
-        return mapped;
-      }
-
-      return [];
-    } catch {
-      return [];
+    const query = new URLSearchParams();
+    query.set('limit', '100');
+    if (
+      statusFilter &&
+      statusFilter !== 'all' &&
+      ['pending', 'approved', 'rejected'].includes(statusFilter)
+    ) {
+      query.set('verificationStatus', statusFilter);
     }
+
+    const res = await apiClient<BackendPractitionerListResponse>(
+      `/admin/practitioners?${query.toString()}`
+    );
+    const items = Array.isArray(res?.items) ? res.items : [];
+    return items.map(mapPractitionerToApplication);
   },
 
   async getApplicationById(id: string): Promise<PractitionerApplication | null> {
     try {
-      const res = await apiClient<unknown>(`/admin/users/${id}`);
+      const res = await apiClient<unknown>(`/admin/practitioners/${encodeURIComponent(id)}`);
       if (!res) return null;
-      const raw = unwrapData<RawBackendPractitionerUser>(res, 'user');
+      const raw = unwrapData<RawBackendPractitioner>(res);
       if (isRecord(raw) && raw.id) {
-        return mapUserToPractitionerApplication(raw as RawBackendPractitionerUser);
+        return mapPractitionerToApplication(raw as RawBackendPractitioner);
       }
       return null;
     } catch {
@@ -151,38 +144,21 @@ export const verificationService = {
     adminName: string,
     notes?: string
   ): Promise<PractitionerApplication> {
-    // Direct backend mutation: PATCH /v1/admin/users/:id/status
-    await apiClient(`/admin/users/${id}/status`, {
+    await apiClient(`/admin/practitioners/${encodeURIComponent(id)}/verification`, {
       method: 'PATCH',
       body: JSON.stringify({
-        status: 'active',
-        reason: notes || `Approved PMDC license credentials by ${adminName}`,
+        status: 'approved',
+        reason: notes || `Verified against licensing registry by ${adminName}`,
       }),
     });
 
     const refreshed = await this.getApplicationById(id);
-    if (refreshed) return refreshed;
-
-    return {
-      id,
-      userId: id,
-      fullName: 'Practitioner',
-      email: '',
-      phone: '',
-      pmdcNumber: 'PMDC-VERIFIED',
-      specialization: 'Specialist',
-      qualifications: ['MBBS'],
-      medicalCouncilState: 'PMDC',
-      clinicHospitalName: 'HealthDastaan Network',
-      clinicAddress: 'Pakistan',
-      yearsOfExperience: 5,
-      status: 'approved',
-      submittedAt: new Date().toISOString(),
-      reviewedAt: new Date().toISOString(),
-      reviewedByAdminName: adminName,
-      notes,
-      documents: [],
-    };
+    if (!refreshed) {
+      throw new Error(
+        'Practitioner approved on backend, but refreshed details could not be loaded.'
+      );
+    }
+    return refreshed;
   },
 
   async rejectApplication(
@@ -190,40 +166,26 @@ export const verificationService = {
     reason: string,
     category:
       'invalid_pmdc' | 'expired_credentials' | 'name_mismatch' | 'forged_document' | 'other',
-    adminName: string
+    _adminName: string
   ): Promise<PractitionerApplication> {
-    // Direct backend mutation: PATCH /v1/admin/users/:id/status
-    await apiClient(`/admin/users/${id}/status`, {
+    await apiClient(`/admin/practitioners/${encodeURIComponent(id)}/verification`, {
       method: 'PATCH',
       body: JSON.stringify({
-        status: 'blocked',
+        status: 'rejected',
         reason: `[${category.toUpperCase()}] ${reason}`,
       }),
     });
 
     const refreshed = await this.getApplicationById(id);
-    if (refreshed) return refreshed;
-
+    if (!refreshed) {
+      throw new Error(
+        'Practitioner rejected on backend, but refreshed details could not be loaded.'
+      );
+    }
     return {
-      id,
-      userId: id,
-      fullName: 'Practitioner',
-      email: '',
-      phone: '',
-      pmdcNumber: 'PMDC-REJECTED',
-      specialization: 'Specialist',
-      qualifications: ['MBBS'],
-      medicalCouncilState: 'PMDC',
-      clinicHospitalName: 'HealthDastaan Network',
-      clinicAddress: 'Pakistan',
-      yearsOfExperience: 5,
-      status: 'rejected',
-      submittedAt: new Date().toISOString(),
-      reviewedAt: new Date().toISOString(),
-      reviewedByAdminName: adminName,
+      ...refreshed,
       rejectionReason: reason,
       rejectionCategory: category,
-      documents: [],
     };
   },
 };
