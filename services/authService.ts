@@ -169,14 +169,9 @@ export const authService = {
       }
 
       if (res && res.id) {
-        const roles = Array.isArray(res.roles)
-          ? res.roles
-          : res.role
-            ? [res.role]
-            : [];
-        const primaryRole = roles.find((r) =>
-          VALID_ADMIN_ROLES.includes(r as AdminRole)
-        ) as AdminRole | undefined;
+        const roles = Array.isArray(res.roles) ? res.roles : res.role ? [res.role] : [];
+        const primaryRole = roles.find((r) => VALID_ADMIN_ROLES.includes(r as AdminRole)) as
+          AdminRole | undefined;
         if (!primaryRole) {
           storage.clearAll();
           return null;
