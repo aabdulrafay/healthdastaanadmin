@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-const SAFE_PATH_SEGMENT_REGEX = /^[a-zA-Z0-9_\-]+$/;
+const SAFE_PATH_SEGMENT_REGEX = /^[a-zA-Z0-9_\-.]+$/;
 const PROHIBITED_SUBSTRINGS = [
   '..',
   './',
@@ -19,7 +19,12 @@ function isSafePath(pathSegments: string[]): boolean {
   if (!Array.isArray(pathSegments) || pathSegments.length === 0) return false;
 
   for (const segment of pathSegments) {
-    if (!segment || !SAFE_PATH_SEGMENT_REGEX.test(segment)) {
+    if (
+      !segment ||
+      segment.startsWith('.') ||
+      segment.endsWith('.') ||
+      !SAFE_PATH_SEGMENT_REGEX.test(segment)
+    ) {
       return false;
     }
     const lower = segment.toLowerCase();
@@ -35,7 +40,7 @@ function isSafePath(pathSegments: string[]): boolean {
 function getTargetUrl(subPath: string, search: string): string {
   const internal = process.env.INTERNAL_API_BASE_URL;
   const baseUrl =
-    internal && !internal.includes('backend:3000') && !internal.includes('localhost:3000')
+    internal && !internal.includes('backend:3000')
       ? internal
       : process.env.NEXT_PUBLIC_API_BASE_URL ||
         process.env.NEXT_PUBLIC_API_URL ||
