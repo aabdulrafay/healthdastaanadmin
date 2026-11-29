@@ -67,9 +67,7 @@ function mapCredential(c: RawBackendCredential): CredentialDocument {
   };
 }
 
-function mapPractitionerToApplication(
-  prac: RawBackendPractitioner
-): PractitionerApplication {
+function mapPractitionerToApplication(prac: RawBackendPractitioner): PractitionerApplication {
   const isApproved = prac.verified === true && prac.verificationStatus === 'approved';
   const status: ApplicationStatus = isApproved
     ? 'approved'
@@ -91,10 +89,12 @@ function mapPractitionerToApplication(
     pmdcNumber: prac.registrationNumber || 'PENDING',
     specialization: prac.category || 'general_physician',
     qualifications: prac.qualification
-      ? prac.qualification.split(',').map((q) => q.trim()).filter(Boolean)
+      ? prac.qualification
+          .split(',')
+          .map((q) => q.trim())
+          .filter(Boolean)
       : [],
-    medicalCouncilState:
-      prac.registrationAuthority || 'Pakistan Medical & Dental Council (PMDC)',
+    medicalCouncilState: prac.registrationAuthority || 'Pakistan Medical & Dental Council (PMDC)',
     clinicHospitalName: '',
     clinicAddress: '',
     yearsOfExperience: 0,
@@ -154,7 +154,9 @@ export const verificationService = {
 
     const refreshed = await this.getApplicationById(id);
     if (!refreshed) {
-      throw new Error('Practitioner approved on backend, but refreshed details could not be loaded.');
+      throw new Error(
+        'Practitioner approved on backend, but refreshed details could not be loaded.'
+      );
     }
     return refreshed;
   },
@@ -163,11 +165,7 @@ export const verificationService = {
     id: string,
     reason: string,
     category:
-      | 'invalid_pmdc'
-      | 'expired_credentials'
-      | 'name_mismatch'
-      | 'forged_document'
-      | 'other',
+      'invalid_pmdc' | 'expired_credentials' | 'name_mismatch' | 'forged_document' | 'other',
     _adminName: string
   ): Promise<PractitionerApplication> {
     await apiClient(`/admin/practitioners/${encodeURIComponent(id)}/verification`, {
@@ -180,7 +178,9 @@ export const verificationService = {
 
     const refreshed = await this.getApplicationById(id);
     if (!refreshed) {
-      throw new Error('Practitioner rejected on backend, but refreshed details could not be loaded.');
+      throw new Error(
+        'Practitioner rejected on backend, but refreshed details could not be loaded.'
+      );
     }
     return {
       ...refreshed,

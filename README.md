@@ -4,7 +4,6 @@ HealthDastaan Admin is the mission-critical clinical administration and platform
 
 ---
 
-
 ## 1. Architecture & Design Principles
 
 - **Framework:** Next.js 16 (App Router) with TypeScript & React 19
