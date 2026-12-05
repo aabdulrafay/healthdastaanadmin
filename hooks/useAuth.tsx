@@ -11,7 +11,6 @@ import React, {
 import { useRouter } from 'next/navigation';
 import { AdminRole, AdminUser, LoginCredentials } from '@/types/auth';
 import { authService } from '@/services/authService';
-import { storage } from '@/lib/storage';
 import { ROLE_CONFIGS } from '@/lib/constants';
 
 interface AuthContextType {
@@ -32,16 +31,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const router = useRouter();
 
-  const initAuth = useCallback(() => {
+  const initAuth = useCallback(async () => {
     try {
-      const storedUser = storage.getUser<AdminUser>();
-      const token = storage.getAccessToken();
-
-      if (storedUser && token) {
-        setUser(storedUser);
-      } else {
-        setUser(null);
-      }
+      const liveUser = await authService.getCurrentUser();
+      setUser(liveUser);
     } catch {
       setUser(null);
     } finally {
@@ -50,7 +43,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    initAuth();
+    void initAuth();
   }, [initAuth]);
 
   const login = async (credentials: LoginCredentials): Promise<AdminUser> => {

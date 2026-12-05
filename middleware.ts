@@ -59,6 +59,7 @@ function redirectToLogin(request: NextRequest) {
   const loginUrl = new URL('/login', request.url);
   const response = NextResponse.redirect(loginUrl);
   response.cookies.delete('hd_admin_token');
+  response.cookies.delete('hd_admin_refresh');
   return response;
 }
 

@@ -71,7 +71,7 @@ function normalizeUser(item: RawUserItem): User {
 
   const verificationStatus: VerificationStatus =
     role === 'practitioner' || role === 'both'
-      ? item.practitioner?.verified && item.practitioner?.verificationStatus === 'approved'
+      ? item.practitioner?.verificationStatus === 'approved'
         ? 'verified'
         : item.practitioner?.verificationStatus === 'rejected'
           ? 'rejected'

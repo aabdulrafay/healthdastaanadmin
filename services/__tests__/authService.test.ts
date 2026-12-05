@@ -29,8 +29,8 @@ describe('authService', () => {
 
     expect(res.user).toBeDefined();
     expect(res.user.role).toBe('super_admin');
-    expect(res.tokens.accessToken).toBe('test_access_token_123');
-    expect(storage.getAccessToken()).toBe('test_access_token_123');
+    expect(res.tokens.accessToken).toBe('');
+    expect(storage.getAccessToken()).toBeNull();
     expect(storage.getUser()).toEqual(res.user);
   });
 

@@ -107,13 +107,13 @@ export default function DashboardPage() {
             <div className="space-y-2.5">
               <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/10 backdrop-blur-md text-xs font-semibold text-[#8EF3E2] border border-white/15 shadow-xs">
                 <span className="w-2 h-2 rounded-full bg-[#0ED2B0] animate-pulse shadow-[0_0_8px_#0ED2B0]" />
-                <span>All HealthDastaan Services: Running Smoothly</span>
+                <span>Administrative Governance Console</span>
               </div>
               <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
                 Welcome, {user?.name || 'Administrator'}
               </h2>
               <p className="text-xs sm:text-sm text-[#CADBF9] max-w-xl leading-relaxed">
-                All core platform systems are running smoothly. You have{' '}
+                All governance modules are connected via BFF proxy. You have{' '}
                 <strong className="text-white underline font-semibold">
                   {pendingVerifications.length} doctor application
                   {pendingVerifications.length === 1 ? '' : 's'}
@@ -302,55 +302,14 @@ export default function DashboardPage() {
                   </div>
                 </div>
                 <Badge variant="emerald" size="sm" dot>
-                  Healthy (99.98% Uptime)
+                  Live BFF Connected
                 </Badge>
               </div>
 
-              <div className="space-y-4">
-                {/* Telemetry Item 1 */}
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs font-medium">
-                    <span className="text-[#121D27] dark:text-[#F1F5F9]">
-                      Video & Audio Teleconsultation Service
-                    </span>
-                    <span className="text-[#00875A] dark:text-[#10B981] font-bold">
-                      18ms • Optimal
-                    </span>
-                  </div>
-                  <div className="w-full h-2 rounded-full bg-slate-100 dark:bg-[#1E3046] overflow-hidden">
-                    <div className="h-full rounded-full bg-gradient-to-r from-[#002654] via-[#00A896] to-[#00875A] w-[95%]" />
-                  </div>
-                </div>
-
-                {/* Telemetry Item 2 */}
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs font-medium">
-                    <span className="text-[#121D27] dark:text-[#F1F5F9]">
-                      Prescription AI & Document Scanner
-                    </span>
-                    <span className="text-[#00A896] dark:text-[#0ED2B0] font-bold">
-                      42ms • Stable
-                    </span>
-                  </div>
-                  <div className="w-full h-2 rounded-full bg-slate-100 dark:bg-[#1E3046] overflow-hidden">
-                    <div className="h-full rounded-full bg-gradient-to-r from-[#002654] to-[#00A896] w-[82%]" />
-                  </div>
-                </div>
-
-                {/* Telemetry Item 3 */}
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs font-medium">
-                    <span className="text-[#121D27] dark:text-[#F1F5F9]">
-                      Mobile Banking & Payments
-                    </span>
-                    <span className="text-amber-600 dark:text-amber-400 font-bold">
-                      Scheduled Maintenance
-                    </span>
-                  </div>
-                  <div className="w-full h-2 rounded-full bg-slate-100 dark:bg-[#1E3046] overflow-hidden">
-                    <div className="h-full rounded-full bg-amber-500 w-[20%]" />
-                  </div>
-                </div>
+              <div className="rounded-xl border border-dashed border-slate-200 dark:border-[#1E3046] p-4 text-xs text-[#434750] dark:text-[#94A3B8]">
+                Real-time microservice latency telemetry will appear here once{' '}
+                <code className="font-mono">/v1/admin/metrics</code> is added to the backend
+                contract. Live governance counts above are fetched directly from the backend.
               </div>
             </div>
           </div>

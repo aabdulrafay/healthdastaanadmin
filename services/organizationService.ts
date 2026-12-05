@@ -170,7 +170,7 @@ export const organizationService = {
     try {
       const query = new URLSearchParams();
       if (params.search) query.set('search', params.search);
-      if (params.type && params.type !== 'all') query.set('type', params.type);
+      // Backend ListOrganizationsQueryDto rejects unknown 'type' param; filter client-side if set
       if (params.status && params.status !== 'all') query.set('status', params.status);
       if (params.page) query.set('page', String(params.page));
       if (params.limit) query.set('limit', String(params.limit));
@@ -212,10 +212,16 @@ export const organizationService = {
 
         const orgList = res as BackendOrganizationListResponse;
         if ('items' in orgList && Array.isArray(orgList.items)) {
-          const organizations = orgList.items.map(normalizeOrganization);
+          let organizations = orgList.items.map(normalizeOrganization);
+          if (params.type && params.type !== 'all') {
+            organizations = organizations.filter((o) => o.typeCode === params.type);
+          }
           return {
             organizations,
-            total: orgList.meta?.total ?? organizations.length,
+            total:
+              params.type && params.type !== 'all'
+                ? organizations.length
+                : (orgList.meta?.total ?? organizations.length),
           };
         }
 

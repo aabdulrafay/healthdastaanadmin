@@ -65,18 +65,32 @@ function normalizeAuditLog(raw: RawBackendAuditLog): AuditLog {
 }
 
 export const auditService = {
-  async getAuditLogs(params: AuditFilterParams = {}): Promise<{ logs: AuditLog[]; total: number }> {
+  async getAuditLogs(
+    params: AuditFilterParams & { limit?: number; page?: number } = {}
+  ): Promise<{ logs: AuditLog[]; total: number }> {
     try {
       const query = new URLSearchParams();
       if (params.action && params.action !== 'all') query.set('actionCode', params.action);
-      if (params.severity && params.severity !== 'all') query.set('severity', params.severity);
-      if (params.status && params.status !== 'all') query.set('status', params.status);
-      if (params.actorSearch) query.set('actorUserId', params.actorSearch);
+      if (params.page) query.set('page', String(params.page));
+      if (params.limit) query.set('limit', String(params.limit));
+      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+      if (params.actorSearch && uuidRegex.test(params.actorSearch.trim())) {
+        query.set('actorUserId', params.actorSearch.trim());
+      }
 
       const res = await apiClient<BackendAuditResponse>(`/admin/audit-logs?${query.toString()}`);
 
       if (res && Array.isArray(res.items)) {
-        const logs = res.items.map(normalizeAuditLog);
+        let logs = res.items.map(normalizeAuditLog);
+        if (params.actorSearch && !uuidRegex.test(params.actorSearch.trim())) {
+          const q = params.actorSearch.trim().toLowerCase();
+          logs = logs.filter(
+            (l) =>
+              l.actor.name.toLowerCase().includes(q) ||
+              l.actor.email.toLowerCase().includes(q) ||
+              l.description.toLowerCase().includes(q)
+          );
+        }
         return {
           logs,
           total: res.meta?.total ?? logs.length,
