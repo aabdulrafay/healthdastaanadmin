@@ -37,9 +37,20 @@ export function ConfirmDialog({
   const [error, setError] = useState('');
 
   const handleConfirm = async () => {
-    if (requireReason && !reason.trim()) {
-      setError('A reason is required to perform this administrative action.');
-      return;
+    if (requireReason) {
+      const trimmed = reason.trim();
+      if (!trimmed) {
+        setError('A reason is required to perform this administrative action.');
+        return;
+      }
+      if (trimmed.length < 5) {
+        setError('Please provide an explanatory reason of at least 5 characters.');
+        return;
+      }
+      if (trimmed.length > 500) {
+        setError('Reason must not exceed 500 characters.');
+        return;
+      }
     }
     setError('');
     await onConfirm(reason);
@@ -54,19 +65,19 @@ export function ConfirmDialog({
 
   const iconConfig = {
     danger: {
-      icon: <AlertTriangle className="w-6 h-6 text-[#BA1A1A]" />,
-      bg: 'bg-red-50',
-      border: 'border-red-200',
+      icon: <AlertTriangle className="w-5 h-5 text-[#BA1A1A] dark:text-[#FF6B6B]" />,
+      bg: 'bg-red-50/80 dark:bg-red-950/30',
+      border: 'border-red-200/80 dark:border-red-800/40',
     },
     warning: {
-      icon: <AlertCircle className="w-6 h-6 text-amber-600" />,
-      bg: 'bg-amber-50',
-      border: 'border-amber-200',
+      icon: <AlertCircle className="w-5 h-5 text-amber-600 dark:text-amber-400" />,
+      bg: 'bg-amber-50/80 dark:bg-amber-950/30',
+      border: 'border-amber-200/80 dark:border-amber-800/40',
     },
     info: {
-      icon: <Info className="w-6 h-6 text-[#00A896]" />,
-      bg: 'bg-cyan-50',
-      border: 'border-cyan-200',
+      icon: <Info className="w-5 h-5 text-[#00A896] dark:text-[#0ED2B0]" />,
+      bg: 'bg-cyan-50/80 dark:bg-cyan-950/30',
+      border: 'border-cyan-200/80 dark:border-cyan-800/40',
     },
   }[type];
 
@@ -95,19 +106,21 @@ export function ConfirmDialog({
       <div className="space-y-4">
         <div
           className={cn(
-            'p-4 rounded-xl border flex items-start gap-3.5',
+            'p-4 rounded-xl border flex items-start gap-3.5 shadow-xs',
             iconConfig.bg,
             iconConfig.border
           )}
         >
           <div className="shrink-0 mt-0.5">{iconConfig.icon}</div>
-          <p className="text-sm text-[#121D27] leading-relaxed">{description}</p>
+          <p className="text-sm text-[#121D27] dark:text-[#F1F5F9] leading-relaxed font-medium">
+            {description}
+          </p>
         </div>
 
         {requireReason && (
           <div className="space-y-1.5">
-            <label className="block text-xs font-semibold uppercase tracking-wider text-[#434750]">
-              Reason / Justification <span className="text-[#BA1A1A]">*</span>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-[#434750] dark:text-[#CBD5E1] pl-0.5">
+              Reason / Justification <span className="text-[#BA1A1A] dark:text-[#FF6B6B]">*</span>
             </label>
             <textarea
               value={reason}
@@ -117,9 +130,13 @@ export function ConfirmDialog({
               }}
               rows={3}
               placeholder={reasonPlaceholder}
-              className="w-full p-3 text-sm rounded-lg border border-slate-300 focus:outline-none focus:border-[#00A896] focus:ring-2 focus:ring-[#00A896]/20 transition-colors"
+              className="w-full p-3 text-sm rounded-xl border border-slate-200 dark:border-[#1E3046] bg-slate-50/60 dark:bg-[#111C2A] text-[#121D27] dark:text-[#F1F5F9] focus:bg-white dark:focus:bg-[#111C2A] focus:outline-none focus:border-[#00A896] dark:focus:border-[#00B4D8] focus:ring-4 focus:ring-[#00A896]/15 dark:focus:ring-[#00B4D8]/20 transition-all duration-200 ease-out"
             />
-            {error && <p className="text-xs text-[#BA1A1A] font-medium">{error}</p>}
+            {error && (
+              <p className="text-xs text-[#BA1A1A] dark:text-[#FF6B6B] font-medium pl-0.5">
+                {error}
+              </p>
+            )}
           </div>
         )}
       </div>

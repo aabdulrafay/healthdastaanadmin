@@ -3,6 +3,7 @@ import { AdminRole } from './auth';
 export interface AdminAccount {
   id: string;
   name: string;
+  fullName?: string;
   email: string;
   role: AdminRole;
   additionalRoles: AdminRole[];
@@ -13,20 +14,26 @@ export interface AdminAccount {
   lastLoginAt?: string;
   createdByAdminName?: string;
   phoneNumber?: string;
+  phone?: string;
 }
 
 export interface CreateAdminPayload {
-  name: string;
+  fullName?: string;
+  name?: string;
   email: string;
   role: AdminRole;
   additionalRoles?: AdminRole[];
   department: string;
   temporaryPassword?: string;
-  privileges: string[];
+  password?: string;
+  privileges?: string[];
   phoneNumber?: string;
+  phone?: string;
+  isSuperAdmin?: boolean;
 }
 
 export interface UpdateAdminPayload {
+  fullName?: string;
   name?: string;
   role?: AdminRole;
   additionalRoles?: AdminRole[];
@@ -34,4 +41,6 @@ export interface UpdateAdminPayload {
   status?: 'active' | 'suspended' | 'deactivated';
   privileges?: string[];
   phoneNumber?: string;
+  phone?: string;
+  isSuperAdmin?: boolean;
 }

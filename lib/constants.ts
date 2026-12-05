@@ -34,31 +34,32 @@ export const ROLE_CONFIGS: Record<AdminRole, RoleConfig> = {
       '/feature-flags',
       '/audit-logs',
       '/admins',
+      '/identity',
     ],
   },
   verification_admin: {
     label: 'Verification Admin',
     badgeColor: 'bg-[#006B5F]/15 text-[#006B5F] border-[#006B5F]/30',
     description: 'Manages doctor credentials, PMDC validity, and clinic licensing reviews.',
-    accessibleRoutes: ['/', '/verification', '/organizations', '/users'],
+    accessibleRoutes: ['/', '/verification', '/organizations', '/users', '/identity'],
   },
   support_admin: {
     label: 'Support Admin',
     badgeColor: 'bg-[#00A896]/15 text-[#008375] border-[#00A896]/30',
     description: 'Handles patient and doctor accounts, session resets, and user status controls.',
-    accessibleRoutes: ['/', '/users'],
+    accessibleRoutes: ['/', '/users', '/identity'],
   },
   compliance_admin: {
     label: 'Compliance Admin',
     badgeColor: 'bg-[#1b4531]/15 text-[#00875A] border-[#00875A]/30',
     description: 'Inspects regulatory compliance, audit logs, and data integrity.',
-    accessibleRoutes: ['/', '/audit-logs', '/users'],
+    accessibleRoutes: ['/', '/audit-logs', '/identity'],
   },
   api_control_admin: {
     label: 'API Control Admin',
     badgeColor: 'bg-[#1F3D6B]/15 text-[#0B3C78] border-[#1F3D6B]/30',
     description: 'Controls real-time feature flags, rate limits, and endpoint kill-switches.',
-    accessibleRoutes: ['/', '/feature-flags', '/audit-logs'],
+    accessibleRoutes: ['/', '/feature-flags'],
   },
 };
 
@@ -67,7 +68,8 @@ export interface NavItem {
   href: string;
   iconName: string;
   allowedRoles: AdminRole[];
-  badgeCountKey?: 'pendingVerifications' | 'pendingOrganizations' | 'criticalAlerts';
+  badgeCountKey?:
+    'pendingVerifications' | 'pendingOrganizations' | 'criticalAlerts' | 'pendingIdentityTasks';
 }
 
 export const NAV_ITEMS: NavItem[] = [
@@ -87,7 +89,14 @@ export const NAV_ITEMS: NavItem[] = [
     name: 'User Management',
     href: '/users',
     iconName: 'Users',
-    allowedRoles: ['super_admin', 'support_admin', 'verification_admin', 'compliance_admin'],
+    allowedRoles: ['super_admin', 'support_admin', 'verification_admin'],
+  },
+  {
+    name: 'Identity & Merges',
+    href: '/identity',
+    iconName: 'Fingerprint',
+    allowedRoles: ['super_admin', 'verification_admin', 'support_admin', 'compliance_admin'],
+    badgeCountKey: 'pendingIdentityTasks',
   },
   {
     name: 'Practitioner Verification',
@@ -113,7 +122,7 @@ export const NAV_ITEMS: NavItem[] = [
     name: 'Audit Logs',
     href: '/audit-logs',
     iconName: 'ShieldCheck',
-    allowedRoles: ['super_admin', 'compliance_admin', 'api_control_admin'],
+    allowedRoles: ['super_admin', 'compliance_admin'],
   },
   {
     name: 'Admin Governance',

@@ -15,8 +15,8 @@ describe('apiClient', () => {
   it('normalizes network errors into ApiError instances', async () => {
     vi.spyOn(global, 'fetch').mockRejectedValue(new Error('Network connection failed'));
 
-    await expect(apiClient('/test-endpoint')).rejects.toThrow(ApiError);
-    await expect(apiClient('/test-endpoint')).rejects.toThrow('Network connection failed');
+    await expect(apiClient('/admin/users')).rejects.toThrow(ApiError);
+    await expect(apiClient('/admin/users')).rejects.toThrow('Network connection failed');
   });
 
   it('normalizes HTTP 400/500 responses with status and server error message', async () => {
@@ -28,7 +28,7 @@ describe('apiClient', () => {
     } as unknown as Response);
 
     try {
-      await apiClient('/admin/secure');
+      await apiClient('/admin/users');
       expect.fail('Should have thrown an ApiError');
     } catch (err: unknown) {
       expect(err).toBeInstanceOf(ApiError);
@@ -38,57 +38,49 @@ describe('apiClient', () => {
     }
   });
 
-  it('automatically attaches Bearer token from storage', async () => {
-    storage.setAccessToken('mock_bearer_token_123');
+  it('uses BFF credentials: include and never attaches Bearer token from browser JS', async () => {
+    storage.setAccessToken('should_not_be_stored');
 
     const fetchSpy = vi.spyOn(global, 'fetch').mockResolvedValueOnce({
       ok: true,
       status: 200,
-      json: async () => ({ success: true }),
+      json: async () => ({ items: [] }),
     } as unknown as Response);
 
-    await apiClient('/admin/metrics');
+    await apiClient('/admin/users');
 
     expect(fetchSpy).toHaveBeenCalledTimes(1);
-    const headers = fetchSpy.mock.calls[0][1]?.headers as Headers;
-    expect(headers.get('Authorization')).toBe('Bearer mock_bearer_token_123');
+    const opts = fetchSpy.mock.calls[0][1] as RequestInit;
+    const headers = opts.headers as Headers;
+    expect(opts.credentials).toBe('include');
+    expect(headers.get('Authorization')).toBeNull();
+    expect(storage.getAccessToken()).toBeNull();
   });
 
-  it('handles 401 by attempting token refresh and replaying request', async () => {
-    storage.setAccessToken('expired_token');
-    storage.setRefreshToken('valid_refresh_token');
-
+  it('handles 401 by calling BFF /api/proxy/auth/refresh and replaying request', async () => {
     const fetchSpy = vi
       .spyOn(global, 'fetch')
-      // First call: 401 Unauthorized
       .mockResolvedValueOnce({
         ok: false,
         status: 401,
         statusText: 'Unauthorized',
         json: async () => ({ message: 'Token expired' }),
       } as unknown as Response)
-      // Second call: /auth/refresh-token endpoint returns new tokens
       .mockResolvedValueOnce({
         ok: true,
         status: 200,
-        json: async () => ({
-          tokens: {
-            accessToken: 'new_access_token_456',
-            refreshToken: 'new_refresh_token_789',
-          },
-        }),
+        json: async () => ({ ok: true }),
       } as unknown as Response)
-      // Third call: replayed original request succeeds
       .mockResolvedValueOnce({
         ok: true,
         status: 200,
         json: async () => ({ data: 'replayed_success' }),
       } as unknown as Response);
 
-    const result = await apiClient<{ data: string }>('/admin/protected');
+    const result = await apiClient<{ data: string }>('/admin/users');
 
     expect(result.data).toBe('replayed_success');
-    expect(storage.getAccessToken()).toBe('new_access_token_456');
     expect(fetchSpy).toHaveBeenCalledTimes(3);
+    expect(fetchSpy.mock.calls[1][0]).toBe('/api/proxy/auth/refresh');
   });
 });

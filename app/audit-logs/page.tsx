@@ -7,11 +7,12 @@ import { Button } from '@/components/ui/Button';
 import { SearchInput } from '@/components/ui/SearchInput';
 import { Select } from '@/components/ui/Select';
 import { Modal } from '@/components/ui/Modal';
+import { TableDataLoader } from '@/components/ui/DataLoader';
 import { useToast } from '@/hooks/useToast';
 import { auditService } from '@/services/auditService';
 import { AuditLog, AuditSeverity } from '@/types/audit';
-import { formatDate, formatTimeAgo } from '@/lib/utils';
-import { Download, Eye, Terminal } from 'lucide-react';
+import { formatDate, formatTimeAgo, formatActionCode } from '@/lib/utils';
+import { Download, Eye, Terminal, RefreshCw } from 'lucide-react';
 
 export default function AuditLogsPage() {
   const { success, error: toastError } = useToast();
@@ -27,6 +28,7 @@ export default function AuditLogsPage() {
 
   // Selected for payload inspection
   const [inspectLog, setInspectLog] = useState<AuditLog | null>(null);
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
   const fetchLogs = useCallback(async () => {
     setLoading(true);
@@ -44,6 +46,24 @@ export default function AuditLogsPage() {
       setLoading(false);
     }
   }, [actionFilter, severityFilter, searchQuery, toastError]);
+
+  const handleRefresh = async () => {
+    setIsRefreshing(true);
+    try {
+      const res = await auditService.getAuditLogs({
+        action: actionFilter,
+        severity: severityFilter,
+        actorSearch: searchQuery,
+      });
+      setLogs(res.logs);
+      setTotalCount(res.total);
+      success('Logs Updated', 'Latest system activity records loaded.');
+    } catch {
+      toastError('Refresh Failed', 'Unable to refresh audit logs.');
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
 
   useEffect(() => {
     fetchLogs();
@@ -112,25 +132,37 @@ export default function AuditLogsPage() {
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h2 className="text-xl sm:text-2xl font-extrabold text-[#002654] tracking-tight">
-              Regulatory Audit Logs & Event Trace
+            <h2 className="text-xl sm:text-2xl font-extrabold text-[#002654] dark:text-[#E7F2FF] tracking-tight">
+              Activity Logs & Audit History
             </h2>
-            <p className="text-xs text-[#737781] mt-0.5">
-              Cryptographically timestamped compliance records for clinical security and HIPAA/GDPR
-              governance
+            <p className="text-xs text-[#737781] dark:text-[#94A3B8] mt-0.5">
+              Track security events, administrative decisions, and access history
             </p>
           </div>
 
           <div className="flex items-center gap-2.5">
-            <span className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-[#002654] shadow-sm">
-              Total Events: <strong className="text-[#00A896]">{totalCount}</strong>
+            <span className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-white dark:bg-[#111C2A] border border-slate-200 dark:border-[#1E3046] text-[#002654] dark:text-[#ABC7FE] shadow-sm">
+              Total Events:{' '}
+              <strong className="text-[#00A896] dark:text-[#0ED2B0]">{totalCount}</strong>
             </span>
             <Button
               variant="outline"
               size="sm"
+              onClick={handleRefresh}
+              isLoading={isRefreshing}
+              leftIcon={
+                <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
+              }
+              className="bg-white dark:bg-[#111C2A] dark:border-[#1E3046] dark:text-[#ABC7FE] dark:hover:bg-[#162436] shadow-sm"
+            >
+              Refresh
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
               onClick={handleExportCsv}
-              leftIcon={<Download className="w-4 h-4 text-[#002654]" />}
-              className="bg-white"
+              leftIcon={<Download className="w-4 h-4 text-[#002654] dark:text-[#ABC7FE]" />}
+              className="bg-white dark:bg-[#111C2A] dark:border-[#1E3046] dark:text-[#ABC7FE] dark:hover:bg-[#162436] shadow-sm"
             >
               Export CSV Report
             </Button>
@@ -138,7 +170,7 @@ export default function AuditLogsPage() {
         </div>
 
         {/* Filter Surface */}
-        <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-[0_2px_8px_-2px_rgba(11,60,120,0.05)] space-y-3">
+        <div className="bg-white dark:bg-[#111C2A] p-4 rounded-2xl border border-slate-200/80 dark:border-[#1E3046] shadow-[0_2px_8px_-2px_rgba(11,60,120,0.05)] space-y-3">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <SearchInput
               value={searchQuery}
@@ -179,11 +211,11 @@ export default function AuditLogsPage() {
         </div>
 
         {/* Audit Log Table */}
-        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-[0_2px_8px_-2px_rgba(11,60,120,0.05)] overflow-hidden">
+        <div className="bg-white dark:bg-[#111C2A] rounded-2xl border border-slate-200/80 dark:border-[#1E3046] shadow-[0_2px_8px_-2px_rgba(11,60,120,0.05)] overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="bg-[#F7F9FF] border-b border-slate-200/80 text-[11px] font-bold uppercase tracking-wider text-[#434750]">
+              <thead className="bg-[#F7F9FF] dark:bg-[#162436]">
+                <tr className="border-b border-slate-200/80 dark:border-[#1E3046] text-[11px] font-bold uppercase tracking-wider text-[#002654] dark:text-[#ABC7FE]">
                   <th className="py-3.5 px-5">Timestamp</th>
                   <th className="py-3.5 px-4">Action Type</th>
                   <th className="py-3.5 px-4">Actor</th>
@@ -194,16 +226,15 @@ export default function AuditLogsPage() {
                 </tr>
               </thead>
 
-              <tbody className="divide-y divide-slate-100 text-xs">
+              <tbody className="divide-y divide-slate-100 dark:divide-[#1E3046] text-xs">
                 {loading ? (
-                  <tr>
-                    <td colSpan={7} className="py-12 text-center text-[#737781]">
-                      Loading audit log trail...
-                    </td>
-                  </tr>
+                  <TableDataLoader colSpan={7} message="Loading immutable audit log trail..." />
                 ) : logs.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="py-12 text-center text-[#737781]">
+                    <td
+                      colSpan={7}
+                      className="py-12 text-center text-[#737781] dark:text-[#CBD5E1]"
+                    >
                       No audit records found matching the filter parameters.
                     </td>
                   </tr>
@@ -212,13 +243,16 @@ export default function AuditLogsPage() {
                     const variant = getActionBadgeVariant(log.action, log.severity);
 
                     return (
-                      <tr key={log.id} className="hover:bg-[#F7F9FF]/80 transition-colors group">
+                      <tr
+                        key={log.id}
+                        className="hover:bg-[#F7F9FF]/80 dark:hover:bg-white/[0.04] transition-colors group"
+                      >
                         {/* Timestamp */}
                         <td className="py-3 px-5 whitespace-nowrap">
-                          <p className="font-semibold text-[#121D27]">
+                          <p className="font-semibold text-[#121D27] dark:text-[#F1F5F9]">
                             {formatDate(log.timestamp)}
                           </p>
-                          <p className="text-[10px] text-[#737781]">
+                          <p className="text-[10px] text-[#737781] dark:text-[#94A3B8]">
                             {formatTimeAgo(log.timestamp)}
                           </p>
                         </td>
@@ -226,22 +260,26 @@ export default function AuditLogsPage() {
                         {/* Action Badge */}
                         <td className="py-3 px-4 whitespace-nowrap">
                           <Badge variant={variant} size="sm">
-                            {log.action}
+                            {formatActionCode(log.action)}
                           </Badge>
                         </td>
 
                         {/* Actor */}
                         <td className="py-3 px-4 whitespace-nowrap">
-                          <p className="font-bold text-[#121D27]">{log.actor.name}</p>
-                          <p className="text-[10px] text-[#737781]">{log.actor.email}</p>
-                          <p className="text-[10px] font-mono text-slate-400">
+                          <p className="font-bold text-[#121D27] dark:text-[#F1F5F9]">
+                            {log.actor.name}
+                          </p>
+                          <p className="text-[10px] text-[#737781] dark:text-[#94A3B8]">
+                            {log.actor.email}
+                          </p>
+                          <p className="text-[10px] font-mono text-slate-400 dark:text-slate-500">
                             IP: {log.actor.ipAddress}
                           </p>
                         </td>
 
                         {/* Target Resource */}
                         <td className="py-3 px-4">
-                          <code className="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-100 text-[#002654] border border-slate-200">
+                          <code className="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-100 dark:bg-[#162436] text-[#002654] dark:text-[#ABC7FE] border border-slate-200 dark:border-[#1E3046]">
                             {log.targetResource}
                           </code>
                         </td>
@@ -251,19 +289,19 @@ export default function AuditLogsPage() {
                           <span
                             className={`inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider ${
                               log.severity === 'critical'
-                                ? 'text-[#BA1A1A]'
+                                ? 'text-[#BA1A1A] dark:text-red-400'
                                 : log.severity === 'warning'
-                                  ? 'text-amber-700'
-                                  : 'text-[#00875A]'
+                                  ? 'text-amber-700 dark:text-amber-300'
+                                  : 'text-[#00875A] dark:text-[#10B981]'
                             }`}
                           >
                             <span
                               className={`w-1.5 h-1.5 rounded-full ${
                                 log.severity === 'critical'
-                                  ? 'bg-[#BA1A1A]'
+                                  ? 'bg-[#BA1A1A] dark:bg-red-400'
                                   : log.severity === 'warning'
-                                    ? 'bg-amber-500'
-                                    : 'bg-[#00875A]'
+                                    ? 'bg-amber-500 dark:bg-amber-400'
+                                    : 'bg-[#00875A] dark:bg-[#10B981]'
                               }`}
                             />
                             {log.severity}
@@ -271,7 +309,7 @@ export default function AuditLogsPage() {
                         </td>
 
                         {/* Description */}
-                        <td className="py-3 px-4 max-w-xs truncate text-[#434750]">
+                        <td className="py-3 px-4 max-w-xs truncate text-[#434750] dark:text-[#CBD5E1]">
                           {log.description}
                         </td>
 
@@ -280,7 +318,7 @@ export default function AuditLogsPage() {
                           <Button
                             variant="ghost"
                             size="sm"
-                            className="h-7 px-2 text-[#002654] hover:bg-slate-100"
+                            className="h-7 px-2 text-[#002654] dark:text-[#ABC7FE] hover:bg-slate-100 dark:hover:bg-white/10"
                             onClick={() => setInspectLog(log)}
                             title="Inspect Raw JSON Metadata"
                           >
@@ -311,36 +349,44 @@ export default function AuditLogsPage() {
             }
           >
             <div className="space-y-4 text-xs">
-              <div className="p-4 rounded-xl bg-[#F7F9FF] border border-slate-200 space-y-2">
+              <div className="p-4 rounded-xl bg-[#F7F9FF] dark:bg-[#162436] border border-slate-200 dark:border-[#1E3046] space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-sm text-[#002654]">{inspectLog.action}</span>
+                  <span className="font-bold text-sm text-[#002654] dark:text-[#ABC7FE]">
+                    {inspectLog.action}
+                  </span>
                   <Badge variant={getActionBadgeVariant(inspectLog.action, inspectLog.severity)}>
                     {inspectLog.severity.toUpperCase()}
                   </Badge>
                 </div>
-                <p className="text-sm text-[#121D27] leading-relaxed">{inspectLog.description}</p>
-                <div className="text-[11px] text-[#737781] pt-1">
+                <p className="text-sm text-[#121D27] dark:text-[#F1F5F9] leading-relaxed">
+                  {inspectLog.description}
+                </p>
+                <div className="text-[11px] text-[#737781] dark:text-[#94A3B8] pt-1">
                   Recorded at: <strong>{formatDate(inspectLog.timestamp)}</strong>
                 </div>
               </div>
 
               {/* Actor & Host details */}
               <div className="grid grid-cols-2 gap-3">
-                <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
-                  <span className="text-[#737781] block">Actor Identity</span>
-                  <p className="font-bold text-[#121D27]">{inspectLog.actor.name}</p>
-                  <p className="text-[11px] text-slate-500">{inspectLog.actor.email}</p>
-                  <p className="text-[11px] text-[#006B5F] font-semibold">
+                <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#162436] border border-slate-200 dark:border-[#1E3046] space-y-1">
+                  <span className="text-[#737781] dark:text-[#94A3B8] block">Actor Identity</span>
+                  <p className="font-bold text-[#121D27] dark:text-[#F1F5F9]">
+                    {inspectLog.actor.name}
+                  </p>
+                  <p className="text-[11px] text-slate-500 dark:text-[#94A3B8]">
+                    {inspectLog.actor.email}
+                  </p>
+                  <p className="text-[11px] text-[#006B5F] dark:text-[#0ED2B0] font-semibold">
                     {inspectLog.actor.role}
                   </p>
                 </div>
 
-                <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
-                  <span className="text-[#737781] block">Network Origin</span>
-                  <p className="font-mono font-bold text-[#002654]">
+                <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#162436] border border-slate-200 dark:border-[#1E3046] space-y-1">
+                  <span className="text-[#737781] dark:text-[#94A3B8] block">Network Origin</span>
+                  <p className="font-mono font-bold text-[#002654] dark:text-[#ABC7FE]">
                     IP: {inspectLog.actor.ipAddress}
                   </p>
-                  <p className="text-[10px] text-slate-500 truncate">
+                  <p className="text-[10px] text-slate-500 dark:text-[#94A3B8] truncate">
                     UA: {inspectLog.actor.userAgent || 'Clinical Client Console'}
                   </p>
                 </div>
