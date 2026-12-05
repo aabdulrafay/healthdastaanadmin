@@ -3,6 +3,7 @@
 # HealthDastaan Engineering Rules
 
 ## Project
+
 - HealthDastaan: patient-owned Personal Health Record + consent + appointments; later mental health and governed AI (AMTRA). Riphah FYP. Synthetic data only.
 - Repos: healthdastaanbackend (NestJS 10 + Prisma 6 + PostgreSQL/Neon, api.healthdastaan.com), healthdastaanweb (Next.js, healthdastaan.com: /doctor and /org), healthdastaanadmin (Next.js, admin.healthdastaan.com), healthdastaanmobileapp (Flutter: patient + doctor).
 - HAPI FHIR runs at fhir.healthdastaan.com and is reachable ONLY by the backend.
@@ -13,6 +14,7 @@
 - If code and contract disagree, STOP and report.
 
 ## Zero trust (non-negotiable)
+
 1. Identity (userId, patientId, practitionerId, organizationId, role) comes ONLY from the verified token on the backend. Never trust IDs, roles, prices, statuses or timestamps sent by a client.
 2. Every protected endpoint uses JwtAuthGuard + RolesGuard with real UserRole values, plus an ownership or consent check in the service. Deny by default.
 3. Protected requests check the CURRENT account status, practitioner approval and organization membership. Do not rely only on token claims, which may be stale.
@@ -23,12 +25,14 @@
 8. Never log or return CNIC, passwords, tokens, OTPs, secrets or full health data in errors.
 
 ## Architecture
+
 - Backend is a modular monolith: Controller → Service → Repository. Modules talk only through services. DTOs use class-validator. One response envelope and one error format. All routes under /v1. Every endpoint is documented in Swagger with request and response DTOs.
 - No endpoint, field or table that is not in the contract. To add one, update the contract in the same PR first.
 - Before removing or changing an endpoint, check every client that uses it and follow the API versioning policy (NFR-12).
 - Clinical data is stored FHIR-ready: code_system + code + display, UCUM unit code, status, source organization, recorder, fhir_id. Extra internal fields are allowed; FHIR mappers decide what is shared.
 
 ## Use cases and requirements
+
 - The UNIFIED_SRS_v6.md and M1-M10_TEAM_REVIEW.md documents are mandatory requirements and functional verification references.
 - USE_CASES.md contains priority stabilization workflows only and does not replace the complete functional specifications.
 - Verify all currently implemented functionality against these documents. Report conflicting requirements and unresolved business decisions for team approval. Do not implement future modules or unapproved requirements.
@@ -42,6 +46,7 @@
 - Tests use isolated services only: test database branch, test HAPI, test storage bucket, synthetic data. Never production.
 
 ## Documentation (existing .md files)
+
 - Order of trust when documents disagree:
   1. docs/contracts/UNIFIED_SRS_v6.md, docs/contracts/M1-M10_TEAM_REVIEW.md and the team decisions at the top of docs/contracts/MISMATCH_REPORT.md
   2. The other files in healthdastaanbackend/docs/contracts/ (USE_CASES.md, API_CATALOGUE.md, DATA_DICTIONARY.md, openapi.json, REQUIREMENTS_TRACEABILITY_MATRIX.md)
@@ -52,6 +57,7 @@
 - When your change affects a KEEP or UPDATE document (for example the current-state file or DECISIONS.md), update it in the same PR.
 
 ## Quality
+
 - Small, focused changes. No unrelated refactors. Never delete or weaken tests to make them pass.
 - Every change has unit tests plus at least one negative test (wrong role, another patient's ID, missing consent).
 - Re-run the tests of every workflow a change touches (regression).

@@ -8,7 +8,7 @@ import { apiClient, unwrapData, isRecord } from './apiClient';
 interface RawBackendCredential {
   id: string;
   docType?: string;
-  fileKey?: string;
+  downloadUrl?: string;
   fileName?: string;
   contentType?: string;
   sizeBytes?: number;
@@ -26,7 +26,6 @@ interface RawBackendPractitioner {
   category?: string;
   qualification?: string | null;
   bio?: string | null;
-  verified?: boolean;
   verificationStatus?: 'pending' | 'approved' | 'rejected';
   verifiedAt?: string | null;
   createdAt?: string;
@@ -50,7 +49,15 @@ interface BackendPractitionerListResponse {
   };
 }
 
-function mapCredential(c: RawBackendCredential): CredentialDocument {
+function toProxyCredentialUrl(practitionerId: string, c: RawBackendCredential): string {
+  if (c.downloadUrl && c.downloadUrl.startsWith('/')) {
+    const subPath = c.downloadUrl.startsWith('/v1/') ? c.downloadUrl.slice(3) : c.downloadUrl;
+    return `/api/proxy${subPath}`;
+  }
+  return `/api/proxy/admin/practitioners/${encodeURIComponent(practitionerId)}/credentials/${encodeURIComponent(c.id)}`;
+}
+
+function mapCredential(c: RawBackendCredential, practitionerId: string): CredentialDocument {
   const statusMap: Record<string, CredentialDocument['status']> = {
     approved: 'valid',
     rejected: 'suspicious',
@@ -60,25 +67,25 @@ function mapCredential(c: RawBackendCredential): CredentialDocument {
     id: c.id,
     name: c.fileName || c.docType || 'Credential Document',
     type: (c.docType as CredentialDocument['type']) || 'pmdc_license',
-    fileUrl: c.fileKey || '',
+    fileUrl: toProxyCredentialUrl(practitionerId, c),
     fileSizeBytes: c.sizeBytes || 0,
-    uploadedAt: c.createdAt || new Date().toISOString(),
+    uploadedAt: c.createdAt || '',
     status: statusMap[c.status || 'pending'] || 'pending_review',
   };
 }
 
 function mapPractitionerToApplication(prac: RawBackendPractitioner): PractitionerApplication {
-  const isApproved = prac.verified === true && prac.verificationStatus === 'approved';
-  const status: ApplicationStatus = isApproved
-    ? 'approved'
-    : prac.verificationStatus === 'rejected'
-      ? 'rejected'
-      : 'pending';
+  const status: ApplicationStatus =
+    prac.verificationStatus === 'approved'
+      ? 'approved'
+      : prac.verificationStatus === 'rejected'
+        ? 'rejected'
+        : 'pending';
 
   const fullName =
     [prac.givenName, prac.familyName].filter(Boolean).join(' ').trim() ||
     prac.user?.email ||
-    'Practitioner Applicant';
+    'Not provided';
 
   return {
     id: prac.id,
@@ -86,22 +93,24 @@ function mapPractitionerToApplication(prac: RawBackendPractitioner): Practitione
     fullName,
     email: prac.user?.email || '',
     phone: prac.user?.phone || '',
-    pmdcNumber: prac.registrationNumber || 'PENDING',
-    specialization: prac.category || 'general_physician',
+    pmdcNumber: prac.registrationNumber || 'Not provided',
+    specialization: prac.category || 'Not provided',
     qualifications: prac.qualification
       ? prac.qualification
           .split(',')
           .map((q) => q.trim())
           .filter(Boolean)
       : [],
-    medicalCouncilState: prac.registrationAuthority || 'Pakistan Medical & Dental Council (PMDC)',
+    medicalCouncilState: prac.registrationAuthority || 'Not provided',
     clinicHospitalName: '',
     clinicAddress: '',
     yearsOfExperience: 0,
     status,
-    submittedAt: prac.createdAt || prac.user?.createdAt || new Date().toISOString(),
+    submittedAt: prac.createdAt || prac.user?.createdAt || '',
     reviewedAt: prac.verifiedAt || undefined,
-    documents: Array.isArray(prac.credentials) ? prac.credentials.map(mapCredential) : [],
+    documents: Array.isArray(prac.credentials)
+      ? prac.credentials.map((c) => mapCredential(c, prac.id))
+      : [],
     notes: prac.bio || undefined,
   };
 }
@@ -144,10 +153,9 @@ export const verificationService = {
     adminName: string,
     notes?: string
   ): Promise<PractitionerApplication> {
-    await apiClient(`/admin/practitioners/${encodeURIComponent(id)}/verification`, {
-      method: 'PATCH',
+    await apiClient(`/admin/practitioners/${encodeURIComponent(id)}/approve`, {
+      method: 'POST',
       body: JSON.stringify({
-        status: 'approved',
         reason: notes || `Verified against licensing registry by ${adminName}`,
       }),
     });
@@ -168,10 +176,9 @@ export const verificationService = {
       'invalid_pmdc' | 'expired_credentials' | 'name_mismatch' | 'forged_document' | 'other',
     _adminName: string
   ): Promise<PractitionerApplication> {
-    await apiClient(`/admin/practitioners/${encodeURIComponent(id)}/verification`, {
-      method: 'PATCH',
+    await apiClient(`/admin/practitioners/${encodeURIComponent(id)}/reject`, {
+      method: 'POST',
       body: JSON.stringify({
-        status: 'rejected',
         reason: `[${category.toUpperCase()}] ${reason}`,
       }),
     });

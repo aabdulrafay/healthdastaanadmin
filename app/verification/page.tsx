@@ -296,7 +296,10 @@ export default function VerificationPage() {
 
                       <div className="flex items-center gap-1.5 text-[#737781] dark:text-[#94A3B8] text-[11px]">
                         <Clock className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
-                        <span>Submitted {formatTimeAgo(app.submittedAt)}</span>
+                        <span>
+                          Submitted{' '}
+                          {app.submittedAt ? formatTimeAgo(app.submittedAt) : 'Not provided'}
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -444,7 +447,8 @@ export default function VerificationPage() {
                             {doc.name}
                           </p>
                           <p className="text-[11px] text-[#737781] dark:text-[#94A3B8] mt-0.5">
-                            {formatFileSize(doc.fileSizeBytes)} • {formatDate(doc.uploadedAt)}
+                            {formatFileSize(doc.fileSizeBytes)} •{' '}
+                            {doc.uploadedAt ? formatDate(doc.uploadedAt) : 'Not provided'}
                           </p>
                           <span className="inline-block mt-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
                             Ready for Review
@@ -466,12 +470,22 @@ export default function VerificationPage() {
                         Viewing: {activeDocumentPreview.name}
                       </span>
                     </div>
-                    <button
-                      onClick={() => setActiveDocumentPreview(null)}
-                      className="text-xs text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white"
-                    >
-                      Close Viewer
-                    </button>
+                    <div className="flex items-center gap-3">
+                      <a
+                        href={activeDocumentPreview.fileUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-xs font-semibold text-[#006b5f] hover:underline"
+                      >
+                        Open via Backend Link
+                      </a>
+                      <button
+                        onClick={() => setActiveDocumentPreview(null)}
+                        className="text-xs text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white"
+                      >
+                        Close
+                      </button>
+                    </div>
                   </div>
 
                   <div className="relative aspect-video rounded-lg overflow-hidden bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-[#1E3046] flex items-center justify-center">

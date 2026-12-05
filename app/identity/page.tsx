@@ -175,9 +175,7 @@ export default function IdentityManagementPage() {
 
   return (
     <AdminLayout>
-      <RoleGuard
-        allowedRoles={['super_admin', 'verification_admin', 'support_admin', 'compliance_admin']}
-      >
+      <RoleGuard allowedRoles={['super_admin', 'verification_admin', 'support_admin']}>
         <div className="space-y-6">
           {/* Header Title Section */}
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
