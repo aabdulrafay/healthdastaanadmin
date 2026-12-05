@@ -1,4 +1,4 @@
-export type UserRole = 'patient' | 'practitioner' | 'both';
+export type UserRole = 'patient' | 'practitioner' | 'both' | 'admin';
 
 export type UserStatus = 'active' | 'suspended' | 'blocked';
 
@@ -16,6 +16,7 @@ export interface UserSession {
 
 export interface User {
   id: string;
+  patientId?: string;
   firstName: string;
   lastName: string;
   fullName: string;

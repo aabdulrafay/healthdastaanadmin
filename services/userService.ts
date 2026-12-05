@@ -1,5 +1,5 @@
 import { User, UserFilterParams, UserRole, UserStatus, VerificationStatus } from '@/types/user';
-import { apiClient } from './apiClient';
+import { apiClient, unwrapData, isRecord } from './apiClient';
 
 interface RawUserItem {
   id: string;
@@ -23,6 +23,8 @@ interface RawUserItem {
     familyName?: string;
     registrationNumber?: string;
     category?: string;
+    verified?: boolean;
+    verificationStatus?: string;
   } | null;
   fullName?: string;
   activeSessionsCount?: number;
@@ -52,12 +54,47 @@ function normalizeUser(item: RawUserItem): User {
     item.fullName?.split(' ').slice(1).join(' ') ||
     '';
   const fullName = item.fullName || `${firstName} ${lastName}`.trim() || item.email || item.id;
-  const role: UserRole = item.role === 'practitioner' ? 'practitioner' : 'patient';
+  const rawItem = item as RawUserItem & {
+    adminProfile?: unknown;
+    _count?: { refreshTokens?: number };
+  };
+  let role: UserRole = 'patient';
+  if (item.patient && item.practitioner) {
+    role = 'both';
+  } else if (item.practitioner || item.role === 'practitioner') {
+    role = 'practitioner';
+  } else if (item.role === 'admin' || Boolean(rawItem.adminProfile)) {
+    role = 'admin';
+  } else {
+    role = 'patient';
+  }
+
   const verificationStatus: VerificationStatus =
-    role === 'practitioner' ? (item.status === 'active' ? 'verified' : 'pending') : 'unverified';
+    role === 'practitioner' || role === 'both'
+      ? item.practitioner?.verificationStatus === 'approved'
+        ? 'verified'
+        : item.practitioner?.verificationStatus === 'rejected'
+          ? 'rejected'
+          : 'pending'
+      : role === 'admin'
+        ? 'verified'
+        : 'unverified';
+
+  // Authoritative server-side active session count
+  let activeSessionsCount = 0;
+  if (item.status === 'blocked' || item.status === 'suspended') {
+    activeSessionsCount = 0;
+  } else if (typeof item.activeSessionsCount === 'number') {
+    activeSessionsCount = item.activeSessionsCount;
+  } else if (typeof rawItem._count?.refreshTokens === 'number') {
+    activeSessionsCount = rawItem._count.refreshTokens;
+  } else {
+    activeSessionsCount = 0;
+  }
 
   return {
     id: item.id,
+    patientId: item.patient?.id || rawItem.patient?.id || undefined,
     firstName,
     lastName,
     fullName,
@@ -68,7 +105,7 @@ function normalizeUser(item: RawUserItem): User {
     verificationStatus,
     pmdcNumber: item.practitioner?.registrationNumber,
     specialization: item.practitioner?.category,
-    activeSessionsCount: item.activeSessionsCount ?? 1,
+    activeSessionsCount,
     createdAt: item.createdAt || new Date().toISOString(),
     lastActiveAt: item.lastLoginAt || new Date().toISOString(),
     blockedReason: item.blockedReason || undefined,
@@ -111,9 +148,10 @@ export const userService = {
 
   async getUserById(id: string): Promise<User | null> {
     try {
-      const res = await apiClient<{ user?: RawUserItem } | RawUserItem>(`/admin/users/${id}`);
-      const raw = 'user' in res && res.user ? res.user : (res as RawUserItem);
-      return normalizeUser(raw);
+      const res = await apiClient<unknown>(`/admin/users/${id}`);
+      if (!res) return null;
+      const raw = unwrapData<RawUserItem>(res, 'user');
+      return isRecord(raw) ? normalizeUser(raw) : null;
     } catch {
       return null;
     }
@@ -125,12 +163,12 @@ export const userService = {
     reason?: string,
     _suspendedUntil?: string
   ): Promise<User> {
-    const res = await apiClient<{ user?: RawUserItem } | RawUserItem>(`/admin/users/${id}/status`, {
+    const res = await apiClient<unknown>(`/admin/users/${id}/status`, {
       method: 'PATCH',
       body: JSON.stringify({ status, reason }),
     });
-    const raw = 'user' in res && res.user ? res.user : (res as RawUserItem);
-    return normalizeUser(raw);
+    const raw = unwrapData<RawUserItem>(res, 'user');
+    return isRecord(raw) ? normalizeUser(raw) : normalizeUser({ id, role: 'patient', status });
   },
 
   async revokeAllUserSessions(id: string): Promise<{ success: boolean; revokedCount: number }> {

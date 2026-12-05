@@ -8,7 +8,7 @@ import {
   StaffRole,
   UpdateOrganizationStatusPayload,
 } from '@/types/organization';
-import { apiClient } from './apiClient';
+import { apiClient, unwrapData, isRecord } from './apiClient';
 
 interface RawBackendMember {
   id: string;
@@ -170,7 +170,7 @@ export const organizationService = {
     try {
       const query = new URLSearchParams();
       if (params.search) query.set('search', params.search);
-      if (params.type && params.type !== 'all') query.set('type', params.type);
+      // Backend ListOrganizationsQueryDto rejects unknown 'type' param; filter client-side if set
       if (params.status && params.status !== 'all') query.set('status', params.status);
       if (params.page) query.set('page', String(params.page));
       if (params.limit) query.set('limit', String(params.limit));
@@ -187,20 +187,51 @@ export const organizationService = {
         };
       }
 
-      if (res && Array.isArray(res.items)) {
-        const organizations = res.items.map(normalizeOrganization);
-        return {
-          organizations,
-          total: res.meta?.total ?? organizations.length,
-        };
-      }
+      if (isRecord(res)) {
+        if ('data' in res && res.data) {
+          const envelopeData = res.data;
+          if (Array.isArray(envelopeData)) {
+            const organizations = envelopeData.map(normalizeOrganization);
+            return { organizations, total: organizations.length };
+          }
+          if (
+            isRecord(envelopeData) &&
+            'items' in envelopeData &&
+            Array.isArray(envelopeData.items)
+          ) {
+            const items = envelopeData.items as RawBackendOrganization[];
+            const organizations = items.map(normalizeOrganization);
+            return {
+              organizations,
+              total:
+                (envelopeData.meta as { total?: number } | undefined)?.total ??
+                organizations.length,
+            };
+          }
+        }
 
-      if (res && Array.isArray(res.organizations)) {
-        const organizations = res.organizations.map(normalizeOrganization);
-        return {
-          organizations,
-          total: res.total ?? organizations.length,
-        };
+        const orgList = res as BackendOrganizationListResponse;
+        if ('items' in orgList && Array.isArray(orgList.items)) {
+          let organizations = orgList.items.map(normalizeOrganization);
+          if (params.type && params.type !== 'all') {
+            organizations = organizations.filter((o) => o.typeCode === params.type);
+          }
+          return {
+            organizations,
+            total:
+              params.type && params.type !== 'all'
+                ? organizations.length
+                : (orgList.meta?.total ?? organizations.length),
+          };
+        }
+
+        if ('organizations' in orgList && Array.isArray(orgList.organizations)) {
+          const organizations = orgList.organizations.map(normalizeOrganization);
+          return {
+            organizations,
+            total: orgList.total ?? organizations.length,
+          };
+        }
       }
 
       return { organizations: [], total: 0 };
@@ -211,14 +242,13 @@ export const organizationService = {
 
   async getOrganizationById(id: string): Promise<Organization | null> {
     try {
-      const res = await apiClient<
-        RawBackendOrganization | { organization: RawBackendOrganization }
-      >(`/admin/organizations/${id}`);
+      const res = await apiClient<unknown>(`/admin/organizations/${id}`);
+      if (!res) return null;
 
-      const raw =
-        'organization' in res && res.organization
-          ? res.organization
-          : (res as RawBackendOrganization);
+      const raw = unwrapData<RawBackendOrganization>(res, 'organization');
+      if (!isRecord(raw) || !raw.id) {
+        return null;
+      }
 
       return normalizeOrganization(raw);
     } catch {
@@ -230,21 +260,32 @@ export const organizationService = {
     id: string,
     payload: UpdateOrganizationStatusPayload
   ): Promise<Organization> {
-    const res = await apiClient<RawBackendOrganization | { organization: RawBackendOrganization }>(
-      `/admin/organizations/${id}/status`,
-      {
-        method: 'PATCH',
-        body: JSON.stringify({
-          status: payload.status,
-          reason: payload.reason,
-        }),
-      }
-    );
+    const res = await apiClient<unknown>(`/admin/organizations/${id}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({
+        status: payload.status,
+        reason: payload.reason,
+      }),
+    });
 
-    const raw =
-      'organization' in res && res.organization
-        ? res.organization
-        : (res as RawBackendOrganization);
+    const unwrapped = unwrapData<RawBackendOrganization>(res, 'organization');
+    let raw: RawBackendOrganization;
+
+    if (isRecord(unwrapped) && unwrapped.id) {
+      raw = unwrapped;
+    } else {
+      // Safe fallback ensuring id and target status are guaranteed
+      raw = {
+        id,
+        name: isRecord(unwrapped) && typeof unwrapped.name === 'string' ? unwrapped.name : '',
+        status: payload.status,
+        updatedAt: new Date().toISOString(),
+      };
+    }
+
+    if (!raw.status) {
+      raw.status = payload.status;
+    }
 
     return normalizeOrganization(raw);
   },

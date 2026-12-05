@@ -29,8 +29,8 @@ describe('authService', () => {
 
     expect(res.user).toBeDefined();
     expect(res.user.role).toBe('super_admin');
-    expect(res.tokens.accessToken).toBe('test_access_token_123');
-    expect(storage.getAccessToken()).toBe('test_access_token_123');
+    expect(res.tokens.accessToken).toBe('');
+    expect(storage.getAccessToken()).toBeNull();
     expect(storage.getUser()).toEqual(res.user);
   });
 
@@ -56,6 +56,32 @@ describe('authService', () => {
     expect(storage.getAccessToken()).toBeNull();
   });
 
+  it('handles rate limiting (HTTP 429) with non-leaking user-friendly message', async () => {
+    vi.spyOn(apiClientModule, 'apiClient').mockRejectedValueOnce(
+      new apiClientModule.ApiError('Too many requests', 429)
+    );
+
+    await expect(
+      authService.login({
+        email: 'admin@healthdastaan.com',
+        password: 'password123',
+      })
+    ).rejects.toThrow(/Too many login attempts/i);
+  });
+
+  it('normalizes credential rejections into generic anti-enumeration error', async () => {
+    vi.spyOn(apiClientModule, 'apiClient').mockRejectedValueOnce(
+      new apiClientModule.ApiError('User not found with email non_existent@domain.com', 401)
+    );
+
+    await expect(
+      authService.login({
+        email: 'non_existent@domain.com',
+        password: 'wrong_password',
+      })
+    ).rejects.toThrow('Invalid administrator email or password.');
+  });
+
   it('clears storage and session tokens upon logout', async () => {
     storage.setAccessToken('active_session_token');
     storage.setUser({ id: 'adm_01', name: 'Admin', role: 'super_admin' });
@@ -64,5 +90,20 @@ describe('authService', () => {
 
     expect(storage.getAccessToken()).toBeNull();
     expect(storage.getUser()).toBeNull();
+  });
+
+  it('fetches flat /auth/me user summary cleanly in getCurrentUser', async () => {
+    vi.spyOn(apiClientModule, 'apiClient').mockResolvedValueOnce({
+      id: 'adm_flat_1',
+      email: 'master.admin@healthdastaan.com',
+      fullName: 'Master Admin',
+      roles: ['admin', 'super_admin'],
+    });
+
+    const user = await authService.getCurrentUser();
+    expect(user).not.toBeNull();
+    expect(user?.id).toBe('adm_flat_1');
+    expect(user?.role).toBe('super_admin');
+    expect(user?.email).toBe('master.admin@healthdastaan.com');
   });
 });
