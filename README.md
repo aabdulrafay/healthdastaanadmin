@@ -14,4 +14,6 @@ For a local backend, set `INTERNAL_API_BASE_URL=http://localhost:3000/v1`. The e
 
 Run `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:e2e`, `npm run build`, and `npm start`. Other scripts are `test:watch`, `format`, `format:check`, `docker:up`, and `docker:down`.
 
-[Admin docs](docs/README.md) · [Changelog](CHANGELOG.md) · [Local backend hub](../healthdastaanbackend/docs/README.md) · [Backend hub on GitHub](https://github.com/aabdulrafay/healthdastaanbackend/blob/development/docs/README.md)
+[Admin docs](docs/README.md) · [Changelog](CHANGELOG.md) · [Backend hub on GitHub](https://github.com/aabdulrafay/healthdastaanbackend/blob/development/docs/README.md)
+
+For a sibling backend checkout, open `../healthdastaanbackend/docs/README.md` locally.
