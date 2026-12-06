@@ -1,125 +1,49 @@
-import React from 'react';
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { afterEach, describe, it, expect, vi } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
 import LoginPage from '../login/page';
-import * as useAuthModule from '@/hooks/useAuth';
-import * as useToastModule from '@/hooks/useToast';
+import { ApiError, apiClient } from '@/services/apiClient';
+import { errorMessage } from '@/lib/errorMessage';
 
-vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vi.fn() }),
-  usePathname: () => '/login',
+vi.mock('@/components/ui/ThemeToggle', () => ({ ThemeToggle: () => null }));
+vi.mock('@/services/apiClient', async (original) => ({
+  ...(await original<typeof import('@/services/apiClient')>()),
+  apiClient: vi.fn(),
 }));
 
-describe('LoginPage Component', () => {
-  it('renders login form with clinical branding and inputs', () => {
-    vi.spyOn(useAuthModule, 'useAuth').mockReturnValue({
-      user: null,
-      isAuthenticated: false,
-      isLoading: false,
-      login: vi.fn(),
-      logout: vi.fn(),
-      hasRole: vi.fn(),
-      canAccessRoute: vi.fn(),
-      isSuperAdmin: false,
-    });
+afterEach(() => vi.clearAllMocks());
 
-    vi.spyOn(useToastModule, 'useToast').mockReturnValue({
-      toasts: [],
-      showToast: vi.fn(),
-      removeToast: vi.fn(),
-      success: vi.fn(),
-      error: vi.fn(),
-      warning: vi.fn(),
-      info: vi.fn(),
-    });
+function submitPassword() {
+  fireEvent.change(screen.getByLabelText('Administrator Email'), {
+    target: { value: 'admin@example.test' },
+  });
+  fireEvent.change(screen.getByLabelText('Security Password'), {
+    target: { value: 'SyntheticPassword123!' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Sign In' }));
+}
 
+describe('administrator sign-in', () => {
+  it('requires both credentials', () => {
     render(<LoginPage />);
-
-    expect(screen.getByText('HealthDastaan')).toBeInTheDocument();
-    expect(screen.getByText('System Administration Portal')).toBeInTheDocument();
-    expect(screen.getByLabelText(/Administrator Email/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Security Password/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Sign In to Console/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'HealthDastaan Administration' })
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText('Administrator Email')).toBeRequired();
+    expect(screen.getByLabelText('Security Password')).toBeRequired();
   });
 
-  it('validates empty input and displays error message', async () => {
-    vi.spyOn(useAuthModule, 'useAuth').mockReturnValue({
-      user: null,
-      isAuthenticated: false,
-      isLoading: false,
-      login: vi.fn(),
-      logout: vi.fn(),
-      hasRole: vi.fn(),
-      canAccessRoute: vi.fn(),
-      isSuperAdmin: false,
-    });
-
-    vi.spyOn(useToastModule, 'useToast').mockReturnValue({
-      toasts: [],
-      showToast: vi.fn(),
-      removeToast: vi.fn(),
-      success: vi.fn(),
-      error: vi.fn(),
-      warning: vi.fn(),
-      info: vi.fn(),
-    });
-
+  it('advances an enrolled administrator to the authenticator challenge', async () => {
+    vi.mocked(apiClient).mockResolvedValueOnce({ mfaRequired: true, enrolled: true });
     render(<LoginPage />);
-
-    const submitBtn = screen.getByRole('button', { name: /Sign In to Console/i });
-    const form = submitBtn.closest('form')!;
-    fireEvent.submit(form);
-
-    await waitFor(() => {
-      expect(
-        screen.getByText(/Please provide both administrator email and password/i)
-      ).toBeInTheDocument();
-    });
+    submitPassword();
+    expect(await screen.findByLabelText('Authenticator code')).toBeRequired();
+    expect(screen.queryByLabelText('Security Password')).toBeNull();
   });
 
-  it('displays Access Denied when non-admin credentials are rejected', async () => {
-    const mockLogin = vi
-      .fn()
-      .mockRejectedValue(
-        new Error(
-          'Access Denied: Standard patient and practitioner accounts cannot access the Clinical Operations Admin Portal.'
-        )
-      );
-
-    vi.spyOn(useAuthModule, 'useAuth').mockReturnValue({
-      user: null,
-      isAuthenticated: false,
-      isLoading: false,
-      login: mockLogin,
-      logout: vi.fn(),
-      hasRole: vi.fn(),
-      canAccessRoute: vi.fn(),
-      isSuperAdmin: false,
-    });
-
-    const mockToastError = vi.fn();
-    vi.spyOn(useToastModule, 'useToast').mockReturnValue({
-      toasts: [],
-      showToast: vi.fn(),
-      removeToast: vi.fn(),
-      success: vi.fn(),
-      error: mockToastError,
-      warning: vi.fn(),
-      info: vi.fn(),
-    });
-
+  it('renders the localized wrong-portal message', async () => {
+    vi.mocked(apiClient).mockRejectedValueOnce(new ApiError(errorMessage('WRONG_PORTAL'), 403));
     render(<LoginPage />);
-
-    const emailInput = screen.getByLabelText(/Administrator Email/i);
-    const passwordInput = screen.getByLabelText(/Security Password/i);
-    const submitBtn = screen.getByRole('button', { name: /Sign In to Console/i });
-
-    fireEvent.change(emailInput, { target: { value: 'patient@healthdastaan.com' } });
-    fireEvent.change(passwordInput, { target: { value: 'password123' } });
-    fireEvent.click(submitBtn);
-
-    await waitFor(() => {
-      expect(screen.getByText('Access Denied')).toBeInTheDocument();
-    });
+    submitPassword();
+    expect(await screen.findByRole('alert')).toHaveTextContent(errorMessage('WRONG_PORTAL'));
   });
 });

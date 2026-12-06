@@ -28,28 +28,27 @@ export function StatCard({
   className,
 }: StatCardProps) {
   const accentBarColor = {
-    emerald: 'bg-[#00875A]',
-    cyan: 'bg-[#00A896]',
-    blue: 'bg-[#0B3C78]',
-    red: 'bg-[#BA1A1A]',
-    amber: 'bg-[#B45309]',
+    emerald: 'bg-hd-success',
+    cyan: 'bg-hd-secondary',
+    blue: 'bg-hd-info',
+    red: 'bg-hd-danger',
+    amber: 'bg-hd-warning',
   }[accent];
 
   const iconBgColor = {
-    emerald: 'bg-[#00875A]/10 text-[#00875A] border border-[#00875A]/20',
-    cyan: 'bg-[#00A896]/15 text-[#006B5F] border border-[#00A896]/25',
-    blue: 'bg-[#002654]/10 text-[#002654] border border-[#002654]/15',
-    red: 'bg-[#BA1A1A]/10 text-[#BA1A1A] border border-[#BA1A1A]/20',
-    amber: 'bg-amber-500/10 text-amber-600 border border-amber-500/20',
+    emerald: 'bg-hd-success/10 text-hd-success border border-hd-success/20',
+    cyan: 'bg-hd-secondary/15 text-hd-secondary border border-hd-secondary/25',
+    blue: 'bg-hd-primary/10 text-hd-primary border border-hd-primary/15',
+    red: 'bg-hd-danger/10 text-hd-danger border border-hd-danger/20',
+    amber: 'bg-hd-warning/10 text-hd-warning border border-hd-warning/20',
   }[accent];
 
   return (
     <div
       onClick={onClick}
       className={cn(
-        'group relative bg-white/90 dark:bg-[#111C2A]/90 backdrop-blur-sm rounded-2xl p-5 border border-slate-200/80 dark:border-[#1E3046] shadow-[0_2px_12px_-2px_rgba(0,38,84,0.04)] dark:shadow-[0_4px_16px_rgba(0,0,0,0.3)] overflow-hidden transition-all duration-300 ease-out',
-        onClick &&
-          'cursor-pointer hover:shadow-[0_12px_28px_-6px_rgba(0,38,84,0.12)] dark:hover:shadow-[0_12px_28px_-6px_rgba(0,0,0,0.5)] hover:-translate-y-1 hover:border-slate-300 dark:hover:border-[rgba(0,168,150,0.35)]',
+        'group relative overflow-hidden rounded-hd-xlarge border border-hd-border bg-hd-surface p-hd-20 shadow-hd-raised',
+        onClick && 'cursor-pointer hover:bg-hd-surface-muted hover:shadow-hd-floating',
         className
       )}
     >
@@ -63,14 +62,16 @@ export function StatCard({
 
       <div className="flex items-start justify-between gap-3 pl-2">
         <div className="space-y-1">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#434750] dark:text-[#CBD5E1]">
+          <p className="text-hd-caption font-semibold uppercase tracking-wider text-hd-text-secondary dark:text-hd-text-secondary">
             {title}
           </p>
-          <p className="text-2xl sm:text-3xl font-extrabold text-[#002654] dark:text-[#F1F5F9] tracking-tight">
+          <p className="text-hd-h2 sm:text-hd-h1 font-extrabold text-hd-primary dark:text-hd-text-primary tracking-tight">
             {value}
           </p>
           {subtitle && (
-            <p className="text-xs text-[#737781] dark:text-[#8DA8DE] mt-0.5">{subtitle}</p>
+            <p className="text-hd-caption text-hd-text-secondary dark:text-hd-info mt-0.5">
+              {subtitle}
+            </p>
           )}
         </div>
 
@@ -87,23 +88,25 @@ export function StatCard({
       </div>
 
       {trend && (
-        <div className="mt-3.5 pt-3 border-t border-slate-100/80 dark:border-[#1E3046] flex items-center gap-1.5 text-xs pl-2">
+        <div className="mt-3.5 pt-3 border-t border-hd-border/80 dark:border-hd-border flex items-center gap-1.5 text-hd-caption pl-2">
           {trend.isPositive ? (
-            <TrendingUp className="w-3.5 h-3.5 text-[#00875A] dark:text-[#10B981]" />
+            <TrendingUp className="w-3.5 h-3.5 text-hd-success dark:text-hd-success" />
           ) : (
-            <TrendingDown className="w-3.5 h-3.5 text-[#BA1A1A] dark:text-[#FF6B6B]" />
+            <TrendingDown className="w-3.5 h-3.5 text-hd-danger dark:text-hd-danger" />
           )}
           <span
             className={cn(
               'font-semibold',
               trend.isPositive
-                ? 'text-[#00875A] dark:text-[#10B981]'
-                : 'text-[#BA1A1A] dark:text-[#FF6B6B]'
+                ? 'text-hd-success dark:text-hd-success'
+                : 'text-hd-danger dark:text-hd-danger'
             )}
           >
             {trend.value}
           </span>
-          {trend.label && <span className="text-[#737781] dark:text-[#8DA8DE]">{trend.label}</span>}
+          {trend.label && (
+            <span className="text-hd-text-secondary dark:text-hd-info">{trend.label}</span>
+          )}
         </div>
       )}
     </div>

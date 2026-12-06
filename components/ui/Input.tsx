@@ -1,4 +1,4 @@
-import React, { InputHTMLAttributes, forwardRef } from 'react';
+import React, { useId, InputHTMLAttributes, forwardRef } from 'react';
 import { cn } from '@/lib/utils';
 
 export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
@@ -25,51 +25,64 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
     },
     ref
   ) => {
-    const inputId = id || (label ? label.toLowerCase().replace(/\s+/g, '-') : undefined);
+    const generatedId = useId();
+    const inputId = id || generatedId;
 
     return (
       <div className="w-full space-y-1.5">
         {label && (
           <label
             htmlFor={inputId}
-            className="block text-xs font-semibold uppercase tracking-wider text-[#434750] dark:text-[#CBD5E1] pl-0.5"
+            className="block text-hd-caption font-semibold uppercase tracking-wider text-hd-text-secondary dark:text-hd-text-secondary pl-0.5"
           >
             {label}
           </label>
         )}
         <div className="relative flex items-center group">
           {leftIcon && (
-            <div className="absolute left-3.5 pointer-events-none text-slate-400 dark:text-slate-500 group-focus-within:text-[#00A896] dark:group-focus-within:text-[#0ED2B0] transition-colors duration-200">
+            <div className="absolute left-3.5 pointer-events-none text-hd-text-secondary dark:text-hd-text-secondary group-focus-within:text-hd-secondary dark:group-focus-within:text-hd-secondary transition-colors duration-200">
               {leftIcon}
             </div>
           )}
           <input
             id={inputId}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error || helperText ? inputId + '-description' : undefined}
             type={type}
             ref={ref}
             disabled={disabled}
             className={cn(
-              'w-full h-11 px-3.5 text-sm text-[#121D27] dark:text-[#F1F5F9] bg-slate-50/60 dark:bg-[#111C2A] hover:bg-slate-50/90 dark:hover:bg-[#162436] focus:bg-white dark:focus:bg-[#111C2A] rounded-xl border border-slate-200 dark:border-[#1E3046] placeholder:text-slate-400 dark:placeholder:text-slate-500 shadow-xs transition-all duration-200 ease-out',
-              'focus:outline-none focus:border-[#00A896] dark:focus:border-[#00B4D8] focus:ring-4 focus:ring-[#00A896]/15 dark:focus:ring-[#00B4D8]/20',
-              'disabled:bg-slate-100/60 dark:disabled:bg-white/5 disabled:text-slate-400 dark:disabled:text-slate-600 disabled:cursor-not-allowed',
+              'w-full h-11 px-3.5 text-hd-body-small text-hd-text-primary dark:text-hd-text-primary bg-hd-surface-muted/60 dark:bg-hd-surface hover:bg-hd-surface-muted/90 dark:hover:bg-hd-surface-muted focus:bg-hd-surface dark:focus:bg-hd-surface rounded-xl border border-hd-border dark:border-hd-border placeholder:text-hd-text-secondary dark:placeholder:text-hd-text-secondary shadow-xs transition-all duration-200 ease-out',
+              'focus:outline-none focus:border-hd-secondary dark:focus:border-hd-secondary focus:ring-4 focus:ring-hd-secondary/15 dark:focus:ring-hd-secondary/20',
+              'disabled:bg-hd-surface-muted/60 dark:disabled:bg-hd-surface/5 disabled:text-hd-text-secondary dark:disabled:text-hd-text-secondary disabled:cursor-not-allowed',
               leftIcon && 'pl-10',
               rightIcon && 'pr-10',
               error &&
-                'border-[#BA1A1A] bg-red-50/20 dark:bg-red-950/20 focus:border-[#BA1A1A] focus:ring-4 focus:ring-[#BA1A1A]/15',
+                'border-hd-danger bg-hd-danger-background/20 dark:bg-hd-danger-background/20 focus:border-hd-danger focus:ring-4 focus:ring-hd-danger/15',
               className
             )}
             {...props}
           />
           {rightIcon && (
-            <div className="absolute right-3.5 pointer-events-none text-slate-400 dark:text-slate-500 group-focus-within:text-[#00A896] dark:group-focus-within:text-[#0ED2B0] transition-colors duration-200">
+            <div className="absolute right-3.5 pointer-events-none text-hd-text-secondary dark:text-hd-text-secondary group-focus-within:text-hd-secondary dark:group-focus-within:text-hd-secondary transition-colors duration-200">
               {rightIcon}
             </div>
           )}
         </div>
         {error ? (
-          <p className="text-xs text-[#BA1A1A] dark:text-[#FF6B6B] font-medium pl-0.5">{error}</p>
+          <p
+            id={inputId + '-description'}
+            className="text-hd-caption text-hd-danger dark:text-hd-danger font-medium pl-0.5"
+          >
+            {error}
+          </p>
         ) : helperText ? (
-          <p className="text-xs text-[#737781] dark:text-[#8DA8DE] pl-0.5">{helperText}</p>
+          <p
+            id={inputId + '-description'}
+            className="text-hd-caption text-hd-text-secondary dark:text-hd-info pl-0.5"
+          >
+            {helperText}
+          </p>
         ) : null}
       </div>
     );

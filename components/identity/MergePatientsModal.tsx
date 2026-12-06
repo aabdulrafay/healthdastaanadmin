@@ -101,7 +101,7 @@ export function MergePatientsModal({
         maxWidth="2xl"
         footer={
           <div className="flex items-center justify-between w-full">
-            <span className="text-xs text-slate-500 dark:text-slate-400">
+            <span className="text-hd-caption text-hd-text-secondary dark:text-hd-text-secondary">
               Protected by Authorized Healthcare Data Governance
             </span>
             <div className="flex items-center gap-2">
@@ -113,7 +113,7 @@ export function MergePatientsModal({
                 size="sm"
                 onClick={handleValidateAndPrompt}
                 disabled={isSubmitting}
-                leftIcon={<GitMerge className="w-4 h-4 text-[#0ED2B0]" />}
+                leftIcon={<GitMerge className="w-4 h-4 text-hd-secondary" />}
               >
                 Proceed to Confirmation
               </Button>
@@ -122,12 +122,12 @@ export function MergePatientsModal({
         }
       >
         <div className="space-y-5">
-          <div className="rounded-2xl p-4 bg-gradient-to-r from-[#002654]/5 via-[#00A896]/10 to-[#0B3C78]/5 dark:from-[#002654]/40 dark:via-[#00A896]/20 dark:to-[#0B3C78]/30 border border-[#00A896]/20 text-xs text-slate-600 dark:text-slate-300 space-y-2">
-            <div className="flex items-center gap-2 font-bold text-sm text-[#002654] dark:text-white">
-              <ShieldCheck className="w-4.5 h-4.5 text-[#00A896]" />
+          <div className="rounded-2xl p-4 bg-gradient-to-r from-hd-primary/5 via-hd-secondary/10 to-hd-info/5 dark:from-hd-primary/40 dark:via-hd-secondary/20 dark:to-hd-info/30 border border-hd-secondary/20 text-hd-caption text-hd-text-secondary dark:text-hd-text-secondary space-y-2">
+            <div className="flex items-center gap-2 font-bold text-hd-body-small text-hd-primary dark:text-hd-primary-foreground">
+              <ShieldCheck className="w-4.5 h-4.5 text-hd-secondary" />
               Master Patient Index Consolidation Rules
             </div>
-            <ul className="list-disc list-inside space-y-1 text-slate-600 dark:text-slate-400">
+            <ul className="list-disc list-inside space-y-1 text-hd-text-secondary dark:text-hd-text-secondary">
               <li>
                 <strong>Primary Patient (Target)</strong>: Retains active clinical identity and
                 receives all medical visits, diagnostic results, medication orders, and authorized
@@ -152,19 +152,19 @@ export function MergePatientsModal({
           </div>
 
           {formError && (
-            <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-xs text-red-700 dark:text-red-300 flex items-center gap-2">
+            <div className="p-3 rounded-xl bg-hd-danger-background dark:bg-hd-danger-background/40 border border-hd-danger dark:border-hd-danger text-hd-caption text-hd-danger dark:text-hd-danger flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{formError}</span>
             </div>
           )}
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
-            <div className="p-4 rounded-xl border border-red-200 dark:border-red-900/50 bg-red-50/30 dark:bg-red-950/10 space-y-2">
+            <div className="p-4 rounded-xl border border-hd-danger dark:border-hd-danger/50 bg-hd-danger-background/30 dark:bg-hd-danger-background/10 space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wider text-red-700 dark:text-red-400">
+                <span className="text-hd-caption font-bold uppercase tracking-wider text-hd-danger dark:text-hd-danger">
                   Source Patient (Duplicate)
                 </span>
-                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-red-100 dark:bg-red-900/40 text-red-800 dark:text-red-300">
+                <span className="text-hd-caption font-semibold px-2 py-0.5 rounded-full bg-hd-danger-background dark:bg-hd-danger-background/40 text-hd-danger dark:text-hd-danger">
                   Will be merged away
                 </span>
               </div>
@@ -182,12 +182,12 @@ export function MergePatientsModal({
               />
             </div>
 
-            <div className="p-4 rounded-xl border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50/30 dark:bg-emerald-950/10 space-y-2">
+            <div className="p-4 rounded-xl border border-hd-success dark:border-hd-success/50 bg-hd-success-background/30 dark:bg-hd-success-background/10 space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                <span className="text-hd-caption font-bold uppercase tracking-wider text-hd-success dark:text-hd-success">
                   Primary Patient (Surviving)
                 </span>
-                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300">
+                <span className="text-hd-caption font-semibold px-2 py-0.5 rounded-full bg-hd-success-background dark:bg-hd-success-background/40 text-hd-success dark:text-hd-success">
                   Retains active identity
                 </span>
               </div>
@@ -212,19 +212,20 @@ export function MergePatientsModal({
               variant="outline"
               size="sm"
               onClick={handleSwap}
-              leftIcon={<ArrowRightLeft className="w-3.5 h-3.5 text-[#00A896]" />}
+              leftIcon={<ArrowRightLeft className="w-3.5 h-3.5 text-hd-secondary" />}
             >
               Swap Source & Target
             </Button>
           </div>
 
           <div className="space-y-1">
-            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1">
-              <FileText className="w-3.5 h-3.5 text-[#00A896]" />
-              Clinical / Administrative Merge Justification <span className="text-red-500">*</span>
+            <label className="text-hd-caption font-semibold text-hd-text-secondary dark:text-hd-text-secondary flex items-center gap-1">
+              <FileText className="w-3.5 h-3.5 text-hd-secondary" />
+              Clinical / Administrative Merge Justification{' '}
+              <span className="text-hd-danger">*</span>
             </label>
             <textarea
-              className="w-full px-3.5 py-2.5 rounded-xl text-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111C2A] text-slate-800 dark:text-slate-200 focus:outline-hidden focus:ring-4 focus:ring-[#00A896]/15 focus:border-[#00A896]"
+              className="w-full px-3.5 py-2.5 rounded-xl text-hd-body-small border border-hd-border dark:border-hd-border bg-hd-surface dark:bg-hd-surface text-hd-text-secondary dark:text-hd-text-secondary focus:outline-hidden focus:ring-4 focus:ring-hd-secondary/15 focus:border-hd-secondary"
               rows={3}
               placeholder="e.g. Patient verified at front desk with valid CNIC. Confirmed dual registration created during hospital intake on 2026-10-14..."
               value={mergeReason}

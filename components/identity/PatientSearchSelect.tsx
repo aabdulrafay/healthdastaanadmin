@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { maskPhone } from '@/lib/sanitizer';
 import { User } from '@/types/user';
 import { userService } from '@/services/userService';
 import { Search, CheckCircle2, X, User as UserIcon, Loader2 } from 'lucide-react';
@@ -116,22 +117,22 @@ export function PatientSearchSelect({
 
   const borderColor =
     variant === 'source'
-      ? 'border-red-300 dark:border-red-800'
+      ? 'border-hd-danger dark:border-hd-danger'
       : variant === 'target'
-        ? 'border-emerald-300 dark:border-emerald-800'
-        : 'border-slate-300 dark:border-slate-700';
+        ? 'border-hd-success dark:border-hd-success'
+        : 'border-hd-border dark:border-hd-border';
 
   return (
     <div className="space-y-1 relative" ref={containerRef}>
       <label
         htmlFor={inputId}
-        className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center justify-between"
+        className="text-hd-caption font-semibold text-hd-text-secondary dark:text-hd-text-secondary flex items-center justify-between"
       >
         <span>
-          {label} {required && <span className="text-red-500">*</span>}
+          {label} {required && <span className="text-hd-danger">*</span>}
         </span>
         {selectedPatient && (
-          <span className="text-[11px] font-normal text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+          <span className="text-hd-caption font-normal text-hd-success dark:text-hd-success flex items-center gap-1">
             <CheckCircle2 className="w-3 h-3" /> Identity Verified
           </span>
         )}
@@ -141,7 +142,7 @@ export function PatientSearchSelect({
         <input
           id={inputId}
           type="text"
-          className={`w-full px-3 py-2 text-xs rounded-xl border bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#00A896]/30 transition-all ${borderColor} ${
+          className={`w-full px-3 py-2 text-hd-caption rounded-xl border bg-hd-surface dark:bg-hd-surface-muted text-hd-text-secondary dark:text-hd-text-secondary placeholder:text-hd-text-secondary focus:outline-none focus:ring-2 focus:ring-hd-secondary/30 transition-all ${borderColor} ${
             disabled ? 'opacity-50 cursor-not-allowed' : ''
           }`}
           placeholder={placeholder}
@@ -154,41 +155,43 @@ export function PatientSearchSelect({
         />
 
         <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
-          {isLoading && <Loader2 className="w-3.5 h-3.5 animate-spin text-slate-400" />}
+          {isLoading && <Loader2 className="w-3.5 h-3.5 animate-spin text-hd-text-secondary" />}
           {searchTerm && !disabled && (
             <button
               type="button"
               onClick={handleClear}
-              className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors p-0.5 rounded"
+              className="text-hd-text-secondary hover:text-hd-text-secondary dark:hover:text-hd-text-secondary transition-colors p-0.5 rounded"
             >
               <X className="w-3.5 h-3.5" />
             </button>
           )}
-          {!searchTerm && !isLoading && <Search className="w-3.5 h-3.5 text-slate-400" />}
+          {!searchTerm && !isLoading && <Search className="w-3.5 h-3.5 text-hd-text-secondary" />}
         </div>
       </div>
 
       {/* Autocomplete Dropdown */}
       {isOpen && results.length > 0 && (
-        <div className="absolute z-50 left-0 right-0 mt-1 max-h-56 overflow-y-auto rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl divide-y divide-slate-100 dark:divide-slate-800">
+        <div className="absolute z-50 left-0 right-0 mt-1 max-h-56 overflow-y-auto rounded-xl bg-hd-surface dark:bg-hd-surface-muted border border-hd-border dark:border-hd-border shadow-xl divide-y divide-hd-border dark:divide-hd-border">
           {results.map((patient) => (
             <button
               key={patient.id}
               type="button"
               onClick={() => handleSelectPatient(patient)}
-              className="w-full text-left p-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors flex items-center gap-2.5"
+              className="w-full text-left p-2.5 hover:bg-hd-surface-muted dark:hover:bg-hd-surface-muted/60 transition-colors flex items-center gap-2.5"
             >
-              <div className="w-7 h-7 rounded-full bg-teal-100 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 flex items-center justify-center font-bold text-xs shrink-0">
+              <div className="w-7 h-7 rounded-full bg-hd-success-background dark:bg-hd-success-background/60 text-hd-success dark:text-hd-success flex items-center justify-center font-bold text-hd-caption shrink-0">
                 <UserIcon className="w-3.5 h-3.5" />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">
+                <p className="text-hd-caption font-bold text-hd-text-secondary dark:text-hd-text-secondary truncate">
                   {patient.fullName}
                 </p>
-                <div className="flex items-center gap-2 text-[10px] text-slate-500 dark:text-slate-400">
-                  {patient.phone && <span>{patient.phone}</span>}
+                <div className="flex items-center gap-2 text-hd-caption text-hd-text-secondary dark:text-hd-text-secondary">
+                  {patient.phone && <span>{maskPhone(patient.phone)}</span>}
                   {patient.email && <span>• {patient.email}</span>}
-                  <span className="font-mono text-slate-400">ID: {patient.id.slice(0, 8)}...</span>
+                  <span className="font-mono text-hd-text-secondary">
+                    ID: {patient.id.slice(0, 8)}...
+                  </span>
                 </div>
               </div>
             </button>
@@ -198,28 +201,32 @@ export function PatientSearchSelect({
 
       {/* Verified Patient Demographics Preview Badge */}
       {selectedPatient && (
-        <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/60 text-xs flex items-center justify-between">
+        <div className="p-2.5 rounded-xl bg-hd-surface-muted dark:bg-hd-surface-muted/40 border border-hd-border/80 dark:border-hd-border/60 text-hd-caption flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded-full bg-[#00A896]/15 text-[#00A896] flex items-center justify-center font-bold text-[10px]">
+            <div className="w-6 h-6 rounded-full bg-hd-secondary/15 text-hd-secondary flex items-center justify-center font-bold text-hd-caption">
               {selectedPatient.fullName?.charAt(0) || 'P'}
             </div>
             <div>
-              <p className="font-bold text-slate-800 dark:text-slate-200">
+              <p className="font-bold text-hd-text-secondary dark:text-hd-text-secondary">
                 {selectedPatient.fullName}
               </p>
-              <p className="text-[10px] text-slate-500 dark:text-slate-400">
-                {selectedPatient.phone || selectedPatient.email || 'Verified Patient'}
+              <p className="text-hd-caption text-hd-text-secondary dark:text-hd-text-secondary">
+                {maskPhone(selectedPatient.phone || '') ||
+                  selectedPatient.email ||
+                  'Verified Patient'}
               </p>
             </div>
           </div>
-          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-200/60 dark:bg-slate-700/60 text-slate-600 dark:text-slate-300">
+          <span className="text-hd-caption font-mono px-2 py-0.5 rounded bg-hd-surface-muted/60 dark:bg-hd-surface-muted/60 text-hd-text-secondary dark:text-hd-text-secondary">
             {selectedPatient.id.slice(0, 12)}...
           </span>
         </div>
       )}
 
       {helperText && !selectedPatient && (
-        <p className="text-[11px] text-slate-500 dark:text-slate-400">{helperText}</p>
+        <p className="text-hd-caption text-hd-text-secondary dark:text-hd-text-secondary">
+          {helperText}
+        </p>
       )}
     </div>
   );

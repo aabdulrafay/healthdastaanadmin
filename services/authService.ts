@@ -1,6 +1,6 @@
 import { storage } from '@/lib/storage';
-import { AdminRole, AdminUser, AuthResponse, LoginCredentials } from '@/types/auth';
-import { apiClient, ApiError } from './apiClient';
+import { AdminRole, AdminUser, LoginCredentials } from '@/types/auth';
+import { apiClient } from './apiClient';
 
 const VALID_ADMIN_ROLES: AdminRole[] = [
   'super_admin',
@@ -23,9 +23,6 @@ function mapRawRoles(
       additionalRoles: mappedSpecific.slice(1),
     };
   }
-  if (lower.includes('admin')) {
-    return { primaryRole: 'super_admin', additionalRoles: [] };
-  }
   return null;
 }
 
@@ -43,10 +40,6 @@ interface BackendUserPayload {
   createdAt?: string;
   mustChangePassword?: boolean;
   organizations?: AdminUser['organizations'];
-}
-
-interface BackendAuthResponse {
-  user: BackendUserPayload;
 }
 
 function toAdminUser(raw: BackendUserPayload, fallbackEmail = ''): AdminUser {
@@ -88,65 +81,19 @@ function toAdminUser(raw: BackendUserPayload, fallbackEmail = ''): AdminUser {
 }
 
 export const authService = {
-  async login(credentials: LoginCredentials): Promise<AuthResponse> {
-    const emailLower = credentials.email.trim().toLowerCase();
-
-    try {
-      const result = await apiClient<BackendAuthResponse>('/auth/login', {
-        method: 'POST',
-        body: JSON.stringify({
-          identifier: emailLower,
-          password: credentials.password,
-          platform: 'web',
-        }),
-        skipAuth: true,
-      });
-
-      if (result && result.user) {
-        const adminUser = toAdminUser(result.user, emailLower);
-        storage.setUser(adminUser);
-
-        return {
-          user: adminUser,
-          tokens: {
-            accessToken: '',
-            refreshToken: '',
-            expiresIn: 900,
-          },
-          message: 'Authenticated successfully via BFF.',
-        };
-      }
-    } catch (networkOrApiError: unknown) {
-      if (
-        networkOrApiError instanceof Error &&
-        networkOrApiError.message.includes('Access Denied')
-      ) {
-        throw networkOrApiError;
-      }
-
-      if (networkOrApiError instanceof ApiError && networkOrApiError.status === 403) {
-        throw new Error(
-          networkOrApiError.message ||
-            'Access Denied: This account lacks administrative credentials.'
-        );
-      }
-
-      if (networkOrApiError instanceof ApiError && networkOrApiError.status === 429) {
-        throw new Error(
-          'Too many login attempts. For security reasons, please wait a few minutes before trying again.'
-        );
-      }
-
-      if (networkOrApiError instanceof ApiError && networkOrApiError.status === 423) {
-        throw new Error(
-          'Account is temporarily locked due to multiple failed login attempts. Please try again later.'
-        );
-      }
-
-      throw new Error('Invalid administrator email or password.');
+  async beginLogin({
+    email,
+    password,
+  }: LoginCredentials): Promise<{ mfaRequired: true; enrolled: boolean }> {
+    const result = await apiClient<{ mfaRequired: boolean; enrolled: unknown }>('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ identifier: email.trim().toLowerCase(), password }),
+      skipAuth: true,
+    });
+    if (result.mfaRequired !== true || typeof result.enrolled !== 'boolean') {
+      throw new Error('Sign-in could not be completed.');
     }
-
-    throw new Error('Invalid administrator email or password.');
+    return { mfaRequired: true, enrolled: result.enrolled };
   },
 
   async getCurrentUser(): Promise<AdminUser | null> {

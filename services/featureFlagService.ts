@@ -54,25 +54,20 @@ function normalizeFeatureFlag(raw: RawBackendFeatureFlag): FeatureFlag {
 
 export const featureFlagService = {
   async getFeatureFlags(): Promise<FeatureFlag[]> {
-    try {
-      const res = await apiClient<
-        | RawBackendFeatureFlag[]
-        | { flags?: RawBackendFeatureFlag[]; items?: RawBackendFeatureFlag[] }
-      >('/admin/feature-flags');
+    const res = await apiClient<
+      RawBackendFeatureFlag[] | { flags?: RawBackendFeatureFlag[]; items?: RawBackendFeatureFlag[] }
+    >('/admin/feature-flags');
 
-      if (Array.isArray(res)) {
-        return res.map(normalizeFeatureFlag);
-      }
-      if (res && Array.isArray(res.flags)) {
-        return res.flags.map(normalizeFeatureFlag);
-      }
-      if (res && Array.isArray(res.items)) {
-        return res.items.map(normalizeFeatureFlag);
-      }
-      return [];
-    } catch {
-      return [];
+    if (Array.isArray(res)) {
+      return res.map(normalizeFeatureFlag);
     }
+    if (res && Array.isArray(res.flags)) {
+      return res.flags.map(normalizeFeatureFlag);
+    }
+    if (res && Array.isArray(res.items)) {
+      return res.items.map(normalizeFeatureFlag);
+    }
+    throw new Error('The service returned an unexpected response.');
   },
 
   async toggleFeatureFlag(payload: ToggleFlagPayload): Promise<FeatureFlag> {

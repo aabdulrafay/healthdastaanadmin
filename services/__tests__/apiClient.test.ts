@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 import { apiClient, ApiError } from '../apiClient';
+import { errorMessage } from '@/lib/errorMessage';
 import { storage } from '@/lib/storage';
 
 describe('apiClient', () => {
@@ -16,15 +17,17 @@ describe('apiClient', () => {
     vi.spyOn(global, 'fetch').mockRejectedValue(new Error('Network connection failed'));
 
     await expect(apiClient('/admin/users')).rejects.toThrow(ApiError);
-    await expect(apiClient('/admin/users')).rejects.toThrow('Network connection failed');
+    await expect(apiClient('/admin/users')).rejects.toThrow(
+      'Unable to connect to the service. Try again.'
+    );
   });
 
-  it('normalizes HTTP 400/500 responses with status and server error message', async () => {
+  it('normalizes HTTP 400/500 responses with status and a catalogued message', async () => {
     vi.spyOn(global, 'fetch').mockResolvedValueOnce({
       ok: false,
       status: 403,
       statusText: 'Forbidden',
-      json: async () => ({ message: 'Insufficient clinical permission' }),
+      json: async () => ({ errorCode: 'FORBIDDEN', message: 'Insufficient clinical permission' }),
     } as unknown as Response);
 
     try {
@@ -34,7 +37,7 @@ describe('apiClient', () => {
       expect(err).toBeInstanceOf(ApiError);
       const apiErr = err as ApiError;
       expect(apiErr.status).toBe(403);
-      expect(apiErr.message).toBe('Insufficient clinical permission');
+      expect(apiErr.message).toBe(errorMessage('FORBIDDEN'));
     }
   });
 
