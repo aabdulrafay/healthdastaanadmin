@@ -98,20 +98,20 @@ export function ReviewTasksQueue({
   const getScoreBadge = (score: number) => {
     if (score >= 75) {
       return (
-        <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700">
+        <span className="px-2 py-0.5 rounded-full text-hd-caption font-bold bg-hd-success-background text-hd-success dark:bg-hd-success-background dark:text-hd-success border border-hd-success dark:border-hd-success">
           {score} / 100
         </span>
       );
     }
     if (score >= 50) {
       return (
-        <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border border-amber-300 dark:border-amber-700">
+        <span className="px-2 py-0.5 rounded-full text-hd-caption font-bold bg-hd-warning-background text-hd-warning dark:bg-hd-warning-background dark:text-hd-warning border border-hd-warning dark:border-hd-warning">
           {score} / 100
         </span>
       );
     }
     return (
-      <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+      <span className="px-2 py-0.5 rounded-full text-hd-caption font-bold bg-hd-surface-muted text-hd-text-secondary dark:bg-hd-surface-muted dark:text-hd-text-secondary">
         {score} / 100
       </span>
     );
@@ -128,34 +128,34 @@ export function ReviewTasksQueue({
       reasons.cnicConflict;
 
     return (
-      <div className="flex flex-wrap gap-1 mt-1 text-[10px]">
+      <div className="flex flex-wrap gap-1 mt-1 text-hd-caption">
         {reasons.cnicMatch && (
-          <span className="px-1.5 py-0.2 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
+          <span className="px-1.5 py-0.2 rounded bg-hd-success/15 text-hd-success dark:text-hd-success border border-hd-success/30">
             CNIC (+50)
           </span>
         )}
         {reasons.phoneMatch && (
-          <span className="px-1.5 py-0.2 rounded bg-teal-500/15 text-teal-700 dark:text-teal-300 border border-teal-500/30">
+          <span className="px-1.5 py-0.2 rounded bg-hd-success/15 text-hd-success dark:text-hd-success border border-hd-success/30">
             Phone (+25)
           </span>
         )}
         {reasons.passportMatch && (
-          <span className="px-1.5 py-0.2 rounded bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-500/30">
+          <span className="px-1.5 py-0.2 rounded bg-hd-info/15 text-hd-info dark:text-hd-info border border-hd-info/30">
             Passport (+30)
           </span>
         )}
         {reasons.demographicMatch && (
-          <span className="px-1.5 py-0.2 rounded bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30">
+          <span className="px-1.5 py-0.2 rounded bg-hd-info/15 text-hd-info dark:text-hd-info border border-hd-info/30">
             Demographics (+25)
           </span>
         )}
         {reasons.cnicConflict && (
-          <span className="px-1.5 py-0.2 rounded bg-red-500/15 text-red-700 dark:text-red-300 border border-red-500/30">
+          <span className="px-1.5 py-0.2 rounded bg-hd-danger/15 text-hd-danger dark:text-hd-danger border border-hd-danger/30">
             CNIC Conflict (-50)
           </span>
         )}
         {!hasSignals && typeof task.matchReason === 'string' && task.matchReason && (
-          <span className="px-1.5 py-0.2 rounded bg-slate-500/15 text-slate-700 dark:text-slate-300 border border-slate-500/30">
+          <span className="px-1.5 py-0.2 rounded bg-hd-surface-muted/15 text-hd-text-secondary dark:text-hd-text-secondary border border-hd-border/30">
             {task.matchReason
               .split(',')
               .map((s) => formatSignal(s.trim()))
@@ -169,7 +169,7 @@ export function ReviewTasksQueue({
   return (
     <div className="space-y-4">
       {/* Controls Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-4 rounded-2xl bg-white dark:bg-[#111C2A] border border-slate-200/80 dark:border-slate-800 shadow-xs">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-4 rounded-2xl bg-hd-surface dark:bg-hd-surface border border-hd-border/80 dark:border-hd-border shadow-xs">
         <div className="flex flex-wrap items-center gap-3 flex-1">
           <div className="w-full sm:w-64">
             <SearchInput
@@ -204,7 +204,7 @@ export function ReviewTasksQueue({
               variant="primary"
               size="md"
               onClick={onOpenDetectModal}
-              leftIcon={<ScanFace className="w-4 h-4 text-[#0ED2B0]" />}
+              leftIcon={<ScanFace className="w-4 h-4 text-hd-secondary" />}
             >
               Run Duplicate Scan
             </Button>
@@ -213,16 +213,16 @@ export function ReviewTasksQueue({
       </div>
 
       {/* Main Review Tasks Table */}
-      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111C2A] overflow-hidden shadow-xs">
+      <div className="rounded-2xl border border-hd-border dark:border-hd-border bg-hd-surface dark:bg-hd-surface overflow-hidden shadow-xs">
         {loading ? (
           <DataLoader message="Loading identity review tasks from Master Patient Index..." />
         ) : tasks.length === 0 ? (
-          <div className="p-12 text-center text-sm text-slate-500 dark:text-slate-400 space-y-3">
-            <Inbox className="w-10 h-10 text-slate-300 dark:text-slate-600 mx-auto" />
-            <p className="font-semibold text-slate-700 dark:text-slate-300">
+          <div className="p-12 text-center text-hd-body-small text-hd-text-secondary dark:text-hd-text-secondary space-y-3">
+            <Inbox className="w-10 h-10 text-hd-text-secondary dark:text-hd-text-secondary mx-auto" />
+            <p className="font-semibold text-hd-text-secondary dark:text-hd-text-secondary">
               No identity review tasks found
             </p>
-            <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
+            <p className="text-hd-caption text-hd-text-secondary dark:text-hd-text-secondary max-w-sm mx-auto">
               There are currently no duplicate review candidates matching your selected filters. Run
               a duplicate scan or clear filters.
             </p>
@@ -232,7 +232,7 @@ export function ReviewTasksQueue({
                 size="sm"
                 onClick={onOpenDetectModal}
                 className="mt-2"
-                leftIcon={<ScanFace className="w-4 h-4 text-[#00A896]" />}
+                leftIcon={<ScanFace className="w-4 h-4 text-hd-secondary" />}
               >
                 Scan for Duplicates Now
               </Button>
@@ -240,8 +240,8 @@ export function ReviewTasksQueue({
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 uppercase tracking-wider font-bold">
+            <table className="w-full text-left text-hd-caption">
+              <thead className="bg-hd-surface-muted dark:bg-hd-surface-muted/60 border-b border-hd-border dark:border-hd-border text-hd-text-secondary dark:text-hd-text-secondary uppercase tracking-wider font-bold">
                 <tr>
                   <th className="py-3.5 px-4">Primary Patient Record</th>
                   <th className="py-3.5 px-2 text-center w-8"></th>
@@ -252,7 +252,7 @@ export function ReviewTasksQueue({
                   <th className="py-3.5 px-4 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              <tbody className="divide-y divide-hd-border dark:divide-hd-border">
                 {tasks.map((task) => {
                   const primaryPatient = task.patient || task.primaryPatient;
                   const candidatePatient = task.candidatePatient;
@@ -276,18 +276,18 @@ export function ReviewTasksQueue({
                   return (
                     <tr
                       key={task.id}
-                      className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors"
+                      className="hover:bg-hd-surface-muted/60 dark:hover:bg-hd-surface-muted/40 transition-colors"
                     >
                       {/* Primary Patient */}
                       <td className="py-3.5 px-4">
                         <div className="space-y-0.5">
-                          <p className="font-bold text-sm text-[#002654] dark:text-white">
+                          <p className="font-bold text-hd-body-small text-hd-primary dark:text-hd-primary-foreground">
                             {primaryPatient?.givenName} {primaryPatient?.familyName || ''}
                           </p>
-                          <p className="font-mono text-[10px] text-slate-500 dark:text-slate-400">
+                          <p className="font-mono text-hd-caption text-hd-text-secondary dark:text-hd-text-secondary">
                             ID: {primaryPatientId}
                           </p>
-                          <div className="flex flex-wrap gap-2 text-[11px] text-slate-600 dark:text-slate-300">
+                          <div className="flex flex-wrap gap-2 text-hd-caption text-hd-text-secondary dark:text-hd-text-secondary">
                             {primaryCnic && <span>CNIC: {maskCNIC(primaryCnic)}</span>}
                             {primaryPhone && <span>Phone: {maskPhone(primaryPhone)}</span>}
                           </div>
@@ -295,20 +295,20 @@ export function ReviewTasksQueue({
                       </td>
 
                       {/* Divider icon */}
-                      <td className="py-3.5 px-2 text-center text-slate-400">
+                      <td className="py-3.5 px-2 text-center text-hd-text-secondary">
                         <ArrowRight className="w-4 h-4 mx-auto" />
                       </td>
 
                       {/* Candidate Patient */}
                       <td className="py-3.5 px-4">
                         <div className="space-y-0.5">
-                          <p className="font-bold text-sm text-[#002654] dark:text-white">
+                          <p className="font-bold text-hd-body-small text-hd-primary dark:text-hd-primary-foreground">
                             {candidatePatient?.givenName} {candidatePatient?.familyName || ''}
                           </p>
-                          <p className="font-mono text-[10px] text-slate-500 dark:text-slate-400">
+                          <p className="font-mono text-hd-caption text-hd-text-secondary dark:text-hd-text-secondary">
                             ID: {candidatePatientId}
                           </p>
-                          <div className="flex flex-wrap gap-2 text-[11px] text-slate-600 dark:text-slate-300">
+                          <div className="flex flex-wrap gap-2 text-hd-caption text-hd-text-secondary dark:text-hd-text-secondary">
                             {candidateCnic && <span>CNIC: {maskCNIC(candidateCnic)}</span>}
                             {candidatePhone && <span>Phone: {maskPhone(candidatePhone)}</span>}
                           </div>
@@ -329,7 +329,7 @@ export function ReviewTasksQueue({
                       </td>
 
                       {/* Created */}
-                      <td className="py-3.5 px-4 text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                      <td className="py-3.5 px-4 text-hd-text-secondary dark:text-hd-text-secondary whitespace-nowrap">
                         {formatDate(task.createdAt)}
                       </td>
 
@@ -339,7 +339,7 @@ export function ReviewTasksQueue({
                           variant="outline"
                           size="sm"
                           onClick={() => onOpenComparison(task)}
-                          leftIcon={<GitCompare className="w-3.5 h-3.5 text-[#00A896]" />}
+                          leftIcon={<GitCompare className="w-3.5 h-3.5 text-hd-secondary" />}
                         >
                           {task.status === 'open' ? 'Compare & Resolve' : 'View Comparison'}
                         </Button>
@@ -353,8 +353,8 @@ export function ReviewTasksQueue({
         )}
 
         {totalPages > 1 && (
-          <div className="flex items-center justify-between px-4 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 text-xs">
-            <span className="text-slate-500 dark:text-slate-400">
+          <div className="flex items-center justify-between px-4 py-3 border-t border-hd-border dark:border-hd-border bg-hd-surface-muted/50 dark:bg-hd-surface-muted/50 text-hd-caption">
+            <span className="text-hd-text-secondary dark:text-hd-text-secondary">
               Showing page <strong>{currentPage}</strong> of <strong>{totalPages}</strong> ({total}{' '}
               total review tasks)
             </span>

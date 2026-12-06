@@ -1,4 +1,4 @@
-import React, { SelectHTMLAttributes, forwardRef } from 'react';
+import React, { useId, SelectHTMLAttributes, forwardRef } from 'react';
 import { cn } from '@/lib/utils';
 import { ChevronDown } from 'lucide-react';
 
@@ -10,19 +10,21 @@ export interface SelectOption {
 export interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
   label?: string;
   error?: string;
+  helperText?: string;
   options: SelectOption[];
 }
 
 export const Select = forwardRef<HTMLSelectElement, SelectProps>(
-  ({ className, label, error, options, disabled, id, ...props }, ref) => {
-    const selectId = id || (label ? label.toLowerCase().replace(/\s+/g, '-') : undefined);
+  ({ className, label, error, helperText, options, disabled, id, ...props }, ref) => {
+    const generatedId = useId();
+    const selectId = id || generatedId;
 
     return (
       <div className="w-full space-y-1.5">
         {label && (
           <label
             htmlFor={selectId}
-            className="block text-xs font-semibold uppercase tracking-wider text-[#434750] dark:text-[#CBD5E1] pl-0.5"
+            className="block text-hd-caption font-semibold uppercase tracking-wider text-hd-text-secondary dark:text-hd-text-secondary pl-0.5"
           >
             {label}
           </label>
@@ -30,14 +32,16 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
         <div className="relative group">
           <select
             id={selectId}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error || helperText ? selectId + '-description' : undefined}
             ref={ref}
             disabled={disabled}
             className={cn(
-              'w-full h-11 pl-3.5 pr-10 text-sm text-[#121D27] dark:text-[#F1F5F9] bg-slate-50/60 dark:bg-[#111C2A] hover:bg-slate-50/90 dark:hover:bg-[#162436] focus:bg-white dark:focus:bg-[#111C2A] rounded-xl border border-slate-200 dark:border-[#1E3046] appearance-none shadow-xs transition-all duration-200 ease-out',
-              'focus:outline-none focus:border-[#00A896] dark:focus:border-[#00B4D8] focus:ring-4 focus:ring-[#00A896]/15 dark:focus:ring-[#00B4D8]/20',
-              'disabled:bg-slate-100/60 dark:disabled:bg-white/5 disabled:text-slate-400 dark:disabled:text-slate-600 disabled:cursor-not-allowed',
+              'w-full h-11 pl-3.5 pr-10 text-hd-body-small text-hd-text-primary dark:text-hd-text-primary bg-hd-surface-muted/60 dark:bg-hd-surface hover:bg-hd-surface-muted/90 dark:hover:bg-hd-surface-muted focus:bg-hd-surface dark:focus:bg-hd-surface rounded-xl border border-hd-border dark:border-hd-border appearance-none shadow-xs transition-all duration-200 ease-out',
+              'focus:outline-none focus:border-hd-secondary dark:focus:border-hd-secondary focus:ring-4 focus:ring-hd-secondary/15 dark:focus:ring-hd-secondary/20',
+              'disabled:bg-hd-surface-muted/60 dark:disabled:bg-hd-surface/5 disabled:text-hd-text-secondary dark:disabled:text-hd-text-secondary disabled:cursor-not-allowed',
               error &&
-                'border-[#BA1A1A] bg-red-50/20 dark:bg-red-950/20 focus:border-[#BA1A1A] focus:ring-4 focus:ring-[#BA1A1A]/15',
+                'border-hd-danger bg-hd-danger-background/20 dark:bg-hd-danger-background/20 focus:border-hd-danger focus:ring-4 focus:ring-hd-danger/15',
               className
             )}
             {...props}
@@ -46,18 +50,23 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
               <option
                 key={opt.value}
                 value={opt.value}
-                className="bg-white dark:bg-[#111C2A] text-[#121D27] dark:text-[#F1F5F9]"
+                className="bg-hd-surface dark:bg-hd-surface text-hd-text-primary dark:text-hd-text-primary"
               >
                 {opt.label}
               </option>
             ))}
           </select>
-          <div className="absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400 dark:text-slate-500 group-focus-within:text-[#00A896] dark:group-focus-within:text-[#0ED2B0] transition-colors duration-200">
+          <div className="absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-hd-text-secondary dark:text-hd-text-secondary group-focus-within:text-hd-secondary dark:group-focus-within:text-hd-secondary transition-colors duration-200">
             <ChevronDown className="w-4 h-4" />
           </div>
         </div>
-        {error && (
-          <p className="text-xs text-[#BA1A1A] dark:text-[#FF6B6B] font-medium pl-0.5">{error}</p>
+        {(error || helperText) && (
+          <p
+            id={selectId + '-description'}
+            className="text-hd-caption text-hd-danger dark:text-hd-danger font-medium pl-0.5"
+          >
+            {error || helperText}
+          </p>
         )}
       </div>
     );

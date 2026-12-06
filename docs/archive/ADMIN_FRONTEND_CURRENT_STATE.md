@@ -1,3 +1,5 @@
+> ARCHIVED on 2026-12-05 – replaced by docs/ARCHITECTURE.md. Kept for history; do not use for development.
+
 # HealthDastaan Admin Frontend — Full Architecture Details & Current System State
 
 > **Last Updated**: November 18, 2026  
@@ -220,14 +222,14 @@ rounded:
 
 ### 3.7 Confirmed Administrative Logout Experience
 
-- **Accidental Disconnection Defense**: Direct instantaneous sign-out has been replaced with a modal confirmation step via [`ConfirmDialog`](file:///components/ui/ConfirmDialog.tsx).
-- **Touchpoint Uniformity**: Both the primary sidebar footer in [`Sidebar.tsx`](file:///components/layout/Sidebar.tsx) and the privileged clearance barrier in [`app/access-denied/page.tsx`](file:///app/access-denied/page.tsx) require explicit user confirmation before clearing session tokens and executing redirect.
+- **Accidental Disconnection Defense**: Direct instantaneous sign-out has been replaced with a modal confirmation step via [`ConfirmDialog`](../../components/ui/ConfirmDialog.tsx).
+- **Touchpoint Uniformity**: Both the primary sidebar footer in [`Sidebar.tsx`](../../components/layout/Sidebar.tsx) and the privileged clearance barrier in [`app/access-denied/page.tsx`](../../app/access-denied/page.tsx) require explicit user confirmation before clearing session tokens and executing redirect.
 
 ---
 
 ## 4. Multi-Admin Role-Based Access Control (RBAC) Matrix
 
-Access permissions are enforced dynamically across routes via [`RoleGuard.tsx`](file:///components/layout/RoleGuard.tsx), [`AdminLayout.tsx`](file:///components/layout/AdminLayout.tsx), and [`useRoleAccess.ts`](file:///hooks/useRoleAccess.ts).
+Access permissions are enforced dynamically across routes via [`RoleGuard.tsx`](../../components/layout/RoleGuard.tsx), [`AdminLayout.tsx`](../../components/layout/AdminLayout.tsx), and [`useRoleAccess.ts`](../../hooks/useRoleAccess.ts).
 
 | Role Key             | Role Label             | Badge Color         | Accessible Routes                                                                                         | Primary Administrative Responsibilities                                                                                   |
 | -------------------- | ---------------------- | ------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
@@ -307,17 +309,17 @@ Access permissions are enforced dynamically across routes via [`RoleGuard.tsx`](
 - **Exact DTO Whitelist Synchronization**: Aligns with backend `CreateAdminDto` (`fullName`, `email`, `password`, `roles`, `isSuperAdmin`, `department`, `phone`).
 - **Cryptographic Password Generator**: Auto-generates compliant temporary passwords (`Admin@2026Xy7!`).
 - **Fail-Safe Protection**: Safeguarded against self-deletion or removing the last active Super Admin.
-- **Automated Wire Testing**: Dedicated unit tests ([`services/__tests__/adminService.test.ts`](file:///services/__tests__/adminService.test.ts)) asserting zero forbidden keys sent to backend.
+- **Automated Wire Testing**: Dedicated unit tests ([`services/__tests__/adminService.test.ts`](../../services/__tests__/adminService.test.ts)) asserting zero forbidden keys sent to backend.
 
 ### 5.9 Master Patient Index & Identity Management (`/identity`)
 
 - **Enterprise Master Patient Index (MPI) Operations**: Centralized console for maintaining high data integrity across master patient records, resolving algorithmic duplicate flags, safely merging duplicate identities, reassigning mislinked clinical records, and reviewing complete audit histories.
-- **Review Tasks Queue ([`components/identity/ReviewTasksQueue.tsx`](file:///components/identity/ReviewTasksQueue.tsx))**:
+- **Review Tasks Queue ([`components/identity/ReviewTasksQueue.tsx`](../../components/identity/ReviewTasksQueue.tsx))**:
   - Server-side paginated list of identity review tasks with live filtering by status (`open`, `resolved_merge`, `resolved_different`, `dismissed`) and patient ID search.
   - Visual score badges color-coded by match strength: High Match (score ≥ 80, Emerald), Medium Match (50–79, Amber), Low Match (< 50, Slate). Explicit tooltip clarification: _"Match score indicates demographic and identifier signal strength (0-100), not mathematical probability."_
   - Matching signal tags indicating detection origin (`Same CNIC`, `Same Phone`, `Same Passport`, `Demographics`).
   - Scan trigger button launching duplicate detection scans directly from the header toolbar.
-- **Side-by-Side Comparison & Resolution Modal ([`components/identity/ComparisonModal.tsx`](file:///components/identity/ComparisonModal.tsx))**:
+- **Side-by-Side Comparison & Resolution Modal ([`components/identity/ComparisonModal.tsx`](../../components/identity/ComparisonModal.tsx))**:
   - Detailed dual-column visual comparison between Source Candidate and Target Candidate profiles (full name, gender, date of birth, blood group, address, registration date).
   - Security-hardened masked identifiers (e.g. Pakistani CNIC masked as `42101-*******-1`, phone numbers as `+92-300-***-1234`).
   - Signal breakdown card detailing exact matching evidence and matching confidence score.
@@ -325,24 +327,24 @@ Access permissions are enforced dynamically across routes via [`RoleGuard.tsx`](
     - **Confirmed Same**: Opens surviving patient selector (`Source` vs `Target`), collects mandatory operational reason, and triggers atomic merge.
     - **Confirmed Different**: Dismisses false positive with required administrative justification.
     - **Dismiss**: Closes task without merge or classification.
-- **Patient Merge Tool ([`components/identity/MergePatientsModal.tsx`](file:///components/identity/MergePatientsModal.tsx))**:
+- **Patient Merge Tool ([`components/identity/MergePatientsModal.tsx`](../../components/identity/MergePatientsModal.tsx))**:
   - Direct administrative tool for merging any two patient profiles outside the review queue.
   - Clear visual demarcation of surviving (active) and deprecated (merged) records with an instant one-click candidate swap button.
   - Healthcare data safety impact warning detailing clinical record relinking (encounters, observations, conditions, medication requests, allergies, diagnostic documents) and dual-account login handling.
   - Required operational justification note and explicit two-step confirmation dialog.
-- **Reversible Merge Undo Tool ([`components/identity/MergeHistoryModal.tsx`](file:///components/identity/MergeHistoryModal.tsx))**:
+- **Reversible Merge Undo Tool ([`components/identity/MergeHistoryModal.tsx`](../../components/identity/MergeHistoryModal.tsx))**:
   - Paginated audit log of all identity operations (`merge`, `undo`, `move`) for a patient.
   - Displays operation type, surviving/deprecated patient UUIDs, actor, execution timestamp, and administrative reason.
   - Privileged **Undo Merge** action available exclusively to `super_admin` users, triggering atomic restoration of deprecated patient records, identifiers, and clinical relationships from snapshot.
-- **Mislinked Clinical Record Movement Tool ([`components/identity/MoveRecordModal.tsx`](file:///components/identity/MoveRecordModal.tsx))**:
+- **Mislinked Clinical Record Movement Tool ([`components/identity/MoveRecordModal.tsx`](../../components/identity/MoveRecordModal.tsx))**:
   - Corrects clinician data entry errors by reassigning a mislinked clinical record to its correct patient.
   - Supports 10 clinical resource types: `Encounter`, `Observation`, `Condition`, `MedicationRequest`, `MedicationStatement`, `AllergyIntolerance`, `DocumentReference`, `CarePlan`, `Immunization`, `Procedure`.
   - Encounter Cascade Warning: Notifies administrator that moving an Encounter automatically cascades to all associated child observations, conditions, and medication orders.
   - Mandatory audit reason and explicit confirmation.
-- **Algorithmic Duplicate Detection Trigger ([`components/identity/DetectDuplicatesModal.tsx`](file:///components/identity/DetectDuplicatesModal.tsx))**:
+- **Algorithmic Duplicate Detection Trigger ([`components/identity/DetectDuplicatesModal.tsx`](../../components/identity/DetectDuplicatesModal.tsx))**:
   - Administrative scan trigger supporting global database scans or targeted single-patient scans.
   - Feedback banner summarizing scan results (review tasks created vs skipped).
-- **Executive Telemetry Cards ([`app/identity/page.tsx`](file:///app/identity/page.tsx))**:
+- **Executive Telemetry Cards ([`app/identity/page.tsx`](../../app/identity/page.tsx))**:
   - 4 real-time telemetry metric cards: _Open Review Tasks_, _Confirmed Merges_, _Confirmed Different_, and _MPI Matching Engine_ status indicator.
   - Sub-tab navigation between Review Tasks Queue and Identity History Lookup.
 - **RBAC Enforcement**: Accessible by `super_admin`, `verification_admin`, `support_admin`, and `compliance_admin`. Mutating operations (`merge`, `undo`, `detect-duplicates`) gated strictly by server-side zero-trust authorization.
@@ -361,7 +363,7 @@ Access permissions are enforced dynamically across routes via [`RoleGuard.tsx`](
 
 ### 6.2 Concurrent In-Flight GET Request Deduplication
 
-- Implemented in [`services/apiClient.ts`](file:///services/apiClient.ts) using an internal request map.
+- Implemented in [`services/apiClient.ts`](../../services/apiClient.ts) using an internal request map.
 - If multiple components or layout hooks request the same GET resource concurrently (e.g., Dashboard telemetry and Sidebar badge counter), only **one** HTTP request is dispatched to the backend.
 
 ### 6.3 Thread-Safe Token Refresh Queue
@@ -384,21 +386,21 @@ Configured across `next.config.ts` and `vercel.json`:
 
 ### 6.5 Local & Production Session Cookie Parity (`SameSite=Lax`)
 
-- **Protocol-Aware Secure Flag**: [`lib/storage.ts`](file:///lib/storage.ts) evaluates `window.location.protocol === 'https:'` dynamically before appending `; Secure` to session cookies (`hd_admin_token`, `hd_admin_refresh`).
+- **Protocol-Aware Secure Flag**: [`lib/storage.ts`](../../lib/storage.ts) evaluates `window.location.protocol === 'https:'` dynamically before appending `; Secure` to session cookies (`hd_admin_token`, `hd_admin_refresh`).
 - **Elimination of Silent Browser Cookie Drops**: Insecure HTTP contexts (`http://localhost:3000`) set unflagged cookies, preventing modern browsers from silently dropping credentials while maintaining strict TLS-only cookies in production.
 - **Top-Level Navigation Handshake**: Cookies use `SameSite=Lax` to ensure session credentials persist across top-level Next.js route redirects (e.g. from `/login` to `/` via `middleware.ts`).
 
 ### 6.6 Timestamped Session Revocation & Live PostgreSQL Token Sync
 
 - **The Stale Zero Defect**: Previously, client-side session revocation recorded a boolean set of revoked user IDs in `sessionStorage`. When an evicted user subsequently re-authenticated, the client UI permanently overrode the server's count and continued displaying `0 sessions`.
-- **Timestamp Comparison Protocol**: [`services/userService.ts`](file:///services/userService.ts) now persists a timestamp map (`{ [userId]: revocationEpoch }`). During normalization, if `user.lastLoginAt` exceeds the recorded revocation timestamp (`lastLoginTime > revokedTimestamp`) or the server reports positive active tokens (`activeSessionsCount > 0`), the client revocation marker is automatically purged.
+- **Timestamp Comparison Protocol**: [`services/userService.ts`](../../services/userService.ts) now persists a timestamp map (`{ [userId]: revocationEpoch }`). During normalization, if `user.lastLoginAt` exceeds the recorded revocation timestamp (`lastLoginTime > revokedTimestamp`) or the server reports positive active tokens (`activeSessionsCount > 0`), the client revocation marker is automatically purged.
 - **Server Database Truth Parity**: Integrates directly with the backend's live `_count.refreshTokens` query (`where: { revokedAt: null, expiresAt: { gt: new Date() } }`), ensuring real-time session telemetry across all devices.
 
 ### 6.7 Phase 5 — Clinical Vitality Theme, Collapsible ERP Navigation, Plain-Language HCI & Universal Refresh Architecture
 
-- **Tailwind v4 Clinical Vitality Tokenization**: Full dual-mode tokens specified in [`app/globals.css`](file:///app/globals.css) using `@custom-variant dark (&:where(.dark, .dark *));`. Light mode uses crisp clinical surfaces (`#FAFBFD`, `#F7F9FF`) with deep navy (`#002654`) and teal (`#00A896`), while dark mode transforms seamlessly into oceanic slate (`#0B131E`, `#111C2A`) with high-contrast text (`#F1F5F9`, `#ABC7FE`).
-- **Anti-FOUC Theme Initialization**: Embedded blocking script in [`app/layout.tsx`](file:///app/layout.tsx) checking `localStorage.getItem('hd_admin_theme')` and OS `prefers-color-scheme`, instantly synchronizing `.dark` on `document.documentElement` before layout paint.
-- **Collapsible ERP Navigation (Desktop & Mobile)**: Built in [`components/layout/Sidebar.tsx`](file:///components/layout/Sidebar.tsx), [`components/layout/Header.tsx`](file:///components/layout/Header.tsx), and [`components/layout/AdminLayout.tsx`](file:///components/layout/AdminLayout.tsx). Users can smoothly collapse or expand the navigation panel via an Apple-grade icon button (`PanelLeftClose` / `PanelLeftOpen`), with fluid spring transitions and persistence in `localStorage` (`hd_sidebar_open`).
+- **Tailwind v4 Clinical Vitality Tokenization**: Full dual-mode tokens specified in [`app/globals.css`](../../app/globals.css) using `@custom-variant dark (&:where(.dark, .dark *));`. Light mode uses crisp clinical surfaces (`#FAFBFD`, `#F7F9FF`) with deep navy (`#002654`) and teal (`#00A896`), while dark mode transforms seamlessly into oceanic slate (`#0B131E`, `#111C2A`) with high-contrast text (`#F1F5F9`, `#ABC7FE`).
+- **Anti-FOUC Theme Initialization**: Embedded blocking script in [`app/layout.tsx`](../../app/layout.tsx) checking `localStorage.getItem('hd_admin_theme')` and OS `prefers-color-scheme`, instantly synchronizing `.dark` on `document.documentElement` before layout paint.
+- **Collapsible ERP Navigation (Desktop & Mobile)**: Built in [`components/layout/Sidebar.tsx`](../../components/layout/Sidebar.tsx), [`components/layout/Header.tsx`](../../components/layout/Header.tsx), and [`components/layout/AdminLayout.tsx`](../../components/layout/AdminLayout.tsx). Users can smoothly collapse or expand the navigation panel via an Apple-grade icon button (`PanelLeftClose` / `PanelLeftOpen`), with fluid spring transitions and persistence in `localStorage` (`hd_sidebar_open`).
 - **Header & Footer De-jargonization**: Removed debug badges (`Backend v1: 24ms`, `PROD`) from the global header. Replaced technical footer jargon with human-centered language: _"HealthDastaan Administration Portal • Secure & Private"_.
 - **Universal 2-Tier Loaders**: Separated full page transitions (`PageLoader`) from data table updates (`DataLoader` / `TableDataLoader`), each engineered with native dual-mode styling and clinical pulse animations.
 - **Human-Centered Plain Language (HCI)**: Eliminated cold technical terminology across all operational modules (e.g. changing _"Clinical Mesh"_ to _"Services"_, _"API Telemetry"_ to _"System Performance"_, _"Cryptographically timestamped"_ to _"Activity history"_, and _"PMDC"_ to _"Medical License"_).

@@ -86,11 +86,10 @@ export function MergeHistoryModal({
     if (!selectedRecordToUndo) return;
     setIsUndoing(true);
     try {
-      const res = await identityService.undoMerge(selectedRecordToUndo.id, { reason });
+      await identityService.undoMerge(selectedRecordToUndo.id, { reason });
       success(
         'Merge Successfully Undone',
-        res.message ||
-          'Original patient records and clinical links have been transactionally restored.'
+        'Original patient records and clinical links were restored.'
       );
       setIsUndoConfirmOpen(false);
       setSelectedRecordToUndo(null);
@@ -142,7 +141,7 @@ export function MergeHistoryModal({
         maxWidth="4xl"
         footer={
           <div className="flex items-center justify-between w-full">
-            <span className="text-xs text-slate-500 dark:text-slate-400">
+            <span className="text-hd-caption text-hd-text-secondary dark:text-hd-text-secondary">
               {totalCount} total history record(s) found
             </span>
             <Button variant="ghost" size="sm" onClick={onClose}>
@@ -170,12 +169,12 @@ export function MergeHistoryModal({
             </Button>
           </form>
 
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111C2A] overflow-hidden">
+          <div className="rounded-2xl border border-hd-border dark:border-hd-border bg-hd-surface dark:bg-hd-surface overflow-hidden">
             {loading ? (
               <DataLoader message="Querying Master Patient Index audit ledger..." />
             ) : historyItems.length === 0 ? (
-              <div className="p-8 text-center text-sm text-slate-500 dark:text-slate-400 space-y-2">
-                <History className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto" />
+              <div className="p-8 text-center text-hd-body-small text-hd-text-secondary dark:text-hd-text-secondary space-y-2">
+                <History className="w-8 h-8 text-hd-text-secondary dark:text-hd-text-secondary mx-auto" />
                 <p>
                   {activePatientId
                     ? `No identity corrections or merge actions recorded for patient ID ${activePatientId}.`
@@ -184,8 +183,8 @@ export function MergeHistoryModal({
               </div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 uppercase tracking-wider font-bold">
+                <table className="w-full text-left text-hd-caption">
+                  <thead className="bg-hd-surface-muted dark:bg-hd-surface-muted/60 border-b border-hd-border dark:border-hd-border text-hd-text-secondary dark:text-hd-text-secondary uppercase tracking-wider font-bold">
                     <tr>
                       <th className="py-3 px-4">Action</th>
                       <th className="py-3 px-4">Involved Patient Profiles</th>
@@ -195,43 +194,43 @@ export function MergeHistoryModal({
                       <th className="py-3 px-4 text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  <tbody className="divide-y divide-hd-border dark:divide-hd-border">
                     {historyItems.map((rec) => (
                       <tr
                         key={rec.id}
-                        className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors"
+                        className="hover:bg-hd-surface-muted/50 dark:hover:bg-hd-surface-muted/30 transition-colors"
                       >
                         <td className="py-3 px-4 whitespace-nowrap">
                           {getActionBadge(rec.action)}
                         </td>
-                        <td className="py-3 px-4 font-mono text-[11px] space-y-1">
+                        <td className="py-3 px-4 font-mono text-hd-caption space-y-1">
                           <div>
-                            <span className="text-slate-400">Primary:</span>{' '}
-                            <span className="text-slate-700 dark:text-slate-300">
+                            <span className="text-hd-text-secondary">Primary:</span>{' '}
+                            <span className="text-hd-text-secondary dark:text-hd-text-secondary">
                               {rec.patientId}
                             </span>
                           </div>
                           {rec.otherPatientId && (
                             <div>
-                              <span className="text-slate-400">Related:</span>{' '}
-                              <span className="text-slate-700 dark:text-slate-300">
+                              <span className="text-hd-text-secondary">Related:</span>{' '}
+                              <span className="text-hd-text-secondary dark:text-hd-text-secondary">
                                 {rec.otherPatientId}
                               </span>
                             </div>
                           )}
                         </td>
-                        <td className="py-3 px-4 text-slate-600 dark:text-slate-300 font-mono text-[11px]">
+                        <td className="py-3 px-4 text-hd-text-secondary dark:text-hd-text-secondary font-mono text-hd-caption">
                           {rec.recordRef || '—'}
                         </td>
                         <td
-                          className="py-3 px-4 text-slate-700 dark:text-slate-300 max-w-xs truncate"
+                          className="py-3 px-4 text-hd-text-secondary dark:text-hd-text-secondary max-w-xs truncate"
                           title={rec.reason}
                         >
                           {rec.reason}
                         </td>
-                        <td className="py-3 px-4 text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                        <td className="py-3 px-4 text-hd-text-secondary dark:text-hd-text-secondary whitespace-nowrap">
                           <p>{formatDate(rec.createdAt)}</p>
-                          <p className="font-mono text-[10px] text-slate-400">
+                          <p className="font-mono text-hd-caption text-hd-text-secondary">
                             By {rec.doneByUserId}
                           </p>
                         </td>
@@ -241,7 +240,7 @@ export function MergeHistoryModal({
                               variant="outline"
                               size="sm"
                               onClick={() => handleStartUndo(rec)}
-                              leftIcon={<RotateCcw className="w-3.5 h-3.5 text-amber-600" />}
+                              leftIcon={<RotateCcw className="w-3.5 h-3.5 text-hd-warning" />}
                             >
                               Undo Merge
                             </Button>

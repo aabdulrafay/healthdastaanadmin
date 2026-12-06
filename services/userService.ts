@@ -115,46 +115,38 @@ function normalizeUser(item: RawUserItem): User {
 
 export const userService = {
   async getUsers(params: UserFilterParams = {}): Promise<{ users: User[]; total: number }> {
-    try {
-      const query = new URLSearchParams();
-      if (params.search) query.set('search', params.search);
-      if (params.role && params.role !== 'all') query.set('role', params.role);
-      if (params.status && params.status !== 'all') query.set('status', params.status);
-      if (params.page) query.set('page', String(params.page));
-      if (params.limit) query.set('limit', String(params.limit));
+    const query = new URLSearchParams();
+    if (params.search) query.set('search', params.search);
+    if (params.role && params.role !== 'all') query.set('role', params.role);
+    if (params.status && params.status !== 'all') query.set('status', params.status);
+    if (params.page) query.set('page', String(params.page));
+    if (params.limit) query.set('limit', String(params.limit));
 
-      const res = await apiClient<BackendUserListResponse>(`/admin/users?${query.toString()}`);
+    const res = await apiClient<BackendUserListResponse>(`/admin/users?${query.toString()}`);
 
-      if (res && Array.isArray(res.items)) {
-        const users = res.items.map(normalizeUser);
-        return {
-          users,
-          total: res.meta?.total ?? users.length,
-        };
-      }
-
-      if (res && Array.isArray(res.users)) {
-        return {
-          users: res.users,
-          total: res.total ?? res.users.length,
-        };
-      }
-
-      return { users: [], total: 0 };
-    } catch {
-      return { users: [], total: 0 };
+    if (res && Array.isArray(res.items)) {
+      const users = res.items.map(normalizeUser);
+      return {
+        users,
+        total: res.meta?.total ?? users.length,
+      };
     }
+
+    if (res && Array.isArray(res.users)) {
+      return {
+        users: res.users,
+        total: res.total ?? res.users.length,
+      };
+    }
+
+    throw new Error('The service returned an unexpected response.');
   },
 
   async getUserById(id: string): Promise<User | null> {
-    try {
-      const res = await apiClient<unknown>(`/admin/users/${id}`);
-      if (!res) return null;
-      const raw = unwrapData<RawUserItem>(res, 'user');
-      return isRecord(raw) ? normalizeUser(raw) : null;
-    } catch {
-      return null;
-    }
+    const res = await apiClient<unknown>(`/admin/users/${id}`);
+    if (!res) return null;
+    const raw = unwrapData<RawUserItem>(res, 'user');
+    return isRecord(raw) ? normalizeUser(raw) : null;
   },
 
   async updateUserStatus(

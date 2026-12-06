@@ -9,7 +9,7 @@ import React, {
   ReactNode,
 } from 'react';
 import { useRouter } from 'next/navigation';
-import { AdminRole, AdminUser, LoginCredentials } from '@/types/auth';
+import { AdminRole, AdminUser } from '@/types/auth';
 import { authService } from '@/services/authService';
 import { ROLE_CONFIGS } from '@/lib/constants';
 
@@ -17,7 +17,6 @@ interface AuthContextType {
   user: AdminUser | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  login: (credentials: LoginCredentials) => Promise<AdminUser>;
   logout: () => Promise<void>;
   hasRole: (role: AdminRole) => boolean;
   canAccessRoute: (pathname: string) => boolean;
@@ -45,17 +44,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     void initAuth();
   }, [initAuth]);
-
-  const login = async (credentials: LoginCredentials): Promise<AdminUser> => {
-    setIsLoading(true);
-    try {
-      const response = await authService.login(credentials);
-      setUser(response.user);
-      return response.user;
-    } finally {
-      setIsLoading(false);
-    }
-  };
 
   const logout = async () => {
     setIsLoading(true);
@@ -99,7 +87,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       // Root path '/' is accessible to all admins
-      if (routePath === '/') return true;
+      if (routePath === '/' || routePath === '/security') return true;
 
       return false;
     },
@@ -114,7 +102,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user,
         isAuthenticated: !!user,
         isLoading,
-        login,
         logout,
         hasRole,
         canAccessRoute,
