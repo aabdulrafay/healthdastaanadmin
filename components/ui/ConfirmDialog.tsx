@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { Modal } from './Modal';
 import { Button } from './Button';
 import { AlertTriangle, AlertCircle, Info } from 'lucide-react';
@@ -16,11 +16,18 @@ export interface ConfirmDialogProps {
   cancelLabel?: string;
   type?: 'danger' | 'warning' | 'info';
   requireReason?: boolean;
+  reasonMinLength?: number;
+  reasonMaxLength?: number;
+  children?: React.ReactNode;
   reasonPlaceholder?: string;
   isLoading?: boolean;
 }
 
-export function ConfirmDialog({
+export function ConfirmDialog(props: ConfirmDialogProps) {
+  return props.isOpen ? <OpenConfirmDialog {...props} /> : null;
+}
+
+function OpenConfirmDialog({
   isOpen,
   onClose,
   onConfirm,
@@ -30,9 +37,13 @@ export function ConfirmDialog({
   cancelLabel = 'Cancel',
   type = 'danger',
   requireReason = false,
+  reasonMinLength = 5,
+  reasonMaxLength = 500,
+  children,
   reasonPlaceholder = 'Please specify the clinical or operational reason...',
   isLoading = false,
 }: ConfirmDialogProps) {
+  const reasonId = useId();
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
 
@@ -43,21 +54,21 @@ export function ConfirmDialog({
         setError('A reason is required to perform this administrative action.');
         return;
       }
-      if (trimmed.length < 5) {
-        setError('Please provide an explanatory reason of at least 5 characters.');
+      if (trimmed.length < reasonMinLength) {
+        setError('Enter at least ' + reasonMinLength + ' characters.');
         return;
       }
-      if (trimmed.length > 500) {
-        setError('Reason must not exceed 500 characters.');
+      if (trimmed.length > reasonMaxLength) {
+        setError('Reason must not exceed ' + reasonMaxLength + ' characters.');
         return;
       }
     }
     setError('');
-    await onConfirm(reason);
-    setReason('');
+    await onConfirm(reason.trim());
   };
 
   const handleClose = () => {
+    if (isLoading) return;
     setReason('');
     setError('');
     onClose();
@@ -65,19 +76,19 @@ export function ConfirmDialog({
 
   const iconConfig = {
     danger: {
-      icon: <AlertTriangle className="w-5 h-5 text-[#BA1A1A] dark:text-[#FF6B6B]" />,
-      bg: 'bg-red-50/80 dark:bg-red-950/30',
-      border: 'border-red-200/80 dark:border-red-800/40',
+      icon: <AlertTriangle className="w-5 h-5 text-hd-danger dark:text-hd-danger" />,
+      bg: 'bg-hd-danger-background/80 dark:bg-hd-danger-background/30',
+      border: 'border-hd-danger/80 dark:border-hd-danger/40',
     },
     warning: {
-      icon: <AlertCircle className="w-5 h-5 text-amber-600 dark:text-amber-400" />,
-      bg: 'bg-amber-50/80 dark:bg-amber-950/30',
-      border: 'border-amber-200/80 dark:border-amber-800/40',
+      icon: <AlertCircle className="w-5 h-5 text-hd-warning dark:text-hd-warning" />,
+      bg: 'bg-hd-warning-background/80 dark:bg-hd-warning-background/30',
+      border: 'border-hd-warning/80 dark:border-hd-warning/40',
     },
     info: {
-      icon: <Info className="w-5 h-5 text-[#00A896] dark:text-[#0ED2B0]" />,
-      bg: 'bg-cyan-50/80 dark:bg-cyan-950/30',
-      border: 'border-cyan-200/80 dark:border-cyan-800/40',
+      icon: <Info className="w-5 h-5 text-hd-secondary dark:text-hd-secondary" />,
+      bg: 'bg-hd-info-background/80 dark:bg-hd-info-background/30',
+      border: 'border-hd-info/80 dark:border-hd-info/40',
     },
   }[type];
 
@@ -112,17 +123,24 @@ export function ConfirmDialog({
           )}
         >
           <div className="shrink-0 mt-0.5">{iconConfig.icon}</div>
-          <p className="text-sm text-[#121D27] dark:text-[#F1F5F9] leading-relaxed font-medium">
+          <p className="text-hd-body-small text-hd-text-primary dark:text-hd-text-primary leading-relaxed font-medium">
             {description}
           </p>
         </div>
 
+        {children}
         {requireReason && (
           <div className="space-y-1.5">
-            <label className="block text-xs font-semibold uppercase tracking-wider text-[#434750] dark:text-[#CBD5E1] pl-0.5">
-              Reason / Justification <span className="text-[#BA1A1A] dark:text-[#FF6B6B]">*</span>
+            <label
+              htmlFor={reasonId}
+              className="block text-hd-caption font-semibold uppercase tracking-wider text-hd-text-secondary dark:text-hd-text-secondary pl-0.5"
+            >
+              Reason / Justification <span className="text-hd-danger dark:text-hd-danger">*</span>
             </label>
             <textarea
+              id={reasonId}
+              aria-invalid={Boolean(error)}
+              aria-describedby={error ? reasonId + '-error' : undefined}
               value={reason}
               onChange={(e) => {
                 setReason(e.target.value);
@@ -130,10 +148,14 @@ export function ConfirmDialog({
               }}
               rows={3}
               placeholder={reasonPlaceholder}
-              className="w-full p-3 text-sm rounded-xl border border-slate-200 dark:border-[#1E3046] bg-slate-50/60 dark:bg-[#111C2A] text-[#121D27] dark:text-[#F1F5F9] focus:bg-white dark:focus:bg-[#111C2A] focus:outline-none focus:border-[#00A896] dark:focus:border-[#00B4D8] focus:ring-4 focus:ring-[#00A896]/15 dark:focus:ring-[#00B4D8]/20 transition-all duration-200 ease-out"
+              className="w-full p-3 text-hd-body-small rounded-xl border border-hd-border dark:border-hd-border bg-hd-surface-muted/60 dark:bg-hd-surface text-hd-text-primary dark:text-hd-text-primary focus:bg-hd-surface dark:focus:bg-hd-surface focus:outline-none focus:border-hd-secondary dark:focus:border-hd-secondary focus:ring-4 focus:ring-hd-secondary/15 dark:focus:ring-hd-secondary/20 transition-all duration-200 ease-out"
             />
             {error && (
-              <p className="text-xs text-[#BA1A1A] dark:text-[#FF6B6B] font-medium pl-0.5">
+              <p
+                id={reasonId + '-error'}
+                role="alert"
+                className="text-hd-caption text-hd-danger dark:text-hd-danger font-medium pl-0.5"
+              >
                 {error}
               </p>
             )}

@@ -3,12 +3,12 @@ import { maskCNIC, maskPhone, sanitizeForLogging } from '../sanitizer';
 
 describe('sanitizer utility', () => {
   it('masks CNIC numbers retaining only area and verification digits', () => {
-    expect(maskCNIC('42101-1234567-1')).toBe('42101-*******-1');
-    expect(maskCNIC('3520298765432')).toBe('35202-*******-2');
+    expect(maskCNIC('42101-1234567-1')).toBe('XXXXX-XXXXXXX-1');
+    expect(maskCNIC('3520298765432')).toBe('XXXXX-XXXXXXX-2');
   });
 
   it('masks phone numbers', () => {
-    expect(maskPhone('+923001234567')).toBe('+92300*****67');
+    expect(maskPhone('+923001234567')).toBe('+92 3XX XXXXX67');
   });
 
   it('redacts sensitive fields in nested payloads', () => {
@@ -30,6 +30,6 @@ describe('sanitizer utility', () => {
     expect(sanitized.accessToken).toBe('[REDACTED]');
     expect(sanitized.refreshToken).toBe('[REDACTED]');
     expect(sanitized.patient.name).toBe('Ahmed Khan');
-    expect(sanitized.patient.cnic).toBe('42101-*******-1');
+    expect(sanitized.patient.cnic).toBe('XXXXX-XXXXXXX-1');
   });
 });

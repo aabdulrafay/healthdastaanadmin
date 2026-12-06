@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { AdminLayout } from '@/components/layout/AdminLayout';
+import { ErrorState, PageHeader } from '@/components/ui/States';
 import { RoleGuard } from '@/components/layout/RoleGuard';
 import { StatCard } from '@/components/ui/StatCard';
 import { Button } from '@/components/ui/Button';
@@ -41,6 +42,7 @@ export default function IdentityManagementPage() {
   const [statusFilter, setStatusFilter] = useState<ReviewTaskStatus | 'all'>('open');
   const [patientIdSearch, setPatientIdSearch] = useState('');
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   // Telemetry Counts
   const [openTasksCount, setOpenTasksCount] = useState(0);
@@ -66,6 +68,7 @@ export default function IdentityManagementPage() {
 
   const fetchTasks = useCallback(async () => {
     setLoading(true);
+    setLoadFailed(false);
     try {
       const res = await identityService.listReviewTasks({
         page: currentPage,
@@ -82,6 +85,7 @@ export default function IdentityManagementPage() {
         setOpenTasksCount(res.total);
       }
     } catch {
+      setLoadFailed(true);
       toastError('Connection Error', 'Unable to retrieve review tasks from Master Patient Index.');
     } finally {
       setLoading(false);
@@ -181,14 +185,12 @@ export default function IdentityManagementPage() {
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
               <div className="flex items-center gap-2.5">
-                <div className="p-2.5 rounded-2xl bg-[#002654] text-white shadow-xs">
-                  <Fingerprint className="w-6 h-6 text-[#0ED2B0]" />
+                <div className="p-2.5 rounded-2xl bg-hd-primary text-hd-primary-foreground shadow-xs">
+                  <Fingerprint className="w-6 h-6 text-hd-secondary" />
                 </div>
                 <div>
-                  <h1 className="text-2xl font-extrabold text-[#002654] dark:text-white tracking-tight">
-                    Master Patient Index & Identity Management
-                  </h1>
-                  <p className="text-sm text-[#434750] dark:text-slate-400">
+                  <PageHeader title="Master Patient Index & Identity Management" />
+                  <p className="text-hd-body-small text-hd-text-secondary dark:text-hd-text-secondary">
                     Review duplicate patient candidates, execute safe clinical merges, reverse
                     merges, and reassign mislinked clinical records.
                   </p>
@@ -205,7 +207,7 @@ export default function IdentityManagementPage() {
                   setHistoryPatientId('');
                   setIsHistoryModalOpen(true);
                 }}
-                leftIcon={<History className="w-4 h-4 text-[#00A896]" />}
+                leftIcon={<History className="w-4 h-4 text-hd-secondary" />}
               >
                 Audit History
               </Button>
@@ -215,7 +217,7 @@ export default function IdentityManagementPage() {
                   variant="outline"
                   size="md"
                   onClick={() => setIsMoveModalOpen(true)}
-                  leftIcon={<FolderSync className="w-4 h-4 text-[#00A896]" />}
+                  leftIcon={<FolderSync className="w-4 h-4 text-hd-secondary" />}
                 >
                   Move Mislinked Record
                 </Button>
@@ -226,7 +228,7 @@ export default function IdentityManagementPage() {
                   variant="primary"
                   size="md"
                   onClick={() => setIsMergeModalOpen(true)}
-                  leftIcon={<GitMerge className="w-4 h-4 text-[#0ED2B0]" />}
+                  leftIcon={<GitMerge className="w-4 h-4 text-hd-secondary" />}
                 >
                   New Patient Merge
                 </Button>
@@ -240,7 +242,7 @@ export default function IdentityManagementPage() {
               title="Open Review Tasks"
               value={openTasksCount}
               subtitle="Pending administrator review"
-              icon={<Fingerprint className="w-5 h-5 text-amber-500" />}
+              icon={<Fingerprint className="w-5 h-5 text-hd-warning" />}
               trend={
                 openTasksCount > 0
                   ? { value: String(openTasksCount), isPositive: false }
@@ -252,39 +254,39 @@ export default function IdentityManagementPage() {
               title="Confirmed Merges"
               value={confirmedSameCount}
               subtitle="Identities consolidated"
-              icon={<GitMerge className="w-5 h-5 text-emerald-500" />}
+              icon={<GitMerge className="w-5 h-5 text-hd-success" />}
             />
 
             <StatCard
               title="Confirmed Different"
               value={confirmedDifferentCount}
               subtitle="Distinct patient pairs verified"
-              icon={<CheckCircle2 className="w-5 h-5 text-[#00A896]" />}
+              icon={<CheckCircle2 className="w-5 h-5 text-hd-secondary" />}
             />
 
             <StatCard
               title="MPI Matching Engine"
               value="Operational"
               subtitle="Additive Scoring & RLS Active"
-              icon={<ShieldCheck className="w-5 h-5 text-[#0B3C78] dark:text-[#ABC7FE]" />}
+              icon={<ShieldCheck className="w-5 h-5 text-hd-info dark:text-hd-info" />}
             />
           </div>
 
           {/* Navigation Sub-Tabs */}
-          <div className="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-2">
+          <div className="flex items-center gap-2 border-b border-hd-border dark:border-hd-border pb-2">
             <button
               type="button"
               onClick={() => setActiveTab('queue')}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-hd-caption font-bold transition-all ${
                 activeTab === 'queue'
-                  ? 'bg-[#002654] text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+                  ? 'bg-hd-primary text-hd-primary-foreground shadow-xs'
+                  : 'text-hd-text-secondary dark:text-hd-text-secondary hover:bg-hd-surface-muted dark:hover:bg-hd-surface-muted'
               }`}
             >
               <Fingerprint className="w-4 h-4" />
               Duplicate Review Queue
               {openTasksCount > 0 && (
-                <span className="px-1.5 py-0.2 rounded-full bg-[#00A896] text-white text-[10px]">
+                <span className="px-1.5 py-0.2 rounded-full bg-hd-secondary text-hd-primary-foreground text-hd-caption">
                   {openTasksCount}
                 </span>
               )}
@@ -294,9 +296,9 @@ export default function IdentityManagementPage() {
               <button
                 type="button"
                 onClick={() => setIsMergeModalOpen(true)}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all"
+                className="flex items-center gap-2 px-4 py-2 rounded-xl text-hd-caption font-bold text-hd-text-secondary dark:text-hd-text-secondary hover:bg-hd-surface-muted dark:hover:bg-hd-surface-muted transition-all"
               >
-                <GitMerge className="w-4 h-4 text-emerald-600" />
+                <GitMerge className="w-4 h-4 text-hd-success" />
                 Patient Merge Tool
               </button>
             )}
@@ -305,9 +307,9 @@ export default function IdentityManagementPage() {
               <button
                 type="button"
                 onClick={() => setIsMoveModalOpen(true)}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all"
+                className="flex items-center gap-2 px-4 py-2 rounded-xl text-hd-caption font-bold text-hd-text-secondary dark:text-hd-text-secondary hover:bg-hd-surface-muted dark:hover:bg-hd-surface-muted transition-all"
               >
-                <FolderSync className="w-4 h-4 text-teal-600" />
+                <FolderSync className="w-4 h-4 text-hd-success" />
                 Move Clinical Record
               </button>
             )}
@@ -318,30 +320,36 @@ export default function IdentityManagementPage() {
                 setHistoryPatientId('');
                 setIsHistoryModalOpen(true);
               }}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all"
+              className="flex items-center gap-2 px-4 py-2 rounded-xl text-hd-caption font-bold text-hd-text-secondary dark:text-hd-text-secondary hover:bg-hd-surface-muted dark:hover:bg-hd-surface-muted transition-all"
             >
-              <History className="w-4 h-4 text-blue-600" />
+              <History className="w-4 h-4 text-hd-info" />
               Correction History & Undo
             </button>
           </div>
 
           {/* Tab 1: Review Tasks Queue */}
-          <ReviewTasksQueue
-            tasks={tasks}
-            total={totalCount}
-            totalPages={totalPages}
-            currentPage={currentPage}
-            onPageChange={setCurrentPage}
-            statusFilter={statusFilter}
-            onStatusFilterChange={setStatusFilter}
-            patientIdSearch={patientIdSearch}
-            onPatientIdSearchChange={setPatientIdSearch}
-            loading={loading}
-            onRefresh={fetchTasks}
-            onOpenComparison={handleOpenComparison}
-            onOpenDetectModal={() => setIsDetectModalOpen(true)}
-            canDetect={canDetect}
-          />
+          {loadFailed ? (
+            <ErrorState onRetry={() => void fetchTasks()}>
+              This list could not be loaded.
+            </ErrorState>
+          ) : (
+            <ReviewTasksQueue
+              tasks={tasks}
+              total={totalCount}
+              totalPages={totalPages}
+              currentPage={currentPage}
+              onPageChange={setCurrentPage}
+              statusFilter={statusFilter}
+              onStatusFilterChange={setStatusFilter}
+              patientIdSearch={patientIdSearch}
+              onPatientIdSearchChange={setPatientIdSearch}
+              loading={loading}
+              onRefresh={fetchTasks}
+              onOpenComparison={handleOpenComparison}
+              onOpenDetectModal={() => setIsDetectModalOpen(true)}
+              canDetect={canDetect}
+            />
+          )}
         </div>
 
         {/* Modals */}

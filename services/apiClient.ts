@@ -1,3 +1,4 @@
+import { errorMessage } from '@/lib/errorMessage';
 import { storage } from '@/lib/storage';
 import { API_BASE_URL } from '@/lib/constants';
 
@@ -152,30 +153,23 @@ export async function apiClient<T>(endpoint: string, options: RequestOptions = {
       const data = await parseResponseBody(response);
 
       if (!response.ok) {
-        let message = `HTTP ${response.status}: ${response.statusText}`;
-        if (isRecord(data)) {
-          if ('message' in data && data.message) {
-            const msg = data.message;
-            message = Array.isArray(msg) ? msg.join(', ') : String(msg);
-          } else if ('error' in data && data.error) {
-            message = String(data.error);
-          }
-        } else if (typeof data === 'string' && data.trim()) {
-          message = data.startsWith('<') ? `Server returned HTTP ${response.status}` : data;
-        }
-
-        throw new ApiError(message, response.status, data);
+        const fields = isRecord(data) ? data : {};
+        const retryAfterSeconds =
+          typeof fields.retryAfterSeconds === 'number'
+            ? fields.retryAfterSeconds
+            : Number(response.headers?.get('retry-after'));
+        throw new ApiError(errorMessage(fields.errorCode), response.status, {
+          errorCode: fields.errorCode,
+          ...(Number.isFinite(retryAfterSeconds) && retryAfterSeconds > 0
+            ? { retryAfterSeconds }
+            : {}),
+        });
       }
 
       return (data ?? {}) as T;
     } catch (error) {
       if (error instanceof ApiError) throw error;
-      const rawMsg = error instanceof Error ? error.message : 'Unknown Network Error';
-      const sanitizedMsg =
-        rawMsg.includes('Failed to fetch') || rawMsg.includes('NetworkError')
-          ? 'Network request failed. Please check your connectivity.'
-          : rawMsg;
-      throw new ApiError(sanitizedMsg, 0);
+      throw new ApiError('Unable to connect to the service. Try again.', 0);
     }
   };
 

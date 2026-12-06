@@ -1,10 +1,14 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
+import { maskPhone } from '@/lib/sanitizer';
 import { AdminLayout } from '@/components/layout/AdminLayout';
-import { Badge } from '@/components/ui/Badge';
+import { EmptyState, ErrorState, PageHeader } from '@/components/ui/States';
+import { Table } from '@/components/ui/Table';
+import { StatusChip } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { SearchInput } from '@/components/ui/SearchInput';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Modal } from '@/components/ui/Modal';
 import { DataLoader } from '@/components/ui/DataLoader';
 import { useToast } from '@/hooks/useToast';
@@ -13,8 +17,6 @@ import { Organization, OrganizationStatus, OrganizationType } from '@/types/orga
 import { formatDate, formatTimeAgo, formatUserFacingError } from '@/lib/utils';
 import {
   Building2,
-  CheckCircle2,
-  XCircle,
   ShieldCheck,
   AlertTriangle,
   Clock,
@@ -26,7 +28,6 @@ import {
   MapPin,
   RefreshCw,
   Ban,
-  ShieldAlert,
 } from 'lucide-react';
 
 export default function OrganizationsPage() {
@@ -34,6 +35,7 @@ export default function OrganizationsPage() {
 
   const [organizations, setOrganizations] = useState<Organization[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [statusTab, setStatusTab] = useState<OrganizationStatus | 'all'>('pending');
   const [typeFilter, setTypeFilter] = useState<OrganizationType | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -46,12 +48,12 @@ export default function OrganizationsPage() {
   // Status Change Dialog (Approve / Reject / Suspend)
   const [statusChangeModalOpen, setStatusChangeModalOpen] = useState(false);
   const [targetStatus, setTargetStatus] = useState<OrganizationStatus>('verified');
-  const [statusReason, setStatusReason] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   const fetchOrganizations = useCallback(async () => {
     setLoading(true);
+    setLoadFailed(false);
     try {
       const res = await organizationService.getOrganizations({
         status: statusTab,
@@ -60,6 +62,7 @@ export default function OrganizationsPage() {
       });
       setOrganizations(res.organizations);
     } catch (err) {
+      setLoadFailed(true);
       console.error('Failed to load organizations', err);
       toastError('Load Failed', 'Could not retrieve healthcare organizations.');
     } finally {
@@ -100,31 +103,17 @@ export default function OrganizationsPage() {
   const handleOpenStatusModal = (org: Organization, status: OrganizationStatus) => {
     setSelectedOrg(org);
     setTargetStatus(status);
-    setStatusReason('');
     setStatusChangeModalOpen(true);
   };
 
-  const handleConfirmStatusChange = async () => {
+  const handleConfirmStatusChange = async (reason: string) => {
     if (!selectedOrg) return;
-
-    if (!statusReason.trim() || statusReason.trim().length < 5) {
-      toastError(
-        'Reason Required',
-        'Please provide an administrative reason or justification of at least 5 characters.'
-      );
-      return;
-    }
-
-    if (statusReason.trim().length > 500) {
-      toastError('Reason Too Long', 'The justification reason must not exceed 500 characters.');
-      return;
-    }
 
     setIsSubmitting(true);
     try {
       const updated = await organizationService.updateOrganizationStatus(selectedOrg.id, {
         status: targetStatus,
-        reason: statusReason.trim(),
+        reason,
       });
 
       setOrganizations((prev) =>
@@ -140,7 +129,6 @@ export default function OrganizationsPage() {
         `Facility "${selectedOrg.name}" is now marked as ${targetStatus.toUpperCase()}.`
       );
       setStatusChangeModalOpen(false);
-      setStatusReason('');
     } catch (err: unknown) {
       const msg = formatUserFacingError(
         err,
@@ -174,7 +162,7 @@ export default function OrganizationsPage() {
   const getTypeBadge = (typeCode: OrganizationType, isIndividual: boolean) => {
     if (isIndividual) {
       return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#006b5f]/15 text-[#006b5f] border border-[#006b5f]/30">
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-hd-caption font-semibold bg-hd-secondary/15 text-hd-secondary border border-hd-secondary/30">
           Individual Practice
         </span>
       );
@@ -182,65 +170,34 @@ export default function OrganizationsPage() {
     switch (typeCode) {
       case 'hospital':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#002654]/10 text-[#002654] border border-[#002654]/20">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-hd-caption font-semibold bg-hd-primary/10 text-hd-primary border border-hd-primary/20">
             Hospital
           </span>
         );
       case 'clinic':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#00a896]/15 text-[#008375] border border-[#00a896]/30">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-hd-caption font-semibold bg-hd-secondary/15 text-hd-secondary border border-hd-secondary/30">
             Clinic
           </span>
         );
       case 'laboratory':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#1b4531]/15 text-[#00875a] border border-[#00875a]/30">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-hd-caption font-semibold bg-hd-surface-muted/15 text-hd-success border border-hd-success/30">
             Laboratory
           </span>
         );
       default:
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-300">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-hd-caption font-semibold bg-hd-surface-muted text-hd-text-secondary border border-hd-border">
             Healthcare Facility
           </span>
         );
     }
   };
 
-  const getStatusBadge = (status: OrganizationStatus) => {
-    switch (status) {
-      case 'verified':
-        return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#bfedd1] text-[#002113] border border-[#00875a]/30">
-            <CheckCircle2 className="w-3.5 h-3.5 text-[#00875a]" />
-            Verified & Licensed
-          </span>
-        );
-      case 'pending':
-        return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#9cefdf] text-[#0b6f63] border border-[#00a896]/30">
-            <Clock className="w-3.5 h-3.5 text-[#006b5f] animate-pulse" />
-            Pending Review
-          </span>
-        );
-      case 'suspended':
-        return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-900 border border-amber-300">
-            <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
-            Suspended
-          </span>
-        );
-      case 'rejected':
-        return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-50 text-red-900 border border-red-300">
-            <XCircle className="w-3.5 h-3.5 text-red-600" />
-            Rejected
-          </span>
-        );
-      default:
-        return <Badge variant="neutral">{status}</Badge>;
-    }
-  };
+  const getStatusBadge = (status: OrganizationStatus) => (
+    <StatusChip domain="Clinic/Hospital status" value={status} />
+  );
 
   return (
     <AdminLayout pendingOrganizationsCount={pendingCount}>
@@ -248,10 +205,8 @@ export default function OrganizationsPage() {
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#002654] dark:text-[#E7F2FF] tracking-tight">
-              Healthcare Organizations & Facilities
-            </h1>
-            <p className="text-sm text-[#434750] dark:text-[#94A3B8] mt-1">
+            <PageHeader title="Healthcare Organizations & Facilities" />
+            <p className="text-hd-body-small text-hd-text-secondary dark:text-hd-text-secondary mt-1">
               Verify hospitals, clinics, diagnostic centers, individual practices, and review EHR
               API clients.
             </p>
@@ -263,7 +218,7 @@ export default function OrganizationsPage() {
             onClick={handleRefresh}
             isLoading={isRefreshing}
             leftIcon={<RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />}
-            className="dark:bg-[#111C2A] dark:border-[#1E3046] dark:text-[#ABC7FE] dark:hover:bg-[#162436] shadow-sm"
+            className="dark:bg-hd-surface dark:border-hd-border dark:text-hd-info dark:hover:bg-hd-surface-muted shadow-sm"
           >
             Refresh
           </Button>
@@ -271,98 +226,98 @@ export default function OrganizationsPage() {
 
         {/* Telemetry Metric Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-white dark:bg-[#111C2A] p-5 rounded-2xl border border-[rgba(11,60,120,0.08)] dark:border-[#1E3046] shadow-sm">
+          <div className="bg-hd-surface dark:bg-hd-surface p-5 rounded-2xl border border-hd-border dark:border-hd-border shadow-sm">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs font-semibold text-[#434750] dark:text-[#8DA8DE] uppercase tracking-wider">
+                <p className="text-hd-caption font-semibold text-hd-text-secondary dark:text-hd-info uppercase tracking-wider">
                   Total Facilities
                 </p>
-                <p className="text-2xl font-extrabold text-[#002654] dark:text-[#F1F5F9] mt-1">
+                <p className="text-hd-h2 font-extrabold text-hd-primary dark:text-hd-text-primary mt-1">
                   {totalCount}
                 </p>
               </div>
-              <div className="w-12 h-12 rounded-xl bg-[#002654]/5 dark:bg-[#002654]/20 flex items-center justify-center">
-                <Building2 className="w-6 h-6 text-[#002654] dark:text-[#ABC7FE]" />
+              <div className="w-12 h-12 rounded-xl bg-hd-primary/5 dark:bg-hd-primary/20 flex items-center justify-center">
+                <Building2 className="w-6 h-6 text-hd-primary dark:text-hd-info" />
               </div>
             </div>
-            <p className="text-xs text-[#737781] dark:text-[#94A3B8] mt-3">
+            <p className="text-hd-caption text-hd-text-secondary dark:text-hd-text-secondary mt-3">
               Registered hospitals, clinics, and labs
             </p>
           </div>
 
-          <div className="bg-white dark:bg-[#111C2A] p-5 rounded-2xl border border-[rgba(11,60,120,0.08)] dark:border-[#1E3046] shadow-sm">
+          <div className="bg-hd-surface dark:bg-hd-surface p-5 rounded-2xl border border-hd-border dark:border-hd-border shadow-sm">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs font-semibold text-[#006b5f] dark:text-[#0ED2B0] uppercase tracking-wider">
+                <p className="text-hd-caption font-semibold text-hd-secondary dark:text-hd-secondary uppercase tracking-wider">
                   Pending Review
                 </p>
-                <p className="text-2xl font-extrabold text-[#006b5f] dark:text-[#0ED2B0] mt-1">
+                <p className="text-hd-h2 font-extrabold text-hd-secondary dark:text-hd-secondary mt-1">
                   {pendingCount}
                 </p>
               </div>
-              <div className="w-12 h-12 rounded-xl bg-[#00a896]/10 dark:bg-[#00a896]/20 flex items-center justify-center">
-                <Clock className="w-6 h-6 text-[#006b5f] dark:text-[#0ED2B0] animate-pulse" />
+              <div className="w-12 h-12 rounded-xl bg-hd-secondary/10 dark:bg-hd-secondary/20 flex items-center justify-center">
+                <Clock className="w-6 h-6 text-hd-secondary dark:text-hd-secondary animate-pulse" />
               </div>
             </div>
-            <p className="text-xs text-[#737781] dark:text-[#94A3B8] mt-3">
+            <p className="text-hd-caption text-hd-text-secondary dark:text-hd-text-secondary mt-3">
               Awaiting license review
             </p>
           </div>
 
-          <div className="bg-white dark:bg-[#111C2A] p-5 rounded-2xl border border-[rgba(11,60,120,0.08)] dark:border-[#1E3046] shadow-sm">
+          <div className="bg-hd-surface dark:bg-hd-surface p-5 rounded-2xl border border-hd-border dark:border-hd-border shadow-sm">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs font-semibold text-[#00875a] dark:text-[#10B981] uppercase tracking-wider">
+                <p className="text-hd-caption font-semibold text-hd-success dark:text-hd-success uppercase tracking-wider">
                   Verified & Licensed
                 </p>
-                <p className="text-2xl font-extrabold text-[#00875a] dark:text-[#10B981] mt-1">
+                <p className="text-hd-h2 font-extrabold text-hd-success dark:text-hd-success mt-1">
                   {verifiedCount}
                 </p>
               </div>
-              <div className="w-12 h-12 rounded-xl bg-[#00875a]/10 dark:bg-[#00875a]/20 flex items-center justify-center">
-                <ShieldCheck className="w-6 h-6 text-[#00875a] dark:text-[#10B981]" />
+              <div className="w-12 h-12 rounded-xl bg-hd-success/10 dark:bg-hd-success/20 flex items-center justify-center">
+                <ShieldCheck className="w-6 h-6 text-hd-success dark:text-hd-success" />
               </div>
             </div>
-            <p className="text-xs text-[#737781] dark:text-[#94A3B8] mt-3">
+            <p className="text-hd-caption text-hd-text-secondary dark:text-hd-text-secondary mt-3">
               Active and verified facilities
             </p>
           </div>
 
-          <div className="bg-white dark:bg-[#111C2A] p-5 rounded-2xl border border-[rgba(11,60,120,0.08)] dark:border-[#1E3046] shadow-sm">
+          <div className="bg-hd-surface dark:bg-hd-surface p-5 rounded-2xl border border-hd-border dark:border-hd-border shadow-sm">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs font-semibold text-[#ba1a1a] dark:text-red-400 uppercase tracking-wider">
+                <p className="text-hd-caption font-semibold text-hd-danger dark:text-hd-danger uppercase tracking-wider">
                   Suspended / Rejected
                 </p>
-                <p className="text-2xl font-extrabold text-[#ba1a1a] dark:text-red-400 mt-1">
+                <p className="text-hd-h2 font-extrabold text-hd-danger dark:text-hd-danger mt-1">
                   {suspendedCount}
                 </p>
               </div>
-              <div className="w-12 h-12 rounded-xl bg-red-50 dark:bg-red-950/30 flex items-center justify-center">
-                <AlertTriangle className="w-6 h-6 text-[#ba1a1a] dark:text-red-400" />
+              <div className="w-12 h-12 rounded-xl bg-hd-danger-background dark:bg-hd-danger-background/30 flex items-center justify-center">
+                <AlertTriangle className="w-6 h-6 text-hd-danger dark:text-hd-danger" />
               </div>
             </div>
-            <p className="text-xs text-[#737781] dark:text-[#94A3B8] mt-3">
+            <p className="text-hd-caption text-hd-text-secondary dark:text-hd-text-secondary mt-3">
               Suspended or restricted facilities
             </p>
           </div>
         </div>
 
         {/* Filter Controls & Search */}
-        <div className="bg-white dark:bg-[#111C2A] p-4 rounded-2xl border border-[rgba(11,60,120,0.08)] dark:border-[#1E3046] shadow-sm flex flex-col md:flex-row gap-4 justify-between items-center">
+        <div className="bg-hd-surface dark:bg-hd-surface p-4 rounded-2xl border border-hd-border dark:border-hd-border shadow-sm flex flex-col md:flex-row gap-4 justify-between items-center">
           {/* Status Tab Pills */}
-          <div className="flex flex-wrap items-center gap-1.5 p-1 bg-[#f7f9ff] dark:bg-[#0F1A27] rounded-xl border border-slate-200 dark:border-[#1E3046] text-xs w-full md:w-auto">
+          <div className="flex flex-wrap items-center gap-1.5 p-1 bg-hd-background dark:bg-hd-surface-muted rounded-xl border border-hd-border dark:border-hd-border text-hd-caption w-full md:w-auto">
             <button
               onClick={() => setStatusTab('pending')}
               className={`px-3 py-1.5 rounded-lg font-semibold transition-colors ${
                 statusTab === 'pending'
-                  ? 'bg-white dark:bg-[#1F3D6B] text-[#002654] dark:text-[#E7F2FF] shadow-sm'
-                  : 'text-[#434750] dark:text-[#8DA8DE] hover:text-[#002654] dark:hover:text-white'
+                  ? 'bg-hd-surface dark:bg-hd-info-background text-hd-primary dark:text-hd-text-primary shadow-sm'
+                  : 'text-hd-text-secondary dark:text-hd-info hover:text-hd-primary dark:hover:text-hd-primary-foreground'
               }`}
             >
               Pending Review
               {pendingCount > 0 && (
-                <span className="ml-1.5 px-1.5 py-0.2 rounded-full bg-[#00a896] text-white text-[10px]">
+                <span className="ml-1.5 px-1.5 py-0.2 rounded-full bg-hd-secondary text-hd-primary-foreground text-hd-caption">
                   {pendingCount}
                 </span>
               )}
@@ -371,8 +326,8 @@ export default function OrganizationsPage() {
               onClick={() => setStatusTab('verified')}
               className={`px-3 py-1.5 rounded-lg font-semibold transition-colors ${
                 statusTab === 'verified'
-                  ? 'bg-white dark:bg-[#1F3D6B] text-[#002654] dark:text-[#E7F2FF] shadow-sm'
-                  : 'text-[#434750] dark:text-[#8DA8DE] hover:text-[#002654] dark:hover:text-white'
+                  ? 'bg-hd-surface dark:bg-hd-info-background text-hd-primary dark:text-hd-text-primary shadow-sm'
+                  : 'text-hd-text-secondary dark:text-hd-info hover:text-hd-primary dark:hover:text-hd-primary-foreground'
               }`}
             >
               Verified
@@ -381,8 +336,8 @@ export default function OrganizationsPage() {
               onClick={() => setStatusTab('suspended')}
               className={`px-3 py-1.5 rounded-lg font-semibold transition-colors ${
                 statusTab === 'suspended'
-                  ? 'bg-white dark:bg-[#1F3D6B] text-[#002654] dark:text-[#E7F2FF] shadow-sm'
-                  : 'text-[#434750] dark:text-[#8DA8DE] hover:text-[#002654] dark:hover:text-white'
+                  ? 'bg-hd-surface dark:bg-hd-info-background text-hd-primary dark:text-hd-text-primary shadow-sm'
+                  : 'text-hd-text-secondary dark:text-hd-info hover:text-hd-primary dark:hover:text-hd-primary-foreground'
               }`}
             >
               Suspended
@@ -391,8 +346,8 @@ export default function OrganizationsPage() {
               onClick={() => setStatusTab('rejected')}
               className={`px-3 py-1.5 rounded-lg font-semibold transition-colors ${
                 statusTab === 'rejected'
-                  ? 'bg-white dark:bg-[#1F3D6B] text-[#002654] dark:text-[#E7F2FF] shadow-sm'
-                  : 'text-[#434750] dark:text-[#8DA8DE] hover:text-[#002654] dark:hover:text-white'
+                  ? 'bg-hd-surface dark:bg-hd-info-background text-hd-primary dark:text-hd-text-primary shadow-sm'
+                  : 'text-hd-text-secondary dark:text-hd-info hover:text-hd-primary dark:hover:text-hd-primary-foreground'
               }`}
             >
               Rejected
@@ -401,8 +356,8 @@ export default function OrganizationsPage() {
               onClick={() => setStatusTab('all')}
               className={`px-3 py-1.5 rounded-lg font-semibold transition-colors ${
                 statusTab === 'all'
-                  ? 'bg-white dark:bg-[#1F3D6B] text-[#002654] dark:text-[#E7F2FF] shadow-sm'
-                  : 'text-[#434750] dark:text-[#8DA8DE] hover:text-[#002654] dark:hover:text-white'
+                  ? 'bg-hd-surface dark:bg-hd-info-background text-hd-primary dark:text-hd-text-primary shadow-sm'
+                  : 'text-hd-text-secondary dark:text-hd-info hover:text-hd-primary dark:hover:text-hd-primary-foreground'
               }`}
             >
               All Facilities
@@ -414,7 +369,7 @@ export default function OrganizationsPage() {
             <select
               value={typeFilter}
               onChange={(e) => setTypeFilter(e.target.value as OrganizationType | 'all')}
-              className="px-3 py-2 rounded-xl border border-slate-200 dark:border-[#1E3046] text-xs font-semibold text-[#002654] dark:text-[#E7F2FF] bg-white dark:bg-[#162436] focus:outline-none focus:ring-2 focus:ring-[#00a896]"
+              className="px-3 py-2 rounded-xl border border-hd-border dark:border-hd-border text-hd-caption font-semibold text-hd-primary dark:text-hd-text-primary bg-hd-surface dark:bg-hd-surface-muted focus:outline-none focus:ring-2 focus:ring-hd-secondary"
             >
               <option value="all">All Facility Types</option>
               <option value="hospital">Hospitals</option>
@@ -435,24 +390,28 @@ export default function OrganizationsPage() {
         </div>
 
         {/* Organizations Table */}
-        <div className="bg-white dark:bg-[#111C2A] rounded-2xl border border-[rgba(11,60,120,0.08)] dark:border-[#1E3046] shadow-sm overflow-hidden transition-colors">
-          {loading ? (
+        <div className="bg-hd-surface dark:bg-hd-surface rounded-2xl border border-hd-border dark:border-hd-border shadow-sm overflow-hidden transition-colors">
+          {loadFailed ? (
+            <ErrorState onRetry={() => void fetchOrganizations()}>
+              This list could not be loaded.
+            </ErrorState>
+          ) : loading ? (
             <DataLoader message="Loading organization directory..." />
           ) : organizations.length === 0 ? (
-            <div className="p-12 text-center text-[#737781] dark:text-[#CBD5E1] space-y-3">
-              <Building2 className="w-12 h-12 mx-auto text-slate-300 dark:text-slate-600" />
-              <p className="text-base font-bold text-[#002654] dark:text-[#F1F5F9]">
+            <div className="p-12 text-center text-hd-text-secondary dark:text-hd-text-secondary space-y-3">
+              <Building2 className="w-12 h-12 mx-auto text-hd-text-secondary dark:text-hd-text-secondary" />
+              <p className="text-hd-body font-bold text-hd-primary dark:text-hd-text-primary">
                 No Organizations Found
               </p>
-              <p className="text-xs max-w-sm mx-auto text-[#434750] dark:text-[#94A3B8]">
+              <EmptyState>
                 No healthcare organizations match the current filter criteria.
-              </p>
+              </EmptyState>
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead className="bg-[#f7f9ff] dark:bg-[#162436]">
-                  <tr className="border-b border-slate-100 dark:border-[#1E3046] text-xs font-bold text-[#002654] dark:text-[#ABC7FE] uppercase tracking-wider">
+              <Table>
+                <thead className="bg-hd-background dark:bg-hd-surface-muted">
+                  <tr className="border-b border-hd-border dark:border-hd-border text-hd-caption font-bold text-hd-primary dark:text-hd-info uppercase tracking-wider">
                     <th className="py-3.5 px-4 sm:px-6">Facility Details</th>
                     <th className="py-3.5 px-4">Type & Registration</th>
                     <th className="py-3.5 px-4">Contact & Location</th>
@@ -461,17 +420,17 @@ export default function OrganizationsPage() {
                     <th className="py-3.5 px-4 sm:px-6 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-[#1E3046] text-sm">
+                <tbody className="divide-y divide-hd-border dark:divide-hd-border text-hd-body-small">
                   {organizations.map((org) => (
                     <tr
                       key={org.id}
-                      className="hover:bg-[#f7f9ff]/70 dark:hover:bg-white/[0.04] transition-colors"
+                      className="hover:bg-hd-background/70 dark:hover:bg-hd-surface/[0.04] transition-colors"
                     >
                       <td className="py-4 px-4 sm:px-6">
-                        <div className="font-bold text-[#002654] dark:text-[#F1F5F9]">
+                        <div className="font-bold text-hd-primary dark:text-hd-text-primary">
                           {org.name}
                         </div>
-                        <div className="text-xs text-[#737781] dark:text-[#94A3B8] mt-0.5">
+                        <div className="text-hd-caption text-hd-text-secondary dark:text-hd-text-secondary mt-0.5">
                           Registered {formatTimeAgo(org.createdAt)}
                         </div>
                       </td>
@@ -480,7 +439,7 @@ export default function OrganizationsPage() {
                         <div className="space-y-1">
                           <div>{getTypeBadge(org.typeCode, org.isIndividual)}</div>
                           {org.registrationNumber && (
-                            <div className="text-xs font-mono text-[#434750] dark:text-[#CBD5E1]">
+                            <div className="text-hd-caption font-mono text-hd-text-secondary dark:text-hd-text-secondary">
                               Reg: {org.registrationNumber}
                             </div>
                           )}
@@ -488,21 +447,21 @@ export default function OrganizationsPage() {
                       </td>
 
                       <td className="py-4 px-4">
-                        <div className="space-y-0.5 text-xs text-[#434750] dark:text-[#CBD5E1]">
+                        <div className="space-y-0.5 text-hd-caption text-hd-text-secondary dark:text-hd-text-secondary">
                           {org.officialEmail && (
                             <div className="flex items-center gap-1.5">
-                              <Mail className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 shrink-0" />
+                              <Mail className="w-3.5 h-3.5 text-hd-text-secondary dark:text-hd-text-secondary shrink-0" />
                               <span className="truncate max-w-[180px]">{org.officialEmail}</span>
                             </div>
                           )}
                           {org.phone && (
                             <div className="flex items-center gap-1.5 font-mono">
-                              <Phone className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 shrink-0" />
-                              <span>{org.phone}</span>
+                              <Phone className="w-3.5 h-3.5 text-hd-text-secondary dark:text-hd-text-secondary shrink-0" />
+                              <span>{maskPhone(org.phone)}</span>
                             </div>
                           )}
                           {org.address && (
-                            <div className="flex items-center gap-1.5 text-slate-400 dark:text-slate-500 truncate max-w-[200px]">
+                            <div className="flex items-center gap-1.5 text-hd-text-secondary dark:text-hd-text-secondary truncate max-w-[200px]">
                               <MapPin className="w-3.5 h-3.5 shrink-0" />
                               <span className="truncate">{org.address}</span>
                             </div>
@@ -511,19 +470,19 @@ export default function OrganizationsPage() {
                       </td>
 
                       <td className="py-4 px-4 text-center">
-                        <div className="inline-flex items-center gap-3 text-xs font-semibold text-[#434750] dark:text-[#CBD5E1]">
+                        <div className="inline-flex items-center gap-3 text-hd-caption font-semibold text-hd-text-secondary dark:text-hd-text-secondary">
                           <span
                             className="inline-flex items-center gap-1"
                             title="Organization Staff Members"
                           >
-                            <Users className="w-3.5 h-3.5 text-[#006b5f] dark:text-[#0ED2B0]" />
+                            <Users className="w-3.5 h-3.5 text-hd-secondary dark:text-hd-secondary" />
                             {org.membersCount ?? org.members?.length ?? 0}
                           </span>
                           <span
                             className="inline-flex items-center gap-1"
                             title="OAuth2 API Clients"
                           >
-                            <Key className="w-3.5 h-3.5 text-[#002654] dark:text-[#ABC7FE]" />
+                            <Key className="w-3.5 h-3.5 text-hd-primary dark:text-hd-info" />
                             {org.apiClientsCount ?? org.apiClients?.length ?? 0}
                           </span>
                         </div>
@@ -538,7 +497,7 @@ export default function OrganizationsPage() {
                             size="sm"
                             onClick={() => void handleInspectDetails(org)}
                             title="Inspect Details"
-                            className="text-[#002654] dark:text-[#ABC7FE] hover:bg-slate-100 dark:hover:bg-white/10"
+                            className="text-hd-primary dark:text-hd-info hover:bg-hd-surface-muted dark:hover:bg-hd-surface/10"
                           >
                             <Eye className="w-4 h-4" />
                           </Button>
@@ -549,7 +508,7 @@ export default function OrganizationsPage() {
                                 variant="secondary"
                                 size="sm"
                                 onClick={() => handleOpenStatusModal(org, 'verified')}
-                                className="bg-[#00875a] hover:bg-[#00875a]/90 text-white font-bold"
+                                className="bg-hd-success hover:bg-hd-success/90 text-hd-primary-foreground font-bold"
                               >
                                 Approve
                               </Button>
@@ -567,7 +526,7 @@ export default function OrganizationsPage() {
                             <Button
                               variant="ghost"
                               size="sm"
-                              className="text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/40"
+                              className="text-hd-warning dark:text-hd-warning hover:bg-hd-warning-background dark:hover:bg-hd-warning-background/40"
                               onClick={() => handleOpenStatusModal(org, 'suspended')}
                               title="Suspend Facility"
                             >
@@ -580,7 +539,7 @@ export default function OrganizationsPage() {
                               variant="outline"
                               size="sm"
                               onClick={() => handleOpenStatusModal(org, 'verified')}
-                              className="text-[#00875a] border-[#00875a]/30"
+                              className="text-hd-success border-hd-success/30"
                             >
                               Re-activate
                             </Button>
@@ -590,7 +549,7 @@ export default function OrganizationsPage() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </Table>
             </div>
           )}
         </div>
@@ -605,18 +564,18 @@ export default function OrganizationsPage() {
           >
             <div className="space-y-6">
               {/* Top Banner with Type and Status */}
-              <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl bg-[#f7f9ff] dark:bg-[#162436] border border-slate-200 dark:border-[#1E3046]">
+              <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl bg-hd-background dark:bg-hd-surface-muted border border-hd-border dark:border-hd-border">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-[#002654] text-white flex items-center justify-center">
-                    <Building2 className="w-5 h-5 text-[#0ed2b0]" />
+                  <div className="w-10 h-10 rounded-xl bg-hd-primary text-hd-primary-foreground flex items-center justify-center">
+                    <Building2 className="w-5 h-5 text-hd-secondary" />
                   </div>
                   <div>
-                    <h3 className="font-extrabold text-[#002654] dark:text-[#E7F2FF]">
+                    <h3 className="font-extrabold text-hd-primary dark:text-hd-text-primary">
                       {selectedOrg.name}
                     </h3>
                     <div className="flex items-center gap-2 mt-1">
                       {getTypeBadge(selectedOrg.typeCode, selectedOrg.isIndividual)}
-                      <span className="text-xs text-[#737781] dark:text-[#94A3B8]">
+                      <span className="text-hd-caption text-hd-text-secondary dark:text-hd-text-secondary">
                         ID: <span className="font-mono">{selectedOrg.id}</span>
                       </span>
                     </div>
@@ -626,13 +585,13 @@ export default function OrganizationsPage() {
               </div>
 
               {/* Tab Navigation */}
-              <div className="flex border-b border-slate-200 dark:border-[#1E3046] text-xs font-bold text-[#434750] dark:text-[#8DA8DE]">
+              <div className="flex border-b border-hd-border dark:border-hd-border text-hd-caption font-bold text-hd-text-secondary dark:text-hd-info">
                 <button
                   onClick={() => setActiveTab('overview')}
                   className={`pb-2.5 px-4 border-b-2 transition-colors ${
                     activeTab === 'overview'
-                      ? 'border-[#002654] dark:border-[#0ED2B0] text-[#002654] dark:text-[#0ED2B0]'
-                      : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white'
+                      ? 'border-hd-primary dark:border-hd-secondary text-hd-primary dark:text-hd-secondary'
+                      : 'border-transparent text-hd-text-secondary hover:text-hd-text-secondary dark:text-hd-text-secondary dark:hover:text-hd-primary-foreground'
                   }`}
                 >
                   Facility Overview
@@ -641,8 +600,8 @@ export default function OrganizationsPage() {
                   onClick={() => setActiveTab('members')}
                   className={`pb-2.5 px-4 border-b-2 transition-colors ${
                     activeTab === 'members'
-                      ? 'border-[#002654] dark:border-[#0ED2B0] text-[#002654] dark:text-[#0ED2B0]'
-                      : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white'
+                      ? 'border-hd-primary dark:border-hd-secondary text-hd-primary dark:text-hd-secondary'
+                      : 'border-transparent text-hd-text-secondary hover:text-hd-text-secondary dark:text-hd-text-secondary dark:hover:text-hd-primary-foreground'
                   }`}
                 >
                   Staff Members ({selectedOrg.members?.length ?? selectedOrg.membersCount ?? 0})
@@ -651,8 +610,8 @@ export default function OrganizationsPage() {
                   onClick={() => setActiveTab('apiClients')}
                   className={`pb-2.5 px-4 border-b-2 transition-colors ${
                     activeTab === 'apiClients'
-                      ? 'border-[#002654] dark:border-[#0ED2B0] text-[#002654] dark:text-[#0ED2B0]'
-                      : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white'
+                      ? 'border-hd-primary dark:border-hd-secondary text-hd-primary dark:text-hd-secondary'
+                      : 'border-transparent text-hd-text-secondary hover:text-hd-text-secondary dark:text-hd-text-secondary dark:hover:text-hd-primary-foreground'
                   }`}
                 >
                   OAuth2 API Clients (
@@ -663,66 +622,66 @@ export default function OrganizationsPage() {
               {/* Tab 1: Overview */}
               {activeTab === 'overview' && (
                 <div className="space-y-4">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                    <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#162436] border border-slate-200 dark:border-[#1E3046]">
-                      <span className="text-slate-500 dark:text-[#94A3B8] block">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-hd-caption">
+                    <div className="p-3.5 rounded-xl bg-hd-surface-muted dark:bg-hd-surface-muted border border-hd-border dark:border-hd-border">
+                      <span className="text-hd-text-secondary dark:text-hd-text-secondary block">
                         Registration / Licensing #
                       </span>
-                      <span className="font-bold font-mono text-[#002654] dark:text-[#ABC7FE] mt-0.5 block">
+                      <span className="font-bold font-mono text-hd-primary dark:text-hd-info mt-0.5 block">
                         {selectedOrg.registrationNumber || 'Not provided'}
                       </span>
                     </div>
 
-                    <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#162436] border border-slate-200 dark:border-[#1E3046]">
-                      <span className="text-slate-500 dark:text-[#94A3B8] block">
+                    <div className="p-3.5 rounded-xl bg-hd-surface-muted dark:bg-hd-surface-muted border border-hd-border dark:border-hd-border">
+                      <span className="text-hd-text-secondary dark:text-hd-text-secondary block">
                         Official Contact Email
                       </span>
-                      <span className="font-bold text-[#002654] dark:text-[#ABC7FE] mt-0.5 block">
+                      <span className="font-bold text-hd-primary dark:text-hd-info mt-0.5 block">
                         {selectedOrg.officialEmail || 'Not provided'}
                       </span>
                     </div>
 
-                    <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#162436] border border-slate-200 dark:border-[#1E3046]">
-                      <span className="text-slate-500 dark:text-[#94A3B8] block">
+                    <div className="p-3.5 rounded-xl bg-hd-surface-muted dark:bg-hd-surface-muted border border-hd-border dark:border-hd-border">
+                      <span className="text-hd-text-secondary dark:text-hd-text-secondary block">
                         Official Telephone
                       </span>
-                      <span className="font-bold font-mono text-[#002654] dark:text-[#ABC7FE] mt-0.5 block">
-                        {selectedOrg.phone || 'Not provided'}
+                      <span className="font-bold font-mono text-hd-primary dark:text-hd-info mt-0.5 block">
+                        {maskPhone(selectedOrg.phone) || 'Not provided'}
                       </span>
                     </div>
 
-                    <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#162436] border border-slate-200 dark:border-[#1E3046]">
-                      <span className="text-slate-500 dark:text-[#94A3B8] block">
+                    <div className="p-3.5 rounded-xl bg-hd-surface-muted dark:bg-hd-surface-muted border border-hd-border dark:border-hd-border">
+                      <span className="text-hd-text-secondary dark:text-hd-text-secondary block">
                         Registration Date
                       </span>
-                      <span className="font-bold text-[#002654] dark:text-[#ABC7FE] mt-0.5 block">
+                      <span className="font-bold text-hd-primary dark:text-hd-info mt-0.5 block">
                         {formatDate(selectedOrg.createdAt)}
                       </span>
                     </div>
                   </div>
 
-                  <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#162436] border border-slate-200 dark:border-[#1E3046] text-xs">
-                    <span className="text-slate-500 dark:text-[#94A3B8] block">
+                  <div className="p-3.5 rounded-xl bg-hd-surface-muted dark:bg-hd-surface-muted border border-hd-border dark:border-hd-border text-hd-caption">
+                    <span className="text-hd-text-secondary dark:text-hd-text-secondary block">
                       Physical Address / Headquarters
                     </span>
-                    <span className="font-medium text-[#002654] dark:text-[#F1F5F9] mt-0.5 block leading-relaxed">
+                    <span className="font-medium text-hd-primary dark:text-hd-text-primary mt-0.5 block leading-relaxed">
                       {selectedOrg.address || 'No physical address specified.'}
                     </span>
                   </div>
 
                   {selectedOrg.rejectionReason && (
-                    <div className="p-3.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/50 text-xs">
-                      <span className="font-bold text-[#ba1a1a] dark:text-red-400 block">
+                    <div className="p-3.5 rounded-xl bg-hd-danger-background dark:bg-hd-danger-background/40 border border-hd-danger dark:border-hd-danger/50 text-hd-caption">
+                      <span className="font-bold text-hd-danger dark:text-hd-danger block">
                         Rejection / Suspension Reason
                       </span>
-                      <p className="text-red-800 dark:text-red-300 mt-1">
+                      <p className="text-hd-danger dark:text-hd-danger mt-1">
                         {selectedOrg.rejectionReason}
                       </p>
                     </div>
                   )}
 
-                  <div className="pt-4 border-t border-slate-200 dark:border-[#1E3046] flex items-center justify-between">
-                    <span className="text-xs text-slate-500 dark:text-[#94A3B8]">
+                  <div className="pt-4 border-t border-hd-border dark:border-hd-border flex items-center justify-between">
+                    <span className="text-hd-caption text-hd-text-secondary dark:text-hd-text-secondary">
                       Quick Administrative Actions:
                     </span>
                     <div className="flex items-center gap-2">
@@ -734,7 +693,7 @@ export default function OrganizationsPage() {
                             setDetailModalOpen(false);
                             handleOpenStatusModal(selectedOrg, 'verified');
                           }}
-                          className="bg-[#00875a] text-white"
+                          className="bg-hd-success text-hd-primary-foreground"
                         >
                           Approve Facility
                         </Button>
@@ -759,7 +718,7 @@ export default function OrganizationsPage() {
                             setDetailModalOpen(false);
                             handleOpenStatusModal(selectedOrg, 'suspended');
                           }}
-                          className="text-amber-700 border-amber-300"
+                          className="text-hd-warning border-hd-warning"
                         >
                           Suspend
                         </Button>
@@ -773,39 +732,39 @@ export default function OrganizationsPage() {
               {activeTab === 'members' && (
                 <div className="space-y-3">
                   {!selectedOrg.members || selectedOrg.members.length === 0 ? (
-                    <div className="p-8 text-center text-slate-400 text-xs">
-                      No linked staff members found for this facility.
+                    <div className="p-8 text-center text-hd-text-secondary text-hd-caption">
+                      <EmptyState>No linked staff members found for this facility.</EmptyState>
                     </div>
                   ) : (
-                    <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden">
+                    <div className="divide-y divide-hd-border border border-hd-border rounded-xl overflow-hidden">
                       {selectedOrg.members.map((member) => (
                         <div
                           key={member.id}
-                          className="p-3.5 flex items-center justify-between text-xs hover:bg-slate-50"
+                          className="p-3.5 flex items-center justify-between text-hd-caption hover:bg-hd-surface-muted"
                         >
                           <div className="space-y-0.5">
-                            <span className="font-bold text-[#002654]">{member.fullName}</span>
-                            <div className="text-slate-500 flex items-center gap-2">
+                            <span className="font-bold text-hd-primary">{member.fullName}</span>
+                            <div className="text-hd-text-secondary flex items-center gap-2">
                               <span>{member.email || 'No email'}</span>
-                              {member.phone && <span>• {member.phone}</span>}
+                              {member.phone && <span>• {maskPhone(member.phone)}</span>}
                             </div>
                           </div>
 
                           <div className="flex items-center gap-2">
                             <span
-                              className={`px-2 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider ${
+                              className={`px-2 py-0.5 rounded-full text-hd-caption font-bold uppercase tracking-wider ${
                                 member.staffRole === 'owner'
-                                  ? 'bg-[#002654] text-white'
+                                  ? 'bg-hd-primary text-hd-primary-foreground'
                                   : member.staffRole === 'admin'
-                                    ? 'bg-[#00a896]/15 text-[#006b5f]'
-                                    : 'bg-slate-100 text-slate-700'
+                                    ? 'bg-hd-secondary/15 text-hd-secondary'
+                                    : 'bg-hd-surface-muted text-hd-text-secondary'
                               }`}
                             >
                               {member.staffRole}
                             </span>
                             <span
                               className={`w-2 h-2 rounded-full ${
-                                member.status === 'active' ? 'bg-[#00875a]' : 'bg-slate-300'
+                                member.status === 'active' ? 'bg-hd-success' : 'bg-hd-surface-muted'
                               }`}
                               title={member.status}
                             />
@@ -821,35 +780,37 @@ export default function OrganizationsPage() {
               {activeTab === 'apiClients' && (
                 <div className="space-y-3">
                   {!selectedOrg.apiClients || selectedOrg.apiClients.length === 0 ? (
-                    <div className="p-8 text-center text-slate-400 text-xs">
-                      No OAuth2 machine-to-machine API clients generated by this facility.
+                    <div className="p-8 text-center text-hd-text-secondary text-hd-caption">
+                      <EmptyState>
+                        No OAuth2 machine-to-machine API clients generated by this facility.
+                      </EmptyState>
                     </div>
                   ) : (
-                    <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden">
+                    <div className="divide-y divide-hd-border border border-hd-border rounded-xl overflow-hidden">
                       {selectedOrg.apiClients.map((client) => (
                         <div
                           key={client.id}
-                          className="p-3.5 flex items-center justify-between text-xs hover:bg-slate-50"
+                          className="p-3.5 flex items-center justify-between text-hd-caption hover:bg-hd-surface-muted"
                         >
                           <div className="space-y-0.5">
                             <div className="flex items-center gap-2">
-                              <span className="font-bold text-[#002654]">{client.name}</span>
+                              <span className="font-bold text-hd-primary">{client.name}</span>
                               {client.isRevoked ? (
-                                <span className="px-2 py-0.2 rounded-full bg-red-100 text-red-800 text-[10px] font-bold">
+                                <span className="px-2 py-0.2 rounded-full bg-hd-danger-background text-hd-danger text-hd-caption font-bold">
                                   Revoked
                                 </span>
                               ) : (
-                                <span className="px-2 py-0.2 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
+                                <span className="px-2 py-0.2 rounded-full bg-hd-success-background text-hd-success text-hd-caption font-bold">
                                   Active
                                 </span>
                               )}
                             </div>
-                            <p className="font-mono text-slate-500 text-[11px]">
+                            <p className="font-mono text-hd-text-secondary text-hd-caption">
                               Client ID: {client.clientId}
                             </p>
                           </div>
 
-                          <div className="text-right text-slate-400 text-[11px]">
+                          <div className="text-right text-hd-text-secondary text-hd-caption">
                             Created {formatDate(client.createdAt)}
                           </div>
                         </div>
@@ -864,90 +825,23 @@ export default function OrganizationsPage() {
 
         {/* Status Change Confirmation Modal */}
         {selectedOrg && (
-          <Modal
+          <ConfirmDialog
             isOpen={statusChangeModalOpen}
             onClose={() => setStatusChangeModalOpen(false)}
-            title={`Update Status: ${selectedOrg.name}`}
-            maxWidth="md"
-          >
-            <div className="space-y-4">
-              <div
-                className={`p-4 rounded-xl flex items-start gap-3 ${
-                  targetStatus === 'verified'
-                    ? 'bg-emerald-50 border border-emerald-200 text-emerald-900'
-                    : targetStatus === 'rejected'
-                      ? 'bg-red-50 border border-red-200 text-red-900'
-                      : 'bg-amber-50 border border-amber-200 text-amber-900'
-                }`}
-              >
-                {targetStatus === 'verified' ? (
-                  <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
-                ) : (
-                  <ShieldAlert className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
-                )}
-                <div className="text-xs">
-                  <p className="font-bold uppercase tracking-wider">
-                    Transition to {targetStatus.toUpperCase()}
-                  </p>
-                  <p className="mt-0.5 leading-relaxed">
-                    {targetStatus === 'verified'
-                      ? 'Approving this facility will grant clinical operating authority and enable authorized members to create OAuth2 machine-to-machine API clients.'
-                      : targetStatus === 'rejected'
-                        ? 'Rejecting this facility will mark the registration as rejected and prevent facility activation.'
-                        : 'Suspending this facility will immediately disable all OAuth2 client tokens and clinical access across this organization.'}
-                  </p>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-[#002654] dark:text-[#CBD5E1] uppercase tracking-wider mb-1.5">
-                  {targetStatus === 'verified'
-                    ? 'Accreditation / Verification Justification'
-                    : targetStatus === 'rejected'
-                      ? 'Regulatory / Rejection Reason'
-                      : 'Administrative Justification Reason'}{' '}
-                  <span className="text-red-500">*</span>
-                </label>
-                <textarea
-                  rows={3}
-                  value={statusReason}
-                  onChange={(e) => setStatusReason(e.target.value)}
-                  placeholder={
-                    targetStatus === 'verified'
-                      ? 'Specify operating license verification details (e.g. Valid healthcare commission license verified via provincial registry)...'
-                      : targetStatus === 'rejected'
-                        ? 'Provide specific rejection reason (e.g. Incomplete licensing documentation or failed accreditation check)...'
-                        : 'Provide specific administrative reason (min 5 characters) for the permanent audit trail...'
-                  }
-                  className="w-full text-xs p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#002654]"
-                  required
-                />
-                <div className="flex items-center justify-between text-[11px] text-slate-400 dark:text-slate-500 mt-1">
-                  <span>This note is permanently recorded in the clinical audit trail.</span>
-                  <span>{statusReason.trim().length}/500</span>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setStatusChangeModalOpen(false)}
-                  disabled={isSubmitting}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  variant={targetStatus === 'verified' ? 'primary' : 'danger'}
-                  size="sm"
-                  isLoading={isSubmitting}
-                  onClick={() => void handleConfirmStatusChange()}
-                >
-                  Confirm {targetStatus.toUpperCase()}
-                </Button>
-              </div>
-            </div>
-          </Modal>
+            onConfirm={handleConfirmStatusChange}
+            title={'Change organization status to ' + targetStatus}
+            description={
+              targetStatus === 'verified'
+                ? 'Approving this facility enables authorized organization members to use the platform.'
+                : targetStatus === 'rejected'
+                  ? 'Rejecting this registration prevents the facility from activating.'
+                  : 'Suspending this facility disables its API tokens and clinical access.'
+            }
+            confirmLabel={'Confirm ' + targetStatus}
+            type={targetStatus === 'verified' ? 'info' : 'danger'}
+            requireReason
+            isLoading={isSubmitting}
+          />
         )}
       </div>
     </AdminLayout>

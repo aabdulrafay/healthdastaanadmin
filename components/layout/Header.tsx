@@ -53,27 +53,27 @@ export function Header({ onToggleSidebar, isSidebarOpen = true }: HeaderProps) {
   };
 
   return (
-    <header className="h-16 px-4 sm:px-8 bg-white/80 dark:bg-[#070D18]/80 backdrop-blur-2xl border-b border-slate-200/70 dark:border-[#1E3046]/80 sticky top-0 z-30 flex items-center justify-between shadow-[0_1px_12px_rgba(0,0,0,0.03)] transition-all duration-300">
+    <header className="h-16 px-4 sm:px-8 bg-hd-surface/80 dark:bg-hd-surface-muted/80 backdrop-blur-2xl border-b border-hd-border/70 dark:border-hd-border/80 sticky top-0 z-30 flex items-center justify-between shadow-hd-floating transition-all duration-300">
       {/* Left: Sidebar Toggle & Page Title */}
       <div className="flex items-center gap-3.5">
         <button
           onClick={onToggleSidebar}
-          className="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:text-[#002654] dark:hover:text-white bg-slate-100/70 dark:bg-white/[0.06] hover:bg-slate-200/80 dark:hover:bg-white/[0.12] border border-slate-200/60 dark:border-white/10 active:scale-95 transition-all duration-200 focus:outline-hidden focus:ring-2 focus:ring-[#00A896]/30 shadow-xs"
+          className="p-2 rounded-xl text-hd-text-secondary dark:text-hd-text-secondary hover:text-hd-primary dark:hover:text-hd-primary-foreground bg-hd-surface-muted/70 dark:bg-hd-text-primary/[0.06] hover:bg-hd-surface-muted/80 dark:hover:bg-hd-surface/[0.12] border border-hd-border/60 dark:border-hd-border/10 active:scale-95 transition-all duration-200 focus:outline-hidden focus:ring-2 focus:ring-hd-secondary/30 shadow-xs"
           aria-label={isSidebarOpen ? 'Collapse navigation sidebar' : 'Expand navigation sidebar'}
           title={isSidebarOpen ? 'Collapse navigation sidebar' : 'Expand navigation sidebar'}
         >
           {isSidebarOpen ? (
-            <PanelLeftClose className="w-4.5 h-4.5 text-[#002654] dark:text-[#ABC7FE]" />
+            <PanelLeftClose className="w-4.5 h-4.5 text-hd-primary dark:text-hd-info" />
           ) : (
-            <PanelLeftOpen className="w-4.5 h-4.5 text-[#002654] dark:text-[#ABC7FE]" />
+            <PanelLeftOpen className="w-4.5 h-4.5 text-hd-primary dark:text-hd-info" />
           )}
         </button>
 
         <div>
-          <span className="text-[10px] font-bold text-[#00A896] dark:text-[#0ED2B0] uppercase tracking-wider block leading-none mb-0.5">
+          <span className="text-hd-caption font-bold text-hd-secondary dark:text-hd-secondary uppercase tracking-wider block leading-none mb-0.5">
             Admin Portal
           </span>
-          <h1 className="text-base sm:text-lg font-extrabold text-[#002654] dark:text-[#F1F5F9] tracking-tight leading-tight">
+          <h1 className="text-hd-body sm:text-hd-h3 font-extrabold text-hd-primary dark:text-hd-text-primary tracking-tight leading-tight">
             {currentMeta.title}
           </h1>
         </div>
@@ -82,8 +82,8 @@ export function Header({ onToggleSidebar, isSidebarOpen = true }: HeaderProps) {
       {/* Right: Operational Status, Theme Toggle & Admin User Pill */}
       <div className="flex items-center gap-3 sm:gap-4">
         {/* Apple-grade Service Health Status Pill */}
-        <div className="hidden md:flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 dark:bg-emerald-500/15 border border-emerald-500/20 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 shadow-xs">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+        <div className="hidden md:flex items-center gap-1.5 px-3 py-1 rounded-full bg-hd-success/10 dark:bg-hd-success/15 border border-hd-success/20 text-hd-caption font-semibold text-hd-success dark:text-hd-success shadow-xs">
+          <span className="w-1.5 h-1.5 rounded-full bg-hd-success animate-pulse" />
           <span>Operational</span>
         </div>
 
@@ -91,15 +91,15 @@ export function Header({ onToggleSidebar, isSidebarOpen = true }: HeaderProps) {
         <ThemeToggle />
 
         {/* User Pill */}
-        <div className="flex items-center gap-2.5 pl-3 border-l border-slate-200/80 dark:border-[#1E3046]">
-          <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-[#002654] to-[#00A896] text-white flex items-center justify-center font-bold text-xs shadow-xs border border-white/20">
+        <div className="flex items-center gap-2.5 pl-3 border-l border-hd-border/80 dark:border-hd-border">
+          <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-hd-primary to-hd-secondary text-hd-primary-foreground flex items-center justify-center font-bold text-hd-caption shadow-xs border border-hd-border/20">
             {user?.name ? getInitials(user.name) : 'AD'}
           </div>
           <div className="hidden xl:block text-left">
-            <p className="text-xs font-bold text-[#121D27] dark:text-[#F1F5F9] leading-none">
+            <p className="text-hd-caption font-bold text-hd-text-primary dark:text-hd-text-primary leading-none">
               {user?.name || 'Admin'}
             </p>
-            <p className="text-[10px] text-[#737781] dark:text-[#CBD5E1] font-medium capitalize mt-0.5">
+            <p className="text-hd-caption text-hd-text-secondary dark:text-hd-text-secondary font-medium capitalize mt-0.5">
               {user?.role.replace('_', ' ')}
             </p>
           </div>

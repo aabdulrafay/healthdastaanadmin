@@ -40,7 +40,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="min-h-full flex flex-col bg-[#F7F9FF] dark:bg-[#0B131E] text-[#121D27] dark:text-[#F1F5F9] font-sans selection:bg-[#00A896]/20 selection:text-[#002654] dark:selection:text-[#0ED2B0] transition-colors duration-200">
+      <body className="min-h-full flex flex-col bg-hd-background dark:bg-hd-background text-hd-text-primary dark:text-hd-text-primary font-sans selection:bg-hd-secondary/20 selection:text-hd-primary dark:selection:text-hd-secondary transition-colors duration-200">
         <ThemeProvider>
           <ToastProvider>
             <AuthProvider>{children}</AuthProvider>

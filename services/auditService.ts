@@ -68,46 +68,42 @@ export const auditService = {
   async getAuditLogs(
     params: AuditFilterParams & { limit?: number; page?: number } = {}
   ): Promise<{ logs: AuditLog[]; total: number }> {
-    try {
-      const query = new URLSearchParams();
-      if (params.action && params.action !== 'all') query.set('actionCode', params.action);
-      if (params.page) query.set('page', String(params.page));
-      if (params.limit) query.set('limit', String(params.limit));
-      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-      if (params.actorSearch && uuidRegex.test(params.actorSearch.trim())) {
-        query.set('actorUserId', params.actorSearch.trim());
-      }
-
-      const res = await apiClient<BackendAuditResponse>(`/admin/audit-logs?${query.toString()}`);
-
-      if (res && Array.isArray(res.items)) {
-        let logs = res.items.map(normalizeAuditLog);
-        if (params.actorSearch && !uuidRegex.test(params.actorSearch.trim())) {
-          const q = params.actorSearch.trim().toLowerCase();
-          logs = logs.filter(
-            (l) =>
-              l.actor.name.toLowerCase().includes(q) ||
-              l.actor.email.toLowerCase().includes(q) ||
-              l.description.toLowerCase().includes(q)
-          );
-        }
-        return {
-          logs,
-          total: res.meta?.total ?? logs.length,
-        };
-      }
-
-      if (res && Array.isArray(res.logs)) {
-        return {
-          logs: res.logs,
-          total: res.total ?? res.logs.length,
-        };
-      }
-
-      return { logs: [], total: 0 };
-    } catch {
-      return { logs: [], total: 0 };
+    const query = new URLSearchParams();
+    if (params.action && params.action !== 'all') query.set('actionCode', params.action);
+    if (params.page) query.set('page', String(params.page));
+    if (params.limit) query.set('limit', String(params.limit));
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    if (params.actorSearch && uuidRegex.test(params.actorSearch.trim())) {
+      query.set('actorUserId', params.actorSearch.trim());
     }
+
+    const res = await apiClient<BackendAuditResponse>(`/admin/audit-logs?${query.toString()}`);
+
+    if (res && Array.isArray(res.items)) {
+      let logs = res.items.map(normalizeAuditLog);
+      if (params.actorSearch && !uuidRegex.test(params.actorSearch.trim())) {
+        const q = params.actorSearch.trim().toLowerCase();
+        logs = logs.filter(
+          (l) =>
+            l.actor.name.toLowerCase().includes(q) ||
+            l.actor.email.toLowerCase().includes(q) ||
+            l.description.toLowerCase().includes(q)
+        );
+      }
+      return {
+        logs,
+        total: res.meta?.total ?? logs.length,
+      };
+    }
+
+    if (res && Array.isArray(res.logs)) {
+      return {
+        logs: res.logs,
+        total: res.total ?? res.logs.length,
+      };
+    }
+
+    throw new Error('The service returned an unexpected response.');
   },
 
   /**
