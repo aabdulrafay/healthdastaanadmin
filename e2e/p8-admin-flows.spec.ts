@@ -36,7 +36,7 @@ test.describe('P8 Admin BFF & Verification Security E2E', () => {
         contentType: 'application/json',
         body: JSON.stringify({
           statusCode: 403,
-          errorCode: 'ADMIN_ROLE_REQUIRED',
+          errorCode: 'WRONG_PORTAL',
           message: 'Access denied. Only authorized administrative accounts may sign in.',
         }),
       });
@@ -46,10 +46,15 @@ test.describe('P8 Admin BFF & Verification Security E2E', () => {
     await page.waitForLoadState('networkidle');
     await page.getByLabel(/Administrator Email/i).fill('patient@example.com');
     await page.getByLabel(/Security Password/i).fill('ValidPassword123!');
-    await page.getByRole('button', { name: /Sign In to Console/i }).click();
+    await page.getByRole('button', { name: /Sign In/i }).click();
 
     await expect.poll(() => loginCalled).toBe(true);
-    await expect(page.getByText(/Access denied/i).first()).toBeVisible();
+    await expect(
+      page.getByRole('alert').filter({ hasText: 'Use the portal for your account to sign in.' })
+    ).toBeVisible();
+    await expect(
+      page.getByText('Access denied. Only authorized administrative accounts may sign in.')
+    ).toHaveCount(0);
 
     const storedToken = await page.evaluate(() =>
       window.localStorage.getItem('hd_admin_access_token')

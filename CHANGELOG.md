@@ -1,6 +1,13 @@
-> Status: Current | Last updated: 2026-12-05
+> Status: Current | Last updated: 2026-12-06
 
 # Admin changelog
+
+## 2026-12-06
+
+- Added the Admin MFA password, enrolment, challenge and recovery-code workflows, including authenticated recovery-code rotation.
+- Switched Dashboard totals to backend pagination metadata and aligned Identity navigation with the review queue guard.
+- Added light and dark theme tokens, shared status and form treatments, and English backend error mapping.
+- Added synthetic browser coverage and an opt-in isolated live MFA sign-in. Live verification requires test credentials.
 
 ## 2026-12-05
 

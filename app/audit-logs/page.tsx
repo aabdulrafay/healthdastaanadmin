@@ -2,6 +2,8 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { AdminLayout } from '@/components/layout/AdminLayout';
+import { EmptyState, ErrorState, PageHeader } from '@/components/ui/States';
+import { Table } from '@/components/ui/Table';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { SearchInput } from '@/components/ui/SearchInput';
@@ -19,6 +21,7 @@ export default function AuditLogsPage() {
 
   const [logs, setLogs] = useState<AuditLog[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [totalCount, setTotalCount] = useState(0);
 
   // Filters
@@ -32,6 +35,7 @@ export default function AuditLogsPage() {
 
   const fetchLogs = useCallback(async () => {
     setLoading(true);
+    setLoadFailed(false);
     try {
       const res = await auditService.getAuditLogs({
         action: actionFilter,
@@ -41,6 +45,7 @@ export default function AuditLogsPage() {
       setLogs(res.logs);
       setTotalCount(res.total);
     } catch {
+      setLoadFailed(true);
       toastError('Error', 'Failed to retrieve system audit logs');
     } finally {
       setLoading(false);
@@ -132,18 +137,16 @@ export default function AuditLogsPage() {
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h2 className="text-xl sm:text-2xl font-extrabold text-[#002654] dark:text-[#E7F2FF] tracking-tight">
-              Activity Logs & Audit History
-            </h2>
-            <p className="text-xs text-[#737781] dark:text-[#94A3B8] mt-0.5">
+            <PageHeader title="Activity Logs & Audit History" />
+            <p className="text-hd-caption text-hd-text-secondary dark:text-hd-text-secondary mt-0.5">
               Track security events, administrative decisions, and access history
             </p>
           </div>
 
           <div className="flex items-center gap-2.5">
-            <span className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-white dark:bg-[#111C2A] border border-slate-200 dark:border-[#1E3046] text-[#002654] dark:text-[#ABC7FE] shadow-sm">
+            <span className="text-hd-caption font-semibold px-3 py-1.5 rounded-lg bg-hd-surface dark:bg-hd-surface border border-hd-border dark:border-hd-border text-hd-primary dark:text-hd-info shadow-sm">
               Total Events:{' '}
-              <strong className="text-[#00A896] dark:text-[#0ED2B0]">{totalCount}</strong>
+              <strong className="text-hd-secondary dark:text-hd-secondary">{totalCount}</strong>
             </span>
             <Button
               variant="outline"
@@ -153,7 +156,7 @@ export default function AuditLogsPage() {
               leftIcon={
                 <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
               }
-              className="bg-white dark:bg-[#111C2A] dark:border-[#1E3046] dark:text-[#ABC7FE] dark:hover:bg-[#162436] shadow-sm"
+              className="bg-hd-surface dark:bg-hd-surface dark:border-hd-border dark:text-hd-info dark:hover:bg-hd-surface-muted shadow-sm"
             >
               Refresh
             </Button>
@@ -161,8 +164,8 @@ export default function AuditLogsPage() {
               variant="outline"
               size="sm"
               onClick={handleExportCsv}
-              leftIcon={<Download className="w-4 h-4 text-[#002654] dark:text-[#ABC7FE]" />}
-              className="bg-white dark:bg-[#111C2A] dark:border-[#1E3046] dark:text-[#ABC7FE] dark:hover:bg-[#162436] shadow-sm"
+              leftIcon={<Download className="w-4 h-4 text-hd-primary dark:text-hd-info" />}
+              className="bg-hd-surface dark:bg-hd-surface dark:border-hd-border dark:text-hd-info dark:hover:bg-hd-surface-muted shadow-sm"
             >
               Export CSV Report
             </Button>
@@ -170,7 +173,7 @@ export default function AuditLogsPage() {
         </div>
 
         {/* Filter Surface */}
-        <div className="bg-white dark:bg-[#111C2A] p-4 rounded-2xl border border-slate-200/80 dark:border-[#1E3046] shadow-[0_2px_8px_-2px_rgba(11,60,120,0.05)] space-y-3">
+        <div className="bg-hd-surface dark:bg-hd-surface p-4 rounded-2xl border border-hd-border/80 dark:border-hd-border shadow-hd-floating space-y-3">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <SearchInput
               value={searchQuery}
@@ -211,11 +214,11 @@ export default function AuditLogsPage() {
         </div>
 
         {/* Audit Log Table */}
-        <div className="bg-white dark:bg-[#111C2A] rounded-2xl border border-slate-200/80 dark:border-[#1E3046] shadow-[0_2px_8px_-2px_rgba(11,60,120,0.05)] overflow-hidden">
+        <div className="bg-hd-surface dark:bg-hd-surface rounded-2xl border border-hd-border/80 dark:border-hd-border shadow-hd-floating overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead className="bg-[#F7F9FF] dark:bg-[#162436]">
-                <tr className="border-b border-slate-200/80 dark:border-[#1E3046] text-[11px] font-bold uppercase tracking-wider text-[#002654] dark:text-[#ABC7FE]">
+            <Table>
+              <thead className="bg-hd-background dark:bg-hd-surface-muted">
+                <tr className="border-b border-hd-border/80 dark:border-hd-border text-hd-caption font-bold uppercase tracking-wider text-hd-primary dark:text-hd-info">
                   <th className="py-3.5 px-5">Timestamp</th>
                   <th className="py-3.5 px-4">Action Type</th>
                   <th className="py-3.5 px-4">Actor</th>
@@ -226,16 +229,26 @@ export default function AuditLogsPage() {
                 </tr>
               </thead>
 
-              <tbody className="divide-y divide-slate-100 dark:divide-[#1E3046] text-xs">
-                {loading ? (
+              <tbody className="divide-y divide-hd-border dark:divide-hd-border text-hd-caption">
+                {loadFailed ? (
+                  <tr>
+                    <td colSpan={7} className="p-hd-16">
+                      <ErrorState onRetry={() => void fetchLogs()}>
+                        This list could not be loaded.
+                      </ErrorState>
+                    </td>
+                  </tr>
+                ) : loading ? (
                   <TableDataLoader colSpan={7} message="Loading immutable audit log trail..." />
                 ) : logs.length === 0 ? (
                   <tr>
                     <td
                       colSpan={7}
-                      className="py-12 text-center text-[#737781] dark:text-[#CBD5E1]"
+                      className="py-12 text-center text-hd-text-secondary dark:text-hd-text-secondary"
                     >
-                      No audit records found matching the filter parameters.
+                      <EmptyState>
+                        No audit records found matching the filter parameters.
+                      </EmptyState>
                     </td>
                   </tr>
                 ) : (
@@ -245,14 +258,14 @@ export default function AuditLogsPage() {
                     return (
                       <tr
                         key={log.id}
-                        className="hover:bg-[#F7F9FF]/80 dark:hover:bg-white/[0.04] transition-colors group"
+                        className="hover:bg-hd-background/80 dark:hover:bg-hd-surface/[0.04] transition-colors group"
                       >
                         {/* Timestamp */}
                         <td className="py-3 px-5 whitespace-nowrap">
-                          <p className="font-semibold text-[#121D27] dark:text-[#F1F5F9]">
+                          <p className="font-semibold text-hd-text-primary dark:text-hd-text-primary">
                             {formatDate(log.timestamp)}
                           </p>
-                          <p className="text-[10px] text-[#737781] dark:text-[#94A3B8]">
+                          <p className="text-hd-caption text-hd-text-secondary dark:text-hd-text-secondary">
                             {formatTimeAgo(log.timestamp)}
                           </p>
                         </td>
@@ -266,20 +279,20 @@ export default function AuditLogsPage() {
 
                         {/* Actor */}
                         <td className="py-3 px-4 whitespace-nowrap">
-                          <p className="font-bold text-[#121D27] dark:text-[#F1F5F9]">
+                          <p className="font-bold text-hd-text-primary dark:text-hd-text-primary">
                             {log.actor.name}
                           </p>
-                          <p className="text-[10px] text-[#737781] dark:text-[#94A3B8]">
+                          <p className="text-hd-caption text-hd-text-secondary dark:text-hd-text-secondary">
                             {log.actor.email}
                           </p>
-                          <p className="text-[10px] font-mono text-slate-400 dark:text-slate-500">
+                          <p className="text-hd-caption font-mono text-hd-text-secondary dark:text-hd-text-secondary">
                             IP: {log.actor.ipAddress}
                           </p>
                         </td>
 
                         {/* Target Resource */}
                         <td className="py-3 px-4">
-                          <code className="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-100 dark:bg-[#162436] text-[#002654] dark:text-[#ABC7FE] border border-slate-200 dark:border-[#1E3046]">
+                          <code className="text-hd-caption font-mono px-2 py-0.5 rounded bg-hd-surface-muted dark:bg-hd-surface-muted text-hd-primary dark:text-hd-info border border-hd-border dark:border-hd-border">
                             {log.targetResource}
                           </code>
                         </td>
@@ -287,21 +300,21 @@ export default function AuditLogsPage() {
                         {/* Severity */}
                         <td className="py-3 px-4 whitespace-nowrap">
                           <span
-                            className={`inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider ${
+                            className={`inline-flex items-center gap-1 text-hd-caption font-bold uppercase tracking-wider ${
                               log.severity === 'critical'
-                                ? 'text-[#BA1A1A] dark:text-red-400'
+                                ? 'text-hd-danger dark:text-hd-danger'
                                 : log.severity === 'warning'
-                                  ? 'text-amber-700 dark:text-amber-300'
-                                  : 'text-[#00875A] dark:text-[#10B981]'
+                                  ? 'text-hd-warning dark:text-hd-warning'
+                                  : 'text-hd-success dark:text-hd-success'
                             }`}
                           >
                             <span
                               className={`w-1.5 h-1.5 rounded-full ${
                                 log.severity === 'critical'
-                                  ? 'bg-[#BA1A1A] dark:bg-red-400'
+                                  ? 'bg-hd-danger dark:bg-hd-danger'
                                   : log.severity === 'warning'
-                                    ? 'bg-amber-500 dark:bg-amber-400'
-                                    : 'bg-[#00875A] dark:bg-[#10B981]'
+                                    ? 'bg-hd-warning dark:bg-hd-warning'
+                                    : 'bg-hd-success dark:bg-hd-success'
                               }`}
                             />
                             {log.severity}
@@ -309,7 +322,7 @@ export default function AuditLogsPage() {
                         </td>
 
                         {/* Description */}
-                        <td className="py-3 px-4 max-w-xs truncate text-[#434750] dark:text-[#CBD5E1]">
+                        <td className="py-3 px-4 max-w-xs truncate text-hd-text-secondary dark:text-hd-text-secondary">
                           {log.description}
                         </td>
 
@@ -318,7 +331,7 @@ export default function AuditLogsPage() {
                           <Button
                             variant="ghost"
                             size="sm"
-                            className="h-7 px-2 text-[#002654] dark:text-[#ABC7FE] hover:bg-slate-100 dark:hover:bg-white/10"
+                            className="h-7 px-2 text-hd-primary dark:text-hd-info hover:bg-hd-surface-muted dark:hover:bg-hd-surface/10"
                             onClick={() => setInspectLog(log)}
                             title="Inspect Raw JSON Metadata"
                           >
@@ -330,7 +343,7 @@ export default function AuditLogsPage() {
                   })
                 )}
               </tbody>
-            </table>
+            </Table>
           </div>
         </div>
 
@@ -348,45 +361,49 @@ export default function AuditLogsPage() {
               </Button>
             }
           >
-            <div className="space-y-4 text-xs">
-              <div className="p-4 rounded-xl bg-[#F7F9FF] dark:bg-[#162436] border border-slate-200 dark:border-[#1E3046] space-y-2">
+            <div className="space-y-4 text-hd-caption">
+              <div className="p-4 rounded-xl bg-hd-background dark:bg-hd-surface-muted border border-hd-border dark:border-hd-border space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-sm text-[#002654] dark:text-[#ABC7FE]">
+                  <span className="font-bold text-hd-body-small text-hd-primary dark:text-hd-info">
                     {inspectLog.action}
                   </span>
                   <Badge variant={getActionBadgeVariant(inspectLog.action, inspectLog.severity)}>
                     {inspectLog.severity.toUpperCase()}
                   </Badge>
                 </div>
-                <p className="text-sm text-[#121D27] dark:text-[#F1F5F9] leading-relaxed">
+                <p className="text-hd-body-small text-hd-text-primary dark:text-hd-text-primary leading-relaxed">
                   {inspectLog.description}
                 </p>
-                <div className="text-[11px] text-[#737781] dark:text-[#94A3B8] pt-1">
+                <div className="text-hd-caption text-hd-text-secondary dark:text-hd-text-secondary pt-1">
                   Recorded at: <strong>{formatDate(inspectLog.timestamp)}</strong>
                 </div>
               </div>
 
               {/* Actor & Host details */}
               <div className="grid grid-cols-2 gap-3">
-                <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#162436] border border-slate-200 dark:border-[#1E3046] space-y-1">
-                  <span className="text-[#737781] dark:text-[#94A3B8] block">Actor Identity</span>
-                  <p className="font-bold text-[#121D27] dark:text-[#F1F5F9]">
+                <div className="p-3 rounded-lg bg-hd-surface-muted dark:bg-hd-surface-muted border border-hd-border dark:border-hd-border space-y-1">
+                  <span className="text-hd-text-secondary dark:text-hd-text-secondary block">
+                    Actor Identity
+                  </span>
+                  <p className="font-bold text-hd-text-primary dark:text-hd-text-primary">
                     {inspectLog.actor.name}
                   </p>
-                  <p className="text-[11px] text-slate-500 dark:text-[#94A3B8]">
+                  <p className="text-hd-caption text-hd-text-secondary dark:text-hd-text-secondary">
                     {inspectLog.actor.email}
                   </p>
-                  <p className="text-[11px] text-[#006B5F] dark:text-[#0ED2B0] font-semibold">
+                  <p className="text-hd-caption text-hd-secondary dark:text-hd-secondary font-semibold">
                     {inspectLog.actor.role}
                   </p>
                 </div>
 
-                <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#162436] border border-slate-200 dark:border-[#1E3046] space-y-1">
-                  <span className="text-[#737781] dark:text-[#94A3B8] block">Network Origin</span>
-                  <p className="font-mono font-bold text-[#002654] dark:text-[#ABC7FE]">
+                <div className="p-3 rounded-lg bg-hd-surface-muted dark:bg-hd-surface-muted border border-hd-border dark:border-hd-border space-y-1">
+                  <span className="text-hd-text-secondary dark:text-hd-text-secondary block">
+                    Network Origin
+                  </span>
+                  <p className="font-mono font-bold text-hd-primary dark:text-hd-info">
                     IP: {inspectLog.actor.ipAddress}
                   </p>
-                  <p className="text-[10px] text-slate-500 dark:text-[#94A3B8] truncate">
+                  <p className="text-hd-caption text-hd-text-secondary dark:text-hd-text-secondary truncate">
                     UA: {inspectLog.actor.userAgent || 'Clinical Client Console'}
                   </p>
                 </div>
@@ -394,11 +411,11 @@ export default function AuditLogsPage() {
 
               {/* Raw JSON Payload */}
               <div className="space-y-1.5">
-                <div className="flex items-center gap-1.5 font-bold uppercase tracking-wider text-[#737781]">
-                  <Terminal className="w-3.5 h-3.5 text-[#00A896]" />
+                <div className="flex items-center gap-1.5 font-bold uppercase tracking-wider text-hd-text-secondary">
+                  <Terminal className="w-3.5 h-3.5 text-hd-secondary" />
                   <span>Metadata JSON Payload</span>
                 </div>
-                <pre className="p-3.5 rounded-xl bg-slate-900 text-emerald-400 font-mono text-[11px] overflow-x-auto max-h-48 border border-slate-800">
+                <pre className="p-3.5 rounded-xl bg-hd-surface-muted text-hd-success font-mono text-hd-caption overflow-x-auto max-h-48 border border-hd-border">
                   {JSON.stringify(
                     {
                       id: inspectLog.id,

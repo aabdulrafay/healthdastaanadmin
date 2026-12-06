@@ -86,7 +86,8 @@ export async function middleware(request: NextRequest) {
     return redirectToLogin(request);
   }
 
-  let payload: { exp?: number; roles?: string[]; role?: string } | null = null;
+  let payload: { exp?: number; roles?: string[]; role?: string; mfaVerified?: boolean } | null =
+    null;
   try {
     payload = JSON.parse(decodeBase64Url(parts[1])) as {
       exp?: number;
@@ -96,6 +97,8 @@ export async function middleware(request: NextRequest) {
   } catch {
     return redirectToLogin(request);
   }
+
+  if (payload.mfaVerified !== true) return redirectToLogin(request);
 
   if (typeof payload.exp === 'number' && payload.exp < Math.floor(Date.now() / 1000)) {
     return redirectToLogin(request);
@@ -127,7 +130,9 @@ export async function middleware(request: NextRequest) {
     'http://127.0.0.1:3000/v1';
 
   try {
-    const meRes = await fetch(`${backendBase.replace(/\/$/, '')}/auth/me`, {
+    const normalizedBase = backendBase.replace(/\/+$/, '');
+    const v1 = normalizedBase.endsWith('/v1') ? normalizedBase : normalizedBase + '/v1';
+    const meRes = await fetch(v1 + '/auth/me', {
       method: 'GET',
       headers: {
         Authorization: `Bearer ${token}`,

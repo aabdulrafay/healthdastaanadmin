@@ -63,7 +63,6 @@ describe('Identity Module Components', () => {
       },
       isAuthenticated: true,
       isLoading: false,
-      login: vi.fn(),
       logout: vi.fn(),
       hasRole: vi.fn().mockReturnValue(true),
       canAccessRoute: vi.fn().mockReturnValue(true),
@@ -157,7 +156,7 @@ describe('Identity Module Components', () => {
       expect(screen.getByText('Primary Patient Record (A)')).toBeInTheDocument();
       expect(screen.getByText('Candidate Duplicate (B)')).toBeInTheDocument();
 
-      expect(screen.getAllByText('42101-*******-1')).toHaveLength(2);
+      expect(screen.getAllByText('XXXXX-XXXXXXX-1')).toHaveLength(2);
 
       expect(screen.getByRole('button', { name: /Confirm Same \(Merge\)/i })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /Confirm Different/i })).toBeInTheDocument();
