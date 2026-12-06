@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { RefreshCw } from 'lucide-react';
+import { LoadingSkeleton } from './States';
 
 interface DataLoaderProps {
   message?: string;
@@ -22,15 +22,15 @@ export function DataLoader({
         compact ? 'py-6 px-4 space-y-2' : 'p-12 space-y-3'
       } ${className}`}
     >
-      <div className="relative flex items-center justify-center">
-        <div className="w-9 h-9 rounded-xl bg-[#00A896]/10 dark:bg-[#00A896]/20 flex items-center justify-center border border-[#00A896]/20 dark:border-[#00A896]/30">
-          <RefreshCw className="w-4 h-4 animate-spin text-[#00A896] dark:text-[#0ED2B0]" />
-        </div>
+      <div className="w-full">
+        <LoadingSkeleton />
       </div>
-      <p className="text-sm font-medium text-[#434750] dark:text-[#CBD5E1] tracking-tight">
+      <p className="text-hd-body-small font-medium text-hd-text-secondary dark:text-hd-text-secondary tracking-tight">
         {message}
       </p>
-      {hint && <p className="text-xs text-[#737781] dark:text-[#8DA8DE] max-w-xs">{hint}</p>}
+      {hint && (
+        <p className="text-hd-caption text-hd-text-secondary dark:text-hd-info max-w-xs">{hint}</p>
+      )}
     </div>
   );
 }

@@ -28,7 +28,7 @@ export function Switch({
             <label
               htmlFor={switchId}
               className={cn(
-                'text-sm font-semibold text-[#121D27] dark:text-[#F1F5F9] cursor-pointer block tracking-tight',
+                'text-hd-body-small font-semibold text-hd-text-primary dark:text-hd-text-primary cursor-pointer block tracking-tight',
                 disabled && 'opacity-50 cursor-not-allowed'
               )}
             >
@@ -36,7 +36,7 @@ export function Switch({
             </label>
           )}
           {description && (
-            <p className="text-xs text-[#434750] dark:text-[#CBD5E1] mt-0.5 leading-relaxed">
+            <p className="text-hd-caption text-hd-text-secondary dark:text-hd-text-secondary mt-0.5 leading-relaxed">
               {description}
             </p>
           )}
@@ -50,16 +50,16 @@ export function Switch({
         disabled={disabled}
         onClick={() => !disabled && onChange(!checked)}
         className={cn(
-          'relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-all duration-200 ease-out focus:outline-none focus:ring-4 focus:ring-[#00A896]/20 focus:ring-offset-1',
+          'relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-all duration-200 ease-out focus:outline-none focus:ring-4 focus:ring-hd-secondary/20 focus:ring-offset-1',
           checked
-            ? 'bg-gradient-to-r from-[#00A896] to-[#00875A] shadow-xs'
-            : 'bg-slate-200 dark:bg-white/10 hover:bg-slate-300/80 dark:hover:bg-white/20',
+            ? 'bg-gradient-to-r from-hd-secondary to-hd-success shadow-xs'
+            : 'bg-hd-surface-muted dark:bg-hd-text-primary/10 hover:bg-hd-surface-muted/80 dark:hover:bg-hd-surface/20',
           disabled && 'opacity-40 cursor-not-allowed'
         )}
       >
         <span
           className={cn(
-            'pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white dark:bg-[#F1F5F9] shadow-sm ring-0 transition-transform duration-200 ease-out',
+            'pointer-events-none inline-block h-5 w-5 transform rounded-full bg-hd-surface dark:bg-hd-text-primary shadow-sm ring-0 transition-transform duration-200 ease-out',
             checked ? 'translate-x-5' : 'translate-x-0'
           )}
         />

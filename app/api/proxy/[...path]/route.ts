@@ -3,6 +3,49 @@ import { matchAdminProxyRoute, VALID_ADMIN_ROLES } from '@/lib/bff-allowlist';
 
 const ACCESS_COOKIE = 'hd_admin_token';
 const REFRESH_COOKIE = 'hd_admin_refresh';
+const MFA_COOKIE = 'hd_admin_mfa';
+const MFA_PATH = '/api/proxy';
+function setMfaCookie(response: NextResponse, token: string) {
+  response.cookies.set(MFA_COOKIE, token, {
+    httpOnly: true,
+    secure: true,
+    sameSite: 'strict',
+    path: MFA_PATH,
+    maxAge: token ? 300 : 0,
+  });
+}
+
+function safeError(response: Response, body: Record<string, unknown> | null) {
+  const retryAfter = response.headers.get('retry-after');
+  const seconds =
+    typeof body?.retryAfterSeconds === 'number' ? body.retryAfterSeconds : Number(retryAfter);
+  return NextResponse.json(
+    {
+      errorCode: typeof body?.errorCode === 'string' ? body.errorCode : 'HTTP_' + response.status,
+      ...(Number.isFinite(seconds) && seconds > 0 ? { retryAfterSeconds: seconds } : {}),
+    },
+    {
+      status: response.ok ? 502 : response.status,
+      headers: retryAfter ? { 'Retry-After': retryAfter } : undefined,
+    }
+  );
+}
+
+function adminSession(data: Record<string, unknown>) {
+  const user = data.user as { roles?: string[]; role?: string } | undefined;
+  const roles = [...(Array.isArray(user?.roles) ? user.roles : []), user?.role];
+  if (!roles.some((role) => typeof role === 'string' && VALID_ADMIN_ROLES.has(role))) return null;
+  if (typeof data.accessToken !== 'string' || typeof data.refreshToken !== 'string') return null;
+  try {
+    const claims = JSON.parse(
+      Buffer.from(data.accessToken.split('.')[1], 'base64url').toString('utf8')
+    );
+    if (claims.mfaVerified !== true) return null;
+  } catch {
+    return null;
+  }
+  return { user, accessToken: data.accessToken, refreshToken: data.refreshToken };
+}
 
 function getBackendBaseUrl(): string {
   const internal = process.env.INTERNAL_API_BASE_URL;
@@ -46,6 +89,7 @@ function clearAdminCookies(res: NextResponse): void {
     path: '/',
     maxAge: 0,
   };
+  setMfaCookie(res, '');
   res.cookies.set(ACCESS_COOKIE, '', expired);
   res.cookies.set(REFRESH_COOKIE, '', expired);
 }
@@ -75,7 +119,10 @@ function verifyCsrf(req: NextRequest): NextResponse | null {
   if (origin) {
     try {
       const originUrl = new URL(origin);
-      if (originUrl.origin !== req.nextUrl.origin) {
+      const requestHost = req.headers.get('host');
+      const isSameHost =
+        originUrl.host === requestHost && originUrl.protocol === req.nextUrl.protocol;
+      if (originUrl.origin !== req.nextUrl.origin && !isSameHost) {
         return applyNoStore(
           NextResponse.json(
             {
@@ -113,6 +160,10 @@ async function rotateWithBackend(
     if (!res.ok) return null;
     const data = (await res.json()) as { accessToken?: string; refreshToken?: string };
     if (!data.accessToken || !data.refreshToken) return null;
+    const claims = JSON.parse(
+      Buffer.from(data.accessToken.split('.')[1], 'base64url').toString('utf8')
+    );
+    if (claims.mfaVerified !== true) return null;
     return { accessToken: data.accessToken, refreshToken: data.refreshToken };
   } catch {
     return null;
@@ -142,67 +193,103 @@ async function handleProxy(req: NextRequest, context: { params: Promise<{ path: 
   const baseUrl = getBackendBaseUrl();
   const targetUrl = `${baseUrl}${match.subPath}${req.nextUrl.search}`;
 
-  // Special BFF Auth Handling: Login
-  if (match.subPath === '/auth/login' && req.method.toUpperCase() === 'POST') {
-    const bodyText = await req.text().catch(() => '');
+  if (match.subPath === '/auth/login') {
     try {
-      const backendRes = await fetch(targetUrl, {
+      const credentials = await req.json().catch(() => null);
+      if (
+        typeof credentials?.identifier !== 'string' ||
+        typeof credentials?.password !== 'string'
+      ) {
+        return applyNoStore(NextResponse.json({ errorCode: 'BAD_REQUEST' }, { status: 400 }));
+      }
+      const upstream = await fetch(baseUrl + '/auth/login', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: bodyText,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          identifier: credentials.identifier,
+          password: credentials.password,
+          portal: 'admin',
+          platform: 'web',
+        }),
         cache: 'no-store',
+        redirect: 'error',
       });
-      const data = (await backendRes.json().catch(() => null)) as Record<string, unknown> | null;
-      if (!backendRes.ok || !data) {
-        const errRes = NextResponse.json(
-          data ?? { statusCode: backendRes.status, message: 'Authentication failed.' },
-          { status: backendRes.status }
-        );
-        clearAdminCookies(errRes);
-        return applyNoStore(errRes);
-      }
-
-      const user = data.user as { roles?: string[]; role?: string } | undefined;
-      const roles = [
-        ...(Array.isArray(user?.roles) ? user.roles : []),
-        ...(typeof user?.role === 'string' ? [user.role] : []),
-      ].map((r) => String(r).toLowerCase());
-
-      if (!roles.some((r) => VALID_ADMIN_ROLES.has(r))) {
-        const forbiddenRes = NextResponse.json(
-          {
-            statusCode: 403,
-            errorCode: 'ADMIN_ROLE_REQUIRED',
-            message: 'Access denied. Only authorized administrative accounts may sign in.',
-          },
-          { status: 403 }
-        );
-        clearAdminCookies(forbiddenRes);
-        return applyNoStore(forbiddenRes);
-      }
-
-      const accessToken = typeof data.accessToken === 'string' ? data.accessToken : '';
-      const refreshToken = typeof data.refreshToken === 'string' ? data.refreshToken : '';
-      if (!accessToken) {
-        return applyNoStore(
-          NextResponse.json(
-            { statusCode: 502, message: 'Missing access token from backend.' },
-            { status: 502 }
-          )
-        );
-      }
-
-      // Never return tokens to browser JavaScript
-      const res = NextResponse.json({ user: data.user }, { status: 200 });
-      setAdminCookies(res, accessToken, refreshToken || undefined);
+      const data = await upstream.json().catch(() => null);
+      const challenge =
+        upstream.ok &&
+        data?.mfaRequired === true &&
+        typeof data.mfaToken === 'string' &&
+        data.mfaToken.length > 0 &&
+        typeof data.enrolled === 'boolean';
+      const res = challenge
+        ? NextResponse.json({ mfaRequired: true, enrolled: data.enrolled })
+        : safeError(upstream, data);
+      clearAdminCookies(res);
+      if (challenge) setMfaCookie(res, data.mfaToken);
       return applyNoStore(res);
     } catch {
-      return applyNoStore(
-        NextResponse.json(
-          { statusCode: 502, message: 'Unable to reach authentication service.' },
-          { status: 502 }
-        )
-      );
+      return applyNoStore(NextResponse.json({ errorCode: 'BACKEND_UNREACHABLE' }, { status: 502 }));
+    }
+  }
+
+  if (match.subPath.startsWith('/auth/mfa/') && !match.requiresAuth) {
+    const mfaToken = req.cookies.get(MFA_COOKIE)?.value;
+    if (!mfaToken)
+      return applyNoStore(NextResponse.json({ errorCode: 'MFA_REQUIRED' }, { status: 401 }));
+    const setup = match.subPath === '/auth/mfa/setup';
+    const enrolling = match.subPath === '/auth/mfa/setup/verify';
+    const input = setup ? {} : await req.json().catch(() => null);
+    const validCode = typeof input?.code === 'string' && /^[0-9]{6}$/.test(input.code);
+    const validRecovery =
+      !enrolling &&
+      typeof input?.recoveryCode === 'string' &&
+      /^[A-Fa-f0-9]{5}-?[A-Fa-f0-9]{5}$/.test(input.recoveryCode);
+    if (!setup && validCode === validRecovery)
+      return applyNoStore(NextResponse.json({ errorCode: 'BAD_REQUEST' }, { status: 400 }));
+    try {
+      const upstream = await fetch(baseUrl + match.subPath, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mfaToken,
+          ...(validCode ? { code: input.code } : {}),
+          ...(validRecovery ? { recoveryCode: input.recoveryCode } : {}),
+        }),
+        cache: 'no-store',
+        redirect: 'error',
+      });
+      const data = await upstream.json().catch(() => null);
+      if (!upstream.ok || !data) return applyNoStore(safeError(upstream, data));
+      if (
+        setup &&
+        typeof data.otpauthUri === 'string' &&
+        data.otpauthUri.startsWith('otpauth://totp/')
+      ) {
+        return applyNoStore(
+          NextResponse.json({ otpauthUri: data.otpauthUri, expiresAt: data.expiresAt })
+        );
+      }
+      const session = setup ? null : adminSession(data);
+      const codes =
+        enrolling &&
+        Array.isArray(data.recoveryCodes) &&
+        data.recoveryCodes.length === 10 &&
+        data.recoveryCodes.every((code: unknown) => typeof code === 'string')
+          ? data.recoveryCodes
+          : undefined;
+      if (!session || (enrolling && !codes))
+        return applyNoStore(
+          NextResponse.json({ errorCode: 'INVALID_AUTH_RESPONSE' }, { status: 502 })
+        );
+      const res = NextResponse.json({
+        user: session.user,
+        ...(codes ? { recoveryCodes: codes } : {}),
+      });
+      setMfaCookie(res, '');
+      setAdminCookies(res, session.accessToken, session.refreshToken);
+      return applyNoStore(res);
+    } catch {
+      return applyNoStore(NextResponse.json({ errorCode: 'BACKEND_UNREACHABLE' }, { status: 502 }));
     }
   }
 
@@ -290,9 +377,16 @@ async function handleProxy(req: NextRequest, context: { params: Promise<{ path: 
       headers: buildHeaders(accessToken),
       body: hasBody && rawBody ? rawBody : undefined,
       cache: 'no-store',
+      redirect: 'error',
     });
 
-    if (match.requiresAuth && backendRes.status === 401 && refreshToken && !rotated) {
+    if (
+      match.requiresAuth &&
+      backendRes.status === 401 &&
+      refreshToken &&
+      !rotated &&
+      match.subPath !== '/auth/mfa/recovery-codes/regenerate'
+    ) {
       rotated = await rotateWithBackend(refreshToken);
       if (rotated) {
         backendRes = await fetch(targetUrl, {
@@ -300,26 +394,37 @@ async function handleProxy(req: NextRequest, context: { params: Promise<{ path: 
           headers: buildHeaders(rotated.accessToken),
           body: hasBody && rawBody ? rawBody : undefined,
           cache: 'no-store',
+          redirect: 'error',
         });
       }
     }
 
+    if (!backendRes.ok && match.subPath === '/auth/mfa/recovery-codes/regenerate') {
+      return applyNoStore(safeError(backendRes, await backendRes.json().catch(() => null)));
+    }
     const contentType = backendRes.headers.get('content-type') || 'application/json';
-    const buffer = await backendRes.arrayBuffer();
-
-    const response = new NextResponse(buffer, {
-      status: backendRes.status,
-      headers: {
-        'Content-Type': contentType,
-        ...(backendRes.headers.get('content-disposition')
-          ? { 'Content-Disposition': backendRes.headers.get('content-disposition')! }
-          : {}),
-      },
-    });
+    const response = !backendRes.ok
+      ? safeError(backendRes, await backendRes.json().catch(() => null))
+      : new NextResponse(
+          backendRes.status === 204 || backendRes.status === 205 ? null : backendRes.body,
+          {
+            status: backendRes.status,
+            headers: {
+              'Content-Type': contentType,
+              ...(backendRes.headers.get('content-disposition')
+                ? { 'Content-Disposition': backendRes.headers.get('content-disposition')! }
+                : {}),
+            },
+          }
+        );
 
     if (rotated) {
       setAdminCookies(response, rotated.accessToken, rotated.refreshToken);
-    } else if (match.requiresAuth && backendRes.status === 401) {
+    } else if (
+      match.requiresAuth &&
+      backendRes.status === 401 &&
+      match.subPath !== '/auth/mfa/recovery-codes/regenerate'
+    ) {
       clearAdminCookies(response);
     }
 

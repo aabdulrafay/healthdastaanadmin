@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { formatSimpleDate } from '@/lib/utils';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -162,7 +163,7 @@ export function MoveRecordModal({
   const handleExecuteMove = async () => {
     setIsSubmitting(true);
     try {
-      const res = await identityService.moveRecord({
+      await identityService.moveRecord({
         sourcePatientId: sourcePatientId.trim(),
         targetPatientId: targetPatientId.trim(),
         resourceType,
@@ -170,10 +171,7 @@ export function MoveRecordModal({
         reason: reason.trim(),
       });
 
-      success(
-        'Clinical Record Reassigned',
-        res.message || `Successfully transferred ${resourceType} to patient ${targetPatientId}`
-      );
+      success('Clinical Record Reassigned', 'The record was transferred to the selected patient.');
       setIsConfirmOpen(false);
       onSuccess();
       onClose();
@@ -197,7 +195,7 @@ export function MoveRecordModal({
         maxWidth="2xl"
         footer={
           <div className="flex items-center justify-between w-full">
-            <span className="text-xs text-slate-500 dark:text-slate-400">
+            <span className="text-hd-caption text-hd-text-secondary dark:text-hd-text-secondary">
               Logged to immutable audit history
             </span>
             <div className="flex items-center gap-2">
@@ -209,7 +207,7 @@ export function MoveRecordModal({
                 size="sm"
                 onClick={handleValidateAndPrompt}
                 disabled={isSubmitting}
-                leftIcon={<FolderSync className="w-4 h-4 text-[#0ED2B0]" />}
+                leftIcon={<FolderSync className="w-4 h-4 text-hd-secondary" />}
               >
                 Proceed to Reassignment
               </Button>
@@ -218,9 +216,9 @@ export function MoveRecordModal({
         }
       >
         <div className="space-y-4">
-          <div className="rounded-2xl p-4 bg-teal-50/60 dark:bg-teal-950/20 border border-teal-200 dark:border-teal-800 text-xs text-teal-800 dark:text-teal-200 space-y-1.5">
-            <div className="flex items-center gap-2 font-bold text-teal-900 dark:text-teal-100">
-              <Layers className="w-4 h-4 text-[#00A896]" />
+          <div className="rounded-2xl p-4 bg-hd-success-background/60 dark:bg-hd-success-background/20 border border-hd-success dark:border-hd-success text-hd-caption text-hd-success dark:text-hd-success space-y-1.5">
+            <div className="flex items-center gap-2 font-bold text-hd-success dark:text-hd-success">
+              <Layers className="w-4 h-4 text-hd-secondary" />
               Encounter Relinking Cascade Rule
             </div>
             <p className="leading-relaxed">
@@ -232,7 +230,7 @@ export function MoveRecordModal({
           </div>
 
           {formError && (
-            <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-xs text-red-700 dark:text-red-300 flex items-center gap-2">
+            <div className="p-3 rounded-xl bg-hd-danger-background dark:bg-hd-danger-background/40 border border-hd-danger dark:border-hd-danger text-hd-caption text-hd-danger dark:text-hd-danger flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{formError}</span>
             </div>
@@ -266,7 +264,7 @@ export function MoveRecordModal({
           </div>
 
           <div className="space-y-2">
-            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <label className="text-hd-caption font-semibold text-hd-text-secondary dark:text-hd-text-secondary">
               Clinical Resource Type
             </label>
             <Select
@@ -278,7 +276,7 @@ export function MoveRecordModal({
               }))}
             />
             {selectedTypeConfig && (
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 italic">
+              <p className="text-hd-caption text-hd-text-secondary dark:text-hd-text-secondary italic">
                 {selectedTypeConfig.description}
               </p>
             )}
@@ -289,23 +287,23 @@ export function MoveRecordModal({
             <div className="flex items-center justify-between">
               <label
                 htmlFor="clinical-record-select"
-                className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5"
+                className="text-hd-caption font-semibold text-hd-text-secondary dark:text-hd-text-secondary flex items-center gap-1.5"
               >
                 <span>Select Existing Clinical Record</span>
-                <span className="text-red-500">*</span>
+                <span className="text-hd-danger">*</span>
               </label>
               <button
                 type="button"
                 onClick={() => setManualEntry(!manualEntry)}
-                className="text-[11px] font-medium text-[#00A896] hover:underline"
+                className="text-hd-caption font-medium text-hd-secondary hover:underline"
               >
                 {manualEntry ? 'Select from verified records' : 'Enter Record ID manually'}
               </button>
             </div>
 
             {loadingRecords ? (
-              <div className="flex items-center gap-2 p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/40 text-xs text-slate-500">
-                <Loader2 className="w-4 h-4 animate-spin text-[#00A896]" />
+              <div className="flex items-center gap-2 p-3 rounded-xl border border-hd-border dark:border-hd-border bg-hd-surface-muted dark:bg-hd-surface-muted/40 text-hd-caption text-hd-text-secondary">
+                <Loader2 className="w-4 h-4 animate-spin text-hd-secondary" />
                 <span>Retrieving verified clinical records for source patient...</span>
               </div>
             ) : manualEntry ? (
@@ -334,27 +332,26 @@ export function MoveRecordModal({
                   options={[
                     { label: '-- Select a verified record to move --', value: '' },
                     ...availableRecords.map((r) => ({
-                      label: `${r.display} ${r.date ? `(${new Date(r.date).toLocaleDateString()})` : ''} [${r.status || 'recorded'}]`,
+                      label: `${r.display} ${r.date ? `(${formatSimpleDate(r.date)})` : ''} [${r.status || 'recorded'}]`,
                       value: r.id,
                     })),
                   ]}
                 />
 
                 {selectedRecord && (
-                  <div className="p-3 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/20 text-xs text-emerald-900 dark:text-emerald-100 flex items-start gap-2.5">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                  <div className="p-3 rounded-xl border border-hd-success dark:border-hd-success bg-hd-success-background/70 dark:bg-hd-success-background/20 text-hd-caption text-hd-success dark:text-hd-success flex items-start gap-2.5">
+                    <CheckCircle2 className="w-4 h-4 text-hd-success dark:text-hd-success shrink-0 mt-0.5" />
                     <div className="space-y-0.5">
-                      <div className="font-semibold text-emerald-950 dark:text-emerald-50">
+                      <div className="font-semibold text-hd-success dark:text-hd-success">
                         {selectedRecord.display}
                       </div>
-                      <div className="text-[11px] text-emerald-700 dark:text-emerald-300 font-mono">
+                      <div className="text-hd-caption text-hd-success dark:text-hd-success font-mono">
                         Record ID: {selectedRecord.id}
                       </div>
-                      <div className="text-[11px] text-emerald-600 dark:text-emerald-400">
+                      <div className="text-hd-caption text-hd-success dark:text-hd-success">
                         Ownership verified: Currently assigned to patient{' '}
                         {sourcePatient?.fullName || sourcePatientId}
-                        {selectedRecord.date &&
-                          ` • Date: ${new Date(selectedRecord.date).toLocaleDateString()}`}
+                        {selectedRecord.date && ` • Date: ${formatSimpleDate(selectedRecord.date)}`}
                         {selectedRecord.status && ` • Status: ${selectedRecord.status}`}
                       </div>
                     </div>
@@ -362,7 +359,7 @@ export function MoveRecordModal({
                 )}
               </div>
             ) : sourcePatientId ? (
-              <div className="p-3 rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50/80 dark:bg-amber-950/30 text-xs text-amber-800 dark:text-amber-200 flex items-center justify-between">
+              <div className="p-3 rounded-xl border border-hd-warning dark:border-hd-warning bg-hd-warning-background/80 dark:bg-hd-warning-background/30 text-hd-caption text-hd-warning dark:text-hd-warning flex items-center justify-between">
                 <span>
                   No existing {selectedTypeConfig?.label || resourceType} records found for this
                   patient.
@@ -370,25 +367,25 @@ export function MoveRecordModal({
                 <button
                   type="button"
                   onClick={() => setManualEntry(true)}
-                  className="font-semibold text-[#00A896] underline ml-2"
+                  className="font-semibold text-hd-secondary underline ml-2"
                 >
                   Enter Record ID directly
                 </button>
               </div>
             ) : (
-              <div className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/30 text-xs text-slate-500 italic">
+              <div className="p-3 rounded-xl border border-hd-border dark:border-hd-border bg-hd-surface-muted dark:bg-hd-surface-muted/30 text-hd-caption text-hd-text-secondary italic">
                 Select a source patient above to retrieve their existing clinical records.
               </div>
             )}
           </div>
 
           <div className="space-y-1">
-            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1">
-              <FileText className="w-3.5 h-3.5 text-[#00A896]" />
-              Clinical Justification & Error Origin <span className="text-red-500">*</span>
+            <label className="text-hd-caption font-semibold text-hd-text-secondary dark:text-hd-text-secondary flex items-center gap-1">
+              <FileText className="w-3.5 h-3.5 text-hd-secondary" />
+              Clinical Justification & Error Origin <span className="text-hd-danger">*</span>
             </label>
             <textarea
-              className="w-full px-3.5 py-2.5 rounded-xl text-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#111C2A] text-slate-800 dark:text-slate-200 focus:outline-hidden focus:ring-4 focus:ring-[#00A896]/15 focus:border-[#00A896]"
+              className="w-full px-3.5 py-2.5 rounded-xl text-hd-body-small border border-hd-border dark:border-hd-border bg-hd-surface dark:bg-hd-surface text-hd-text-secondary dark:text-hd-text-secondary focus:outline-hidden focus:ring-4 focus:ring-hd-secondary/15 focus:border-hd-secondary"
               rows={3}
               placeholder="e.g. Blood panel erroneously filed under patient's brother during emergency ward intake. Confirmed with attending physician..."
               value={reason}
@@ -403,7 +400,7 @@ export function MoveRecordModal({
         onClose={() => setIsConfirmOpen(false)}
         onConfirm={handleExecuteMove}
         title="Confirm Clinical Record Reassignment"
-        description={`You are about to transfer the clinical ${selectedTypeConfig?.label || resourceType} (${selectedRecord?.display ? `"${selectedRecord.display}" [${recordId}]` : recordId}${selectedRecord?.date ? `, dated ${new Date(selectedRecord.date).toLocaleDateString()}` : ''}) from source patient ${sourcePatient?.fullName || sourcePatientId} to target recipient ${targetPatient?.fullName || targetPatientId}. This change will be permanently recorded in the Master Patient Index audit ledger. Proceed?`}
+        description={`You are about to transfer the clinical ${selectedTypeConfig?.label || resourceType} (${selectedRecord?.display ? `"${selectedRecord.display}" [${recordId}]` : recordId}${selectedRecord?.date ? `, dated ${formatSimpleDate(selectedRecord.date)}` : ''}) from source patient ${sourcePatient?.fullName || sourcePatientId} to target recipient ${targetPatient?.fullName || targetPatientId}. This change will be permanently recorded in the Master Patient Index audit ledger. Proceed?`}
         confirmLabel="Execute Reassignment"
         type="warning"
         requireReason={false}

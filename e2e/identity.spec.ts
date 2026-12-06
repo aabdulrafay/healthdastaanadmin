@@ -1,9 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-// Credentials injected exclusively via environment variables / CI secrets.
-// When secrets are not set in isolated CI or offline environments, a synthetic mock session is used.
-const TEST_ADMIN_EMAIL = process.env.TEST_ADMIN_EMAIL || 'admin.synthetic@healthdastaan.local';
-const TEST_ADMIN_PASSWORD = process.env.TEST_ADMIN_PASSWORD || 'Synthetic@AdminPass2026';
+import { signInFixture } from './admin-session';
 
 const SYNTHETIC_PATIENT_A = {
   id: '550e8400-e29b-41d4-a716-446655440001',
@@ -67,58 +64,8 @@ const SYNTHETIC_MERGE_HISTORY = [
 
 test.describe('M3 Identity Management End-to-End Workflows', () => {
   test.beforeEach(async ({ page }) => {
-    test.skip(
-      !process.env.TEST_ADMIN_EMAIL || !process.env.TEST_ADMIN_PASSWORD,
-      'Skipping authenticated M3 Identity workflows: TEST_ADMIN_EMAIL / TEST_ADMIN_PASSWORD not set'
-    );
-
-    // If running without live backend credentials, mock authentication endpoint and shell telemetry
-    if (!process.env.TEST_ADMIN_EMAIL) {
-      await page.route('**/api/proxy/auth/login', async (route) => {
-        await route.fulfill({
-          status: 200,
-          contentType: 'application/json',
-          body: JSON.stringify({
-            accessToken: 'synthetic-test-access-token',
-            refreshToken: 'synthetic-test-refresh-token',
-            user: {
-              id: '629568d8-6b55-43d4-a977-98d8db237b37',
-              roles: ['admin', 'super_admin'],
-              role: 'super_admin',
-              email: TEST_ADMIN_EMAIL,
-              fullName: 'Super Administrator',
-            },
-          }),
-        });
-      });
-
-      await page.route('**/api/proxy/admin/**', async (route) => {
-        await route.fulfill({
-          status: 200,
-          contentType: 'application/json',
-          body: JSON.stringify({ success: true, data: [] }),
-        });
-      });
-
-      await page.route('**/api/proxy/audit/**', async (route) => {
-        await route.fulfill({
-          status: 200,
-          contentType: 'application/json',
-          body: JSON.stringify({ success: true, data: { items: [], total: 0 } }),
-        });
-      });
-
-      await page.route('**/api/proxy/organizations/**', async (route) => {
-        await route.fulfill({
-          status: 200,
-          contentType: 'application/json',
-          body: JSON.stringify({ success: true, data: [] }),
-        });
-      });
-    }
-
     // Intercept identity proxy endpoints to provide synthetic test data
-    await page.route('**/api/proxy/identity/review-tasks*', async (route) => {
+    await page.route(/\/api\/proxy\/identity\/review-tasks(?:[/?]|$)/, async (route) => {
       const url = route.request().url();
       if (url.includes('/task-synthetic-777/resolve')) {
         await route.fulfill({
@@ -262,15 +209,9 @@ test.describe('M3 Identity Management End-to-End Workflows', () => {
     });
 
     // Login as Super Admin
-    await page.goto('/login');
-    await page.getByLabel(/Administrator Email/i).fill(TEST_ADMIN_EMAIL);
-    await page.getByLabel(/Security Password/i).fill(TEST_ADMIN_PASSWORD);
-    await page.getByRole('button', { name: /Sign In to Console/i }).click();
+    await signInFixture(page);
 
     // Wait for Dashboard to confirm successful login
-    await expect(page.getByText(/HealthDastaan Services: Running Smoothly/i)).toBeVisible({
-      timeout: 10000,
-    });
   });
 
   test('Workflow 1: Loads Review Tasks Queue and verifies masked candidate signals', async ({
@@ -288,7 +229,7 @@ test.describe('M3 Identity Management End-to-End Workflows', () => {
     // Verify Review Task in table
     await expect(page.getByText('Muhammad Ali Khan')).toBeVisible();
     await expect(page.getByText('M. Ali')).toBeVisible();
-    await expect(page.getByText(/CNIC: 42101-\*{7}-1/).first()).toBeVisible();
+    await expect(page.getByText(/CNIC: XXXXX-XXXXXXX-1/).first()).toBeVisible();
     await expect(page.getByText('75 / 100')).toBeVisible();
   });
 

@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { AdminLayout } from '@/components/layout/AdminLayout';
+import { EmptyState, ErrorState, PageHeader } from '@/components/ui/States';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Switch } from '@/components/ui/Switch';
@@ -22,6 +23,7 @@ export default function FeatureFlagsPage() {
 
   const [flags, setFlags] = useState<FeatureFlag[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
 
@@ -44,10 +46,12 @@ export default function FeatureFlagsPage() {
 
   const fetchFlags = useCallback(async () => {
     setLoading(true);
+    setLoadFailed(false);
     try {
       const data = await featureFlagService.getFeatureFlags();
       setFlags(data);
     } catch {
+      setLoadFailed(true);
       toastError('Error', 'Failed to retrieve feature flags from server');
     } finally {
       setLoading(false);
@@ -137,20 +141,18 @@ export default function FeatureFlagsPage() {
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h2 className="text-xl sm:text-2xl font-extrabold text-[#002654] dark:text-[#E7F2FF] tracking-tight">
-              Feature Settings & Service Controls
-            </h2>
-            <p className="text-xs text-[#737781] dark:text-[#94A3B8] mt-0.5">
+            <PageHeader title="Feature Settings & Service Controls" />
+            <p className="text-hd-caption text-hd-text-secondary dark:text-hd-text-secondary mt-0.5">
               Manage system features, emergency maintenance switches, and service rollouts
             </p>
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+            <span className="text-hd-caption font-semibold px-3 py-1.5 rounded-lg bg-hd-success-background dark:bg-hd-success-background/40 text-hd-success dark:text-hd-success border border-hd-success dark:border-hd-success">
               Active: <strong>{activeCount}</strong>
             </span>
             {disabledCount > 0 && (
-              <span className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+              <span className="text-hd-caption font-semibold px-3 py-1.5 rounded-lg bg-hd-warning-background dark:bg-hd-warning-background/40 text-hd-warning dark:text-hd-warning border border-hd-warning dark:border-hd-warning">
                 Disabled / Maintenance: <strong>{disabledCount}</strong>
               </span>
             )}
@@ -162,7 +164,7 @@ export default function FeatureFlagsPage() {
               leftIcon={
                 <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
               }
-              className="dark:bg-[#111C2A] dark:border-[#1E3046] dark:text-[#ABC7FE] dark:hover:bg-[#162436] shadow-sm"
+              className="dark:bg-hd-surface dark:border-hd-border dark:text-hd-info dark:hover:bg-hd-surface-muted shadow-sm"
             >
               Refresh
             </Button>
@@ -170,7 +172,7 @@ export default function FeatureFlagsPage() {
         </div>
 
         {/* Search & Filter Bar */}
-        <div className="bg-white dark:bg-[#111C2A] p-4 rounded-2xl border border-slate-200/80 dark:border-[#1E3046] shadow-[0_2px_8px_-2px_rgba(11,60,120,0.05)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="bg-hd-surface dark:bg-hd-surface p-4 rounded-2xl border border-hd-border/80 dark:border-hd-border shadow-hd-floating flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <SearchInput
             value={searchQuery}
             onChange={setSearchQuery}
@@ -184,10 +186,10 @@ export default function FeatureFlagsPage() {
                 <button
                   key={cat}
                   onClick={() => setSelectedCategory(cat)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize whitespace-nowrap transition-all ${
+                  className={`px-3 py-1.5 rounded-lg text-hd-caption font-semibold capitalize whitespace-nowrap transition-all ${
                     selectedCategory === cat
-                      ? 'bg-[#002654] dark:bg-[#1F3D6B] text-white shadow-sm'
-                      : 'bg-slate-100 dark:bg-[#162436] text-[#434750] dark:text-[#8DA8DE] hover:bg-slate-200 dark:hover:bg-[#1E3046]'
+                      ? 'bg-hd-primary dark:bg-hd-info-background text-hd-primary-foreground shadow-sm'
+                      : 'bg-hd-surface-muted dark:bg-hd-surface-muted text-hd-text-secondary dark:text-hd-info hover:bg-hd-surface-muted dark:hover:bg-hd-border'
                   }`}
                 >
                   {cat === 'all' ? 'All Services' : cat.replace('_', ' ')}
@@ -199,13 +201,17 @@ export default function FeatureFlagsPage() {
 
         {/* Feature Flags Cards List */}
         <div className="grid grid-cols-1 gap-4">
-          {loading ? (
-            <div className="bg-white dark:bg-[#111C2A] rounded-2xl border border-slate-200 dark:border-[#1E3046]">
+          {loadFailed ? (
+            <ErrorState onRetry={() => void fetchFlags()}>
+              This list could not be loaded.
+            </ErrorState>
+          ) : loading ? (
+            <div className="bg-hd-surface dark:bg-hd-surface rounded-2xl border border-hd-border dark:border-hd-border">
               <DataLoader message="Loading feature flags and API controls..." />
             </div>
           ) : filteredFlags.length === 0 ? (
-            <div className="py-16 text-center text-xs text-[#737781] dark:text-[#CBD5E1] bg-white dark:bg-[#111C2A] rounded-2xl border border-slate-200 dark:border-[#1E3046]">
-              No feature flags matching the query.
+            <div className="py-16 text-center text-hd-caption text-hd-text-secondary dark:text-hd-text-secondary bg-hd-surface dark:bg-hd-surface rounded-2xl border border-hd-border dark:border-hd-border">
+              <EmptyState>No feature flags matching the query.</EmptyState>
             </div>
           ) : (
             filteredFlags.map((flag) => {
@@ -214,16 +220,16 @@ export default function FeatureFlagsPage() {
               return (
                 <div
                   key={flag.id}
-                  className={`relative bg-white dark:bg-[#111C2A] rounded-2xl p-6 border transition-all duration-200 ${
+                  className={`relative bg-hd-surface dark:bg-hd-surface rounded-2xl p-6 border transition-all duration-200 ${
                     isEnabled
-                      ? 'border-slate-200/90 dark:border-[#1E3046] shadow-[0_2px_8px_-2px_rgba(11,60,120,0.05)]'
-                      : 'border-amber-300/80 dark:border-amber-500/40 bg-amber-50/20 dark:bg-amber-950/20 shadow-sm'
+                      ? 'border-hd-border/90 dark:border-hd-border shadow-hd-floating'
+                      : 'border-hd-warning/80 dark:border-hd-warning/40 bg-hd-warning-background/20 dark:bg-hd-warning-background/20 shadow-sm'
                   }`}
                 >
                   {/* Left-hand vertical accent bar */}
                   <div
                     className={`absolute left-0 top-0 bottom-0 w-1.5 rounded-l-2xl ${
-                      isEnabled ? 'bg-[#00A896]' : 'bg-amber-500'
+                      isEnabled ? 'bg-hd-secondary' : 'bg-hd-warning'
                     }`}
                   />
 
@@ -231,11 +237,11 @@ export default function FeatureFlagsPage() {
                     {/* Flag Details */}
                     <div className="space-y-3 flex-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-2.5">
-                        <h3 className="text-base font-bold text-[#002654] dark:text-[#E7F2FF]">
+                        <h3 className="text-hd-body font-bold text-hd-primary dark:text-hd-text-primary">
                           {flag.name}
                         </h3>
 
-                        <code className="text-xs font-mono font-semibold px-2.5 py-0.5 rounded-md bg-[#F7F9FF] dark:bg-[#162436] border border-slate-200 dark:border-[#1E3046] text-[#0B3C78] dark:text-[#ABC7FE]">
+                        <code className="text-hd-caption font-mono font-semibold px-2.5 py-0.5 rounded-md bg-hd-background dark:bg-hd-surface-muted border border-hd-border dark:border-hd-border text-hd-info dark:text-hd-info">
                           {flag.key}
                         </code>
 
@@ -252,26 +258,26 @@ export default function FeatureFlagsPage() {
                           {flag.criticality.toUpperCase()} SLA
                         </Badge>
 
-                        <span className="text-[11px] font-semibold text-[#737781] dark:text-[#94A3B8] uppercase tracking-wider">
+                        <span className="text-hd-caption font-semibold text-hd-text-secondary dark:text-hd-text-secondary uppercase tracking-wider">
                           {flag.category.replace('_', ' ')}
                         </span>
                       </div>
 
-                      <p className="text-xs sm:text-sm text-[#434750] dark:text-[#CBD5E1] leading-relaxed">
+                      <p className="text-hd-caption sm:text-hd-body-small text-hd-text-secondary dark:text-hd-text-secondary leading-relaxed">
                         {flag.description}
                       </p>
 
                       {/* Affected API Endpoints */}
                       <div className="space-y-1">
-                        <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#737781] dark:text-[#94A3B8] uppercase tracking-wider">
-                          <Terminal className="w-3 h-3 text-[#00A896] dark:text-[#0ED2B0]" />
+                        <div className="flex items-center gap-1.5 text-hd-caption font-bold text-hd-text-secondary dark:text-hd-text-secondary uppercase tracking-wider">
+                          <Terminal className="w-3 h-3 text-hd-secondary dark:text-hd-secondary" />
                           <span>Affected API Endpoints:</span>
                         </div>
                         <div className="flex flex-wrap gap-1.5">
                           {flag.affectedApis.map((api, idx) => (
                             <span
                               key={idx}
-                              className="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-100 dark:bg-[#162436] text-slate-700 dark:text-[#CBD5E1] border border-slate-200 dark:border-[#1E3046]"
+                              className="text-hd-caption font-mono px-2 py-0.5 rounded bg-hd-surface-muted dark:bg-hd-surface-muted text-hd-text-secondary dark:text-hd-text-secondary border border-hd-border dark:border-hd-border"
                             >
                               {api}
                             </span>
@@ -281,15 +287,15 @@ export default function FeatureFlagsPage() {
 
                       {/* If Disabled: Reason & Who Disabled It */}
                       {!isEnabled && (
-                        <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/50 text-xs text-amber-900 dark:text-amber-200 space-y-1">
-                          <div className="flex items-center gap-1.5 font-bold text-amber-800 dark:text-amber-300">
-                            <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                        <div className="p-3 rounded-xl bg-hd-warning-background dark:bg-hd-warning-background/40 border border-hd-warning dark:border-hd-warning/50 text-hd-caption text-hd-warning dark:text-hd-warning space-y-1">
+                          <div className="flex items-center gap-1.5 font-bold text-hd-warning dark:text-hd-warning">
+                            <AlertTriangle className="w-4 h-4 text-hd-warning dark:text-hd-warning" />
                             <span>Disabled Reason / Operational Hold:</span>
                           </div>
-                          <p className="text-amber-800 dark:text-amber-200 font-medium">
+                          <p className="text-hd-warning dark:text-hd-warning font-medium">
                             {flag.disabledReason || 'Scheduled Maintenance'}
                           </p>
-                          <p className="text-[11px] text-amber-700 dark:text-amber-400">
+                          <p className="text-hd-caption text-hd-warning dark:text-hd-warning">
                             Toggled by{' '}
                             <strong className="font-semibold">{flag.lastToggledBy.name}</strong> (
                             {flag.lastToggledBy.role.replace('_', ' ')}) •{' '}
@@ -300,13 +306,13 @@ export default function FeatureFlagsPage() {
                     </div>
 
                     {/* Right: Switch Control & Inspection Trigger */}
-                    <div className="flex lg:flex-col items-center lg:items-end justify-between gap-4 shrink-0 pt-4 lg:pt-0 border-t lg:border-t-0 border-slate-100 dark:border-[#1E3046]">
+                    <div className="flex lg:flex-col items-center lg:items-end justify-between gap-4 shrink-0 pt-4 lg:pt-0 border-t lg:border-t-0 border-hd-border dark:border-hd-border">
                       <div className="flex items-center gap-3">
                         <div className="text-right">
-                          <p className="text-xs font-bold text-[#121D27] dark:text-[#F1F5F9]">
+                          <p className="text-hd-caption font-bold text-hd-text-primary dark:text-hd-text-primary">
                             {isEnabled ? 'Live / Enabled' : 'Offline / Disabled'}
                           </p>
-                          <p className="text-[11px] text-[#737781] dark:text-[#94A3B8]">
+                          <p className="text-hd-caption text-hd-text-secondary dark:text-hd-text-secondary">
                             {isEnabled ? 'Serving requests' : 'Returning 503'}
                           </p>
                         </div>
@@ -321,7 +327,7 @@ export default function FeatureFlagsPage() {
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="text-xs text-[#00A896] dark:text-[#0ED2B0] hover:bg-[#EDF4FF] dark:hover:bg-white/10"
+                        className="text-hd-caption text-hd-secondary dark:text-hd-secondary hover:bg-hd-surface-muted dark:hover:bg-hd-surface/10"
                         onClick={() => setInspectFlag(flag)}
                         leftIcon={<History className="w-3.5 h-3.5" />}
                       >
@@ -369,41 +375,43 @@ export default function FeatureFlagsPage() {
               </Button>
             }
           >
-            <div className="space-y-4 text-xs">
-              <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#162436] border border-slate-200 dark:border-[#1E3046] space-y-1">
-                <span className="text-[#737781] dark:text-[#94A3B8] block">
+            <div className="space-y-4 text-hd-caption">
+              <div className="p-3 rounded-lg bg-hd-surface-muted dark:bg-hd-surface-muted border border-hd-border dark:border-hd-border space-y-1">
+                <span className="text-hd-text-secondary dark:text-hd-text-secondary block">
                   Internal Registry Key
                 </span>
-                <span className="font-mono font-bold text-[#002654] dark:text-[#ABC7FE] text-sm">
+                <span className="font-mono font-bold text-hd-primary dark:text-hd-info text-hd-body-small">
                   {inspectFlag.key}
                 </span>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
-                <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#162436] border border-slate-200 dark:border-[#1E3046]">
-                  <span className="text-[#737781] dark:text-[#94A3B8] block">
+                <div className="p-3 rounded-lg bg-hd-surface-muted dark:bg-hd-surface-muted border border-hd-border dark:border-hd-border">
+                  <span className="text-hd-text-secondary dark:text-hd-text-secondary block">
                     Rollout Allocation
                   </span>
-                  <span className="font-bold text-[#00875A] dark:text-[#10B981] text-sm">
+                  <span className="font-bold text-hd-success dark:text-hd-success text-hd-body-small">
                     {inspectFlag.rolloutPercentage}% of user pool
                   </span>
                 </div>
-                <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#162436] border border-slate-200 dark:border-[#1E3046]">
-                  <span className="text-[#737781] dark:text-[#94A3B8] block">Environment Tier</span>
-                  <span className="font-bold text-[#002654] dark:text-[#ABC7FE] text-sm uppercase">
+                <div className="p-3 rounded-lg bg-hd-surface-muted dark:bg-hd-surface-muted border border-hd-border dark:border-hd-border">
+                  <span className="text-hd-text-secondary dark:text-hd-text-secondary block">
+                    Environment Tier
+                  </span>
+                  <span className="font-bold text-hd-primary dark:text-hd-info text-hd-body-small uppercase">
                     {inspectFlag.environment}
                   </span>
                 </div>
               </div>
 
-              <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#162436] border border-slate-200 dark:border-[#1E3046] space-y-2">
-                <span className="text-[#737781] dark:text-[#94A3B8] block font-semibold">
+              <div className="p-3 rounded-lg bg-hd-surface-muted dark:bg-hd-surface-muted border border-hd-border dark:border-hd-border space-y-2">
+                <span className="text-hd-text-secondary dark:text-hd-text-secondary block font-semibold">
                   Audit Provenance
                 </span>
-                <p className="text-[#121D27] dark:text-[#F1F5F9]">
+                <p className="text-hd-text-primary dark:text-hd-text-primary">
                   Last modified on <strong>{formatDate(inspectFlag.lastToggledAt)}</strong>
                 </p>
-                <p className="text-[#434750] dark:text-[#CBD5E1]">
+                <p className="text-hd-text-secondary dark:text-hd-text-secondary">
                   Modifier:{' '}
                   <strong>
                     {inspectFlag.lastToggledBy.name} ({inspectFlag.lastToggledBy.email})

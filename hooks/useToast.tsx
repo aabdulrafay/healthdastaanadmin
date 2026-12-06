@@ -75,47 +75,51 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {toasts.map((toast) => {
           const config = {
             success: {
-              border: 'border-[#00875A]',
-              bar: 'bg-[#00875A]',
-              icon: <CheckCircle2 className="w-5 h-5 text-[#00875A] shrink-0" />,
-              bg: 'bg-white',
+              border: 'border-hd-success',
+              bar: 'bg-hd-success',
+              icon: <CheckCircle2 className="w-5 h-5 text-hd-success shrink-0" />,
+              bg: 'bg-hd-surface',
             },
             error: {
-              border: 'border-[#BA1A1A]',
-              bar: 'bg-[#BA1A1A]',
-              icon: <AlertCircle className="w-5 h-5 text-[#BA1A1A] shrink-0" />,
-              bg: 'bg-white',
+              border: 'border-hd-danger',
+              bar: 'bg-hd-danger',
+              icon: <AlertCircle className="w-5 h-5 text-hd-danger shrink-0" />,
+              bg: 'bg-hd-surface',
             },
             warning: {
-              border: 'border-[#B45309]',
-              bar: 'bg-[#B45309]',
-              icon: <AlertTriangle className="w-5 h-5 text-[#B45309] shrink-0" />,
-              bg: 'bg-white',
+              border: 'border-hd-warning',
+              bar: 'bg-hd-warning',
+              icon: <AlertTriangle className="w-5 h-5 text-hd-warning shrink-0" />,
+              bg: 'bg-hd-surface',
             },
             info: {
-              border: 'border-[#00A896]',
-              bar: 'bg-[#00A896]',
-              icon: <Info className="w-5 h-5 text-[#00A896] shrink-0" />,
-              bg: 'bg-white',
+              border: 'border-hd-secondary',
+              bar: 'bg-hd-secondary',
+              icon: <Info className="w-5 h-5 text-hd-secondary shrink-0" />,
+              bg: 'bg-hd-surface',
             },
           }[toast.type];
 
           return (
             <div
               key={toast.id}
-              className={`pointer-events-auto relative flex items-start gap-3 p-4 rounded-xl shadow-lg border border-slate-200/80 ${config.bg} backdrop-blur-md transition-all duration-300 animate-in slide-in-from-bottom-3`}
+              className={`pointer-events-auto relative flex items-start gap-3 p-4 rounded-xl shadow-lg border border-hd-border/80 ${config.bg} backdrop-blur-md transition-all duration-300 animate-in slide-in-from-bottom-3`}
             >
               <div className={`absolute left-0 top-0 bottom-0 w-1 rounded-l-xl ${config.bar}`} />
               {config.icon}
               <div className="flex-1 min-w-0 pr-2">
-                <p className="text-sm font-semibold text-[#121D27]">{toast.title}</p>
+                <p className="text-hd-body-small font-semibold text-hd-text-primary">
+                  {toast.title}
+                </p>
                 {toast.message && (
-                  <p className="text-xs text-[#434750] mt-0.5 leading-relaxed">{toast.message}</p>
+                  <p className="text-hd-caption text-hd-text-secondary mt-0.5 leading-relaxed">
+                    {toast.message}
+                  </p>
                 )}
               </div>
               <button
                 onClick={() => removeToast(toast.id)}
-                className="text-slate-400 hover:text-slate-700 transition p-1 rounded-md"
+                className="text-hd-text-secondary hover:text-hd-text-secondary transition p-1 rounded-md"
                 aria-label="Dismiss"
               >
                 <X className="w-4 h-4" />

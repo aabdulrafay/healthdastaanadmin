@@ -2,6 +2,8 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { AdminLayout } from '@/components/layout/AdminLayout';
+import { EmptyState, ErrorState, PageHeader } from '@/components/ui/States';
+import { Table } from '@/components/ui/Table';
 import { RoleGuard } from '@/components/layout/RoleGuard';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -24,6 +26,7 @@ export default function AdminManagementPage() {
 
   const [admins, setAdmins] = useState<AdminAccount[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   // Create Admin Modal State
   const [createModalOpen, setCreateModalOpen] = useState(false);
@@ -54,10 +57,12 @@ export default function AdminManagementPage() {
 
   const fetchAdmins = useCallback(async () => {
     setLoading(true);
+    setLoadFailed(false);
     try {
       const data = await adminService.getAdmins();
       setAdmins(data);
     } catch {
+      setLoadFailed(true);
       toastError('Error', 'Failed to retrieve administrative personnel roster');
     } finally {
       setLoading(false);
@@ -187,14 +192,12 @@ export default function AdminManagementPage() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <div className="flex items-center gap-2">
-                <span className="p-1.5 rounded-lg bg-[#002654] text-white">
-                  <Shield className="w-5 h-5 text-[#0ED2B0]" />
+                <span className="p-1.5 rounded-lg bg-hd-primary text-hd-primary-foreground">
+                  <Shield className="w-5 h-5 text-hd-secondary" />
                 </span>
-                <h2 className="text-xl sm:text-2xl font-extrabold text-[#002654] dark:text-[#E7F2FF] tracking-tight">
-                  Administrator Management
-                </h2>
+                <PageHeader title="Administrator Management" />
               </div>
-              <p className="text-xs text-[#737781] dark:text-[#94A3B8] mt-1">
+              <p className="text-hd-caption text-hd-text-secondary dark:text-hd-text-secondary mt-1">
                 Manage administrative accounts, access permissions, and departmental privileges.
               </p>
             </div>
@@ -208,7 +211,7 @@ export default function AdminManagementPage() {
                 leftIcon={
                   <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
                 }
-                className="bg-white dark:bg-[#111C2A] dark:border-[#1E3046] dark:text-[#ABC7FE] dark:hover:bg-[#162436] shadow-sm"
+                className="bg-hd-surface dark:bg-hd-surface dark:border-hd-border dark:text-hd-info dark:hover:bg-hd-surface-muted shadow-sm"
               >
                 Refresh
               </Button>
@@ -224,11 +227,11 @@ export default function AdminManagementPage() {
           </div>
 
           {/* Admin Table */}
-          <div className="bg-white dark:bg-[#111C2A] rounded-2xl border border-slate-200/80 dark:border-[#1E3046] shadow-[0_2px_8px_-2px_rgba(11,60,120,0.05)] overflow-hidden">
+          <div className="bg-hd-surface dark:bg-hd-surface rounded-2xl border border-hd-border/80 dark:border-hd-border shadow-hd-floating overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead className="bg-[#F7F9FF] dark:bg-[#162436]">
-                  <tr className="border-b border-slate-200/80 dark:border-[#1E3046] text-[11px] font-bold uppercase tracking-wider text-[#002654] dark:text-[#ABC7FE]">
+              <Table>
+                <thead className="bg-hd-background dark:bg-hd-surface-muted">
+                  <tr className="border-b border-hd-border/80 dark:border-hd-border text-hd-caption font-bold uppercase tracking-wider text-hd-primary dark:text-hd-info">
                     <th className="py-3.5 px-5">Administrator</th>
                     <th className="py-3.5 px-4">Primary Role</th>
                     <th className="py-3.5 px-4">Department</th>
@@ -239,12 +242,26 @@ export default function AdminManagementPage() {
                   </tr>
                 </thead>
 
-                <tbody className="divide-y divide-slate-100 dark:divide-[#1E3046] text-xs">
-                  {loading ? (
+                <tbody className="divide-y divide-hd-border dark:divide-hd-border text-hd-caption">
+                  {loadFailed ? (
+                    <tr>
+                      <td colSpan={7} className="p-hd-16">
+                        <ErrorState onRetry={() => void fetchAdmins()}>
+                          This list could not be loaded.
+                        </ErrorState>
+                      </td>
+                    </tr>
+                  ) : loading ? (
                     <TableDataLoader
                       colSpan={7}
                       message="Loading administrative personnel directory..."
                     />
+                  ) : admins.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="p-hd-16">
+                        <EmptyState>No administrators found.</EmptyState>
+                      </td>
+                    </tr>
                   ) : (
                     admins.map((adm) => {
                       const isSuper = adm.role === 'super_admin';
@@ -253,19 +270,19 @@ export default function AdminManagementPage() {
                       return (
                         <tr
                           key={adm.id}
-                          className="hover:bg-[#F7F9FF]/70 dark:hover:bg-white/[0.04] transition-colors group"
+                          className="hover:bg-hd-background/70 dark:hover:bg-hd-surface/[0.04] transition-colors group"
                         >
                           {/* Name & Contact */}
                           <td className="py-3.5 px-5">
                             <div className="flex items-center gap-3">
-                              <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-[#002654] to-[#00A896] text-white flex items-center justify-center font-bold text-xs shadow-sm">
+                              <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-hd-primary to-hd-secondary text-hd-primary-foreground flex items-center justify-center font-bold text-hd-caption shadow-sm">
                                 {getInitials(adm.name)}
                               </div>
                               <div className="min-w-0">
-                                <p className="font-bold text-[#121D27] dark:text-[#F1F5F9]">
+                                <p className="font-bold text-hd-text-primary dark:text-hd-text-primary">
                                   {adm.name}
                                 </p>
-                                <p className="text-[11px] text-[#737781] dark:text-[#94A3B8]">
+                                <p className="text-hd-caption text-hd-text-secondary dark:text-hd-text-secondary">
                                   {adm.email}
                                 </p>
                               </div>
@@ -275,10 +292,10 @@ export default function AdminManagementPage() {
                           {/* Primary Role */}
                           <td className="py-3.5 px-4">
                             <span
-                              className={`inline-block px-2.5 py-1 rounded-full text-xs font-bold capitalize ${
+                              className={`inline-block px-2.5 py-1 rounded-full text-hd-caption font-bold capitalize ${
                                 isSuper
-                                  ? 'bg-[#002654] dark:bg-[#1F3D6B] text-white'
-                                  : 'bg-[#EDF4FF] dark:bg-[#00A896]/15 text-[#006B5F] dark:text-[#0ED2B0] border border-[#00A896]/20 dark:border-[#00A896]/30'
+                                  ? 'bg-hd-primary dark:bg-hd-info-background text-hd-primary-foreground'
+                                  : 'bg-hd-surface-muted dark:bg-hd-secondary/15 text-hd-secondary dark:text-hd-secondary border border-hd-secondary/20 dark:border-hd-secondary/30'
                               }`}
                             >
                               {adm.role.replace('_', ' ')}
@@ -286,7 +303,7 @@ export default function AdminManagementPage() {
                           </td>
 
                           {/* Department */}
-                          <td className="py-3.5 px-4 text-[#434750] dark:text-[#CBD5E1] font-medium">
+                          <td className="py-3.5 px-4 text-hd-text-secondary dark:text-hd-text-secondary font-medium">
                             {adm.department}
                           </td>
 
@@ -303,13 +320,13 @@ export default function AdminManagementPage() {
                               {adm.privileges.slice(0, 2).map((priv, idx) => (
                                 <span
                                   key={idx}
-                                  className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-100 dark:bg-[#162436] text-slate-700 dark:text-[#CBD5E1] border border-slate-200 dark:border-[#1E3046]"
+                                  className="text-hd-caption font-mono px-2 py-0.5 rounded bg-hd-surface-muted dark:bg-hd-surface-muted text-hd-text-secondary dark:text-hd-text-secondary border border-hd-border dark:border-hd-border"
                                 >
                                   {priv}
                                 </span>
                               ))}
                               {adm.privileges.length > 2 && (
-                                <span className="text-[10px] text-slate-500 dark:text-[#94A3B8] font-semibold self-center">
+                                <span className="text-hd-caption text-hd-text-secondary dark:text-hd-text-secondary font-semibold self-center">
                                   +{adm.privileges.length - 2} more
                                 </span>
                               )}
@@ -317,14 +334,14 @@ export default function AdminManagementPage() {
                           </td>
 
                           {/* Last Login */}
-                          <td className="py-3.5 px-4 text-[#737781] dark:text-[#94A3B8]">
+                          <td className="py-3.5 px-4 text-hd-text-secondary dark:text-hd-text-secondary">
                             {adm.lastLoginAt ? formatTimeAgo(adm.lastLoginAt) : 'Never'}
                           </td>
 
                           {/* Actions */}
                           <td className="py-3.5 px-5 text-right">
                             {isSuper ? (
-                              <span className="text-[11px] text-slate-400 dark:text-slate-500 italic">
+                              <span className="text-hd-caption text-hd-text-secondary dark:text-hd-text-secondary italic">
                                 Protected
                               </span>
                             ) : (
@@ -333,7 +350,7 @@ export default function AdminManagementPage() {
                                   <Button
                                     variant="ghost"
                                     size="sm"
-                                    className="h-8 px-2 text-[#00875A] dark:text-[#10B981] hover:bg-emerald-50 dark:hover:bg-emerald-950/40"
+                                    className="h-8 px-2 text-hd-success dark:text-hd-success hover:bg-hd-success-background dark:hover:bg-hd-success-background/40"
                                     onClick={() =>
                                       setStatusDialog({
                                         isOpen: true,
@@ -349,7 +366,7 @@ export default function AdminManagementPage() {
                                   <Button
                                     variant="ghost"
                                     size="sm"
-                                    className="h-8 px-2 text-[#BA1A1A] dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40"
+                                    className="h-8 px-2 text-hd-danger dark:text-hd-danger hover:bg-hd-danger-background dark:hover:bg-hd-danger-background/40"
                                     onClick={() =>
                                       setStatusDialog({
                                         isOpen: true,
@@ -370,7 +387,7 @@ export default function AdminManagementPage() {
                     })
                   )}
                 </tbody>
-              </table>
+              </Table>
             </div>
           </div>
 
@@ -459,13 +476,13 @@ export default function AdminManagementPage() {
 
               <div className="relative">
                 <div className="flex items-center justify-between mb-1">
-                  <label className="text-xs font-semibold text-[#002654]">
-                    Temporary One-Time Password <span className="text-red-500">*</span>
+                  <label className="text-hd-caption font-semibold text-hd-primary">
+                    Temporary One-Time Password <span className="text-hd-danger">*</span>
                   </label>
                   <button
                     type="button"
                     onClick={generateSecurePassword}
-                    className="text-xs font-bold text-[#006b5f] hover:underline"
+                    className="text-hd-caption font-bold text-hd-secondary hover:underline"
                   >
                     Auto-generate
                   </button>

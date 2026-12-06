@@ -1,9 +1,9 @@
-> Status: Current | Last updated: 2026-12-05
+> Status: Current | Last updated: 2026-12-06
 
 # Admin design implementation
 
-[Global CSS](../app/globals.css) defines the Clinical Vitality palette. Light surfaces include `#f7f9ff`, `#ffffff` and `#e4effd`, with text `#121d27`, primary navy `#002654` / `#0b3c78`, secondary teal `#006b5f` / `#00a896`, tertiary emerald `#00875a`, error `#ba1a1a`, and amber warning `#b45309` on `#fef3c7`. Fixed palette values and the Deep Oceanic Slate overrides live alongside those variables. Dark surface begins at `#0b131e`.
+[Tokens](../app/tokens.css) mirror the backend design-tokens.json light and dark colour roles, type scale, spacing, radii and shadows. [Global CSS](../app/globals.css) exposes them to Tailwind 4 through `@theme inline`, sets the focus ring and respects reduced motion. The [root layout](../app/layout.tsx) uses Plus Jakarta Sans and applies the saved theme or system preference before paint.
 
-[Root layout](../app/layout.tsx) loads Plus Jakarta Sans and runs a pre-paint theme script. It reads `hd_admin_theme`, uses the system dark preference when no preference exists, and sets the root class and `data-theme`. Tailwind utilities define responsive spacing per component, including `gap-4` dashboard grids and padded cards. Shared components provide buttons, cards, role/status badges, tables and dialogs. Icons use Lucide React. Role badge colors are in [role configuration](../lib/constants.ts).
+Use [Button](../components/ui/Button.tsx) for actions and [Input](../components/ui/Input.tsx) and [Select](../components/ui/Select.tsx) for labelled fields with associated hint and error copy. MFA uses [AuthenticatorCodeField](../components/ui/AuthenticatorCodeField.tsx) for TOTP and recovery codes. [StatusChip](../components/ui/Badge.tsx) uses domain and API state to select a catalogue label and colour role. [PageHeader, EmptyState, ErrorState and LoadingSkeleton](../components/ui/States.tsx) provide shared page structure and request feedback. [Table](../components/ui/Table.tsx) provides the administrative table layout.
 
-The sidebar uses the shared confirmation dialog for sign-out. The shared page and data loaders cover initialization and in-page loading. Reuse these components to keep navigation and loading behavior consistent.
+Destructive actions collect a reason where supported by the backend workflow. Use the formats in [utilities](../lib/utils.ts) and [identifier masking](../lib/sanitizer.ts) for date display and protected identifiers. English error text is selected by code from [the catalogue](../messages/en.json). Urdu is optional for the staff portal.

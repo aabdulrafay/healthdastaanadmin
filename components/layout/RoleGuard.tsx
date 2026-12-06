@@ -33,13 +33,13 @@ export function RoleGuard({ children, allowedRoles, fallback }: RoleGuardProps) 
 
   return (
     <div className="min-h-[500px] flex items-center justify-center p-6">
-      <div className="max-w-md w-full bg-white rounded-2xl p-8 border border-slate-200 shadow-xl text-center space-y-5">
-        <div className="w-14 h-14 rounded-2xl bg-red-50 text-[#BA1A1A] flex items-center justify-center mx-auto border border-red-200">
+      <div className="max-w-md w-full bg-hd-surface rounded-2xl p-8 border border-hd-border shadow-xl text-center space-y-5">
+        <div className="w-14 h-14 rounded-2xl bg-hd-danger-background text-hd-danger flex items-center justify-center mx-auto border border-hd-danger">
           <ShieldAlert className="w-8 h-8" />
         </div>
         <div className="space-y-2">
-          <h2 className="text-xl font-extrabold text-[#002654]">Access Restricted</h2>
-          <p className="text-sm text-[#434750] leading-relaxed">
+          <h2 className="text-hd-h3 font-extrabold text-hd-primary">Access Restricted</h2>
+          <p className="text-hd-body-small text-hd-text-secondary leading-relaxed">
             Your current administrative role (
             <strong className="capitalize">{user?.role.replace('_', ' ')}</strong>) does not have
             authorization to view or execute operations in this module.
