@@ -49,7 +49,7 @@ jobs:
         env:
           NEXT_TELEMETRY_DISABLED: 1
           NODE_ENV: production
-          NEXT_PUBLIC_API_BASE_URL: https://api.healthdastaan.com/v1
+          NEXT_PUBLIC_API_BASE_URL: http://127.0.0.1:39876/v1
 
       - name: Install Playwright Chromium Browser
         run: npx playwright install --with-deps chromium
@@ -58,6 +58,8 @@ jobs:
         run: npm run test:e2e
         env:
           CI: true
+          NEXT_PUBLIC_API_BASE_URL: http://127.0.0.1:39876/v1
+          INTERNAL_API_BASE_URL: http://127.0.0.1:39876/v1
           PORT: 3000
           HOSTNAME: 0.0.0.0
           PLAYWRIGHT_TEST_BASE_URL: http://127.0.0.1:3000

@@ -56,6 +56,31 @@
 - Never delete a document or remove content. Outdated, duplicate and scratch documents move to docs/archive/ with a first line: "ARCHIVED <date> – outdated, do not use. Replaced by: <file>".
 - When your change affects a KEEP or UPDATE document (for example the current-state file or DECISIONS.md), update it in the same PR.
 
+## Documentation
+
+- The shared hub is `healthdastaanbackend/docs/README.md`. Shared paths below are relative to `healthdastaanbackend` and supersede the former `docs/contracts/` location guidance above. Find the historical inventory in `docs/archive/DOCS_INVENTORY.md` and the migration map in `docs/DOCS_RESTRUCTURE_PLAN.md`. Keep the requirements and team decision precedence above using the current paths.
+- Requirements and standards live under `docs/01-requirements/` (`UNIFIED_SRS_v6.md`, `M1-M10_TEAM_REVIEW.md`, `USE_CASES.md`, `AUTH_FLOWS.md`, and `UX_STANDARDS.md`). The design system uses `docs/02-architecture/DESIGN_SYSTEM.md` and `docs/02-architecture/design-tokens.json`. The API error standard uses `docs/03-api/ERROR_CATALOGUE.md` and `docs/03-api/error-codes.json`. Check the hub for the status of planned standards.
+- The API contract is `docs/03-api/openapi.json`. Team decisions and defects are in `docs/05-quality/DEFECTS.md`, and traceability is in `docs/05-quality/REQUIREMENTS_TRACEABILITY_MATRIX.md`.
+- A task is complete only after every applicable document in the update matrix is updated in the same branch. Apply the matrix across affected repositories.
+
+| Change                                                       | Update in the same branch                                                                                                                                                                                        |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Endpoint added, changed, or removed                          | `docs/03-api/openapi.json` (`npm run openapi:export`), `docs/03-api/API_CATALOGUE.md`, and `docs/03-api/guides/<area>.md`. Update the affected client’s route and BFF documentation in `docs/ARCHITECTURE.md`.   |
+| Error code added or changed                                  | `docs/03-api/ERROR_CATALOGUE.md`, `docs/03-api/error-codes.json`, and affected client message files (web `messages/en.json` and `messages/ur.json`, admin error messages, mobile `lib/core/l10n/arb/app_*.arb`). |
+| Database schema, migration, or RLS change                    | `docs/04-data/DATA_DICTIONARY.md` and `docs/02-architecture/DATABASE.md`. Update `docs/02-architecture/DIAGRAMS.md` if the core ERD changes.                                                                     |
+| Business rule, role gate, or flow added or changed           | `docs/01-requirements/USE_CASES.md` or `docs/01-requirements/AUTH_FLOWS.md`, as applicable.                                                                                                                      |
+| Security control changed                                     | `docs/02-architecture/SECURITY.md` and affected client `docs/ARCHITECTURE.md`. Update mobile `docs/SECURITY_DECISIONS.md` for mobile security changes.                                                           |
+| Client screen, route, navigation, or BFF changed             | Affected client `docs/ARCHITECTURE.md`. Update deployment docs and `.env.example` when environment variables change.                                                                                             |
+| UI token or shared component changed                         | `docs/02-architecture/DESIGN_SYSTEM.md`, `docs/02-architecture/design-tokens.json`, and affected client `docs/DESIGN_IMPLEMENTATION.md`. Update `docs/01-requirements/UX_STANDARDS.md` when UX patterns change.  |
+| Architecture decision made or superseded                     | Relevant `DECISIONS.md` (`docs/07-decisions/DECISIONS.md` in backend, `docs/DECISIONS.md` in clients), plus mobile `docs/SECURITY_DECISIONS.md` for security decisions.                                          |
+| Defect found or fixed                                        | `docs/05-quality/DEFECTS.md`.                                                                                                                                                                                    |
+| Tests or verification gates run                              | `docs/05-quality/REQUIREMENTS_TRACEABILITY_MATRIX.md` and `docs/05-quality/reports/TEST_REPORT_<YYYY-MM-DD>.md`.                                                                                                 |
+| Deployment, Docker, CI, or environment configuration changed | Relevant `DEPLOYMENT.md`. Update backend `docs/06-operations/ENVIRONMENTS.md` or `RUNBOOK.md`, or client `docs/LOCAL_DEVELOPMENT.md`, as applicable.                                                             |
+| Every merged prompt or PR                                    | Each changed repo’s `CHANGELOG.md`.                                                                                                                                                                              |
+| Every task                                                   | Refresh `Last updated` on touched docs and refresh `docs/README.md` and its index dates in each changed repo.                                                                                                    |
+
+- All client UI uses design tokens and shared components. Define colours and font sizes in the design token source. Put user-facing strings in the client message files. Do not hard-code these values in application UI.
+
 ## Quality
 
 - Small, focused changes. No unrelated refactors. Never delete or weaken tests to make them pass.

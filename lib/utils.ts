@@ -1,8 +1,25 @@
 import { type ClassValue, clsx } from 'clsx';
-import { twMerge } from 'tailwind-merge';
+import { extendTailwindMerge } from 'tailwind-merge';
+
+const merge = extendTailwindMerge({
+  extend: {
+    theme: {
+      text: [
+        'hd-display',
+        'hd-h1',
+        'hd-h2',
+        'hd-h3',
+        'hd-body',
+        'hd-body-small',
+        'hd-caption',
+        'hd-label',
+      ],
+    },
+  },
+});
 
 export function cn(...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs));
+  return merge(clsx(inputs));
 }
 
 export function formatDate(dateString: string | undefined): string {
@@ -10,10 +27,13 @@ export function formatDate(dateString: string | undefined): string {
   try {
     const d = new Date(dateString);
     if (isNaN(d.getTime())) return dateString;
-    return new Intl.DateTimeFormat('en-US', {
+    return new Intl.DateTimeFormat('en-GB', {
       month: 'short',
       day: 'numeric',
       year: 'numeric',
+      timeZone: 'Asia/Karachi',
+      timeZoneName: 'short',
+      hour12: true,
       hour: '2-digit',
       minute: '2-digit',
     }).format(d);
@@ -25,11 +45,13 @@ export function formatDate(dateString: string | undefined): string {
 export function formatSimpleDate(dateString: string | undefined): string {
   if (!dateString) return '—';
   try {
+    const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(dateString);
     const d = new Date(dateString);
     if (isNaN(d.getTime())) return dateString;
-    return new Intl.DateTimeFormat('en-US', {
+    return new Intl.DateTimeFormat('en-GB', {
+      timeZone: dateOnly ? 'UTC' : 'Asia/Karachi',
       month: 'short',
-      day: 'numeric',
+      day: '2-digit',
       year: 'numeric',
     }).format(d);
   } catch {

@@ -130,22 +130,18 @@ export const verificationService = {
     const res = await apiClient<BackendPractitionerListResponse>(
       `/admin/practitioners?${query.toString()}`
     );
-    const items = Array.isArray(res?.items) ? res.items : [];
-    return items.map(mapPractitionerToApplication);
+    if (!Array.isArray(res?.items)) throw new Error('The service returned an unexpected response.');
+    return res.items.map(mapPractitionerToApplication);
   },
 
   async getApplicationById(id: string): Promise<PractitionerApplication | null> {
-    try {
-      const res = await apiClient<unknown>(`/admin/practitioners/${encodeURIComponent(id)}`);
-      if (!res) return null;
-      const raw = unwrapData<RawBackendPractitioner>(res);
-      if (isRecord(raw) && raw.id) {
-        return mapPractitionerToApplication(raw as RawBackendPractitioner);
-      }
-      return null;
-    } catch {
-      return null;
+    const res = await apiClient<unknown>(`/admin/practitioners/${encodeURIComponent(id)}`);
+    if (!res) return null;
+    const raw = unwrapData<RawBackendPractitioner>(res);
+    if (isRecord(raw) && raw.id) {
+      return mapPractitionerToApplication(raw as RawBackendPractitioner);
     }
+    return null;
   },
 
   async approveApplication(

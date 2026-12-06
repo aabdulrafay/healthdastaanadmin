@@ -167,93 +167,84 @@ export const organizationService = {
   async getOrganizations(
     params: OrganizationFilterParams = {}
   ): Promise<{ organizations: Organization[]; total: number }> {
-    try {
-      const query = new URLSearchParams();
-      if (params.search) query.set('search', params.search);
-      // Backend ListOrganizationsQueryDto rejects unknown 'type' param; filter client-side if set
-      if (params.status && params.status !== 'all') query.set('status', params.status);
-      if (params.page) query.set('page', String(params.page));
-      if (params.limit) query.set('limit', String(params.limit));
+    const query = new URLSearchParams();
+    if (params.search) query.set('search', params.search);
+    // Backend ListOrganizationsQueryDto rejects unknown 'type' param; filter client-side if set
+    if (params.status && params.status !== 'all') query.set('status', params.status);
+    if (params.page) query.set('page', String(params.page));
+    if (params.limit) query.set('limit', String(params.limit));
 
-      const res = await apiClient<BackendOrganizationListResponse | RawBackendOrganization[]>(
-        `/admin/organizations?${query.toString()}`
-      );
+    const res = await apiClient<BackendOrganizationListResponse | RawBackendOrganization[]>(
+      `/admin/organizations?${query.toString()}`
+    );
 
-      if (Array.isArray(res)) {
-        const organizations = res.map(normalizeOrganization);
-        return {
-          organizations,
-          total: organizations.length,
-        };
-      }
+    if (Array.isArray(res)) {
+      const organizations = res.map(normalizeOrganization);
+      return {
+        organizations,
+        total: organizations.length,
+      };
+    }
 
-      if (isRecord(res)) {
-        if ('data' in res && res.data) {
-          const envelopeData = res.data;
-          if (Array.isArray(envelopeData)) {
-            const organizations = envelopeData.map(normalizeOrganization);
-            return { organizations, total: organizations.length };
-          }
-          if (
-            isRecord(envelopeData) &&
-            'items' in envelopeData &&
-            Array.isArray(envelopeData.items)
-          ) {
-            const items = envelopeData.items as RawBackendOrganization[];
-            const organizations = items.map(normalizeOrganization);
-            return {
-              organizations,
-              total:
-                (envelopeData.meta as { total?: number } | undefined)?.total ??
-                organizations.length,
-            };
-          }
+    if (isRecord(res)) {
+      if ('data' in res && res.data) {
+        const envelopeData = res.data;
+        if (Array.isArray(envelopeData)) {
+          const organizations = envelopeData.map(normalizeOrganization);
+          return { organizations, total: organizations.length };
         }
-
-        const orgList = res as BackendOrganizationListResponse;
-        if ('items' in orgList && Array.isArray(orgList.items)) {
-          let organizations = orgList.items.map(normalizeOrganization);
-          if (params.type && params.type !== 'all') {
-            organizations = organizations.filter((o) => o.typeCode === params.type);
-          }
+        if (
+          isRecord(envelopeData) &&
+          'items' in envelopeData &&
+          Array.isArray(envelopeData.items)
+        ) {
+          const items = envelopeData.items as RawBackendOrganization[];
+          const organizations = items.map(normalizeOrganization);
           return {
             organizations,
             total:
-              params.type && params.type !== 'all'
-                ? organizations.length
-                : (orgList.meta?.total ?? organizations.length),
-          };
-        }
-
-        if ('organizations' in orgList && Array.isArray(orgList.organizations)) {
-          const organizations = orgList.organizations.map(normalizeOrganization);
-          return {
-            organizations,
-            total: orgList.total ?? organizations.length,
+              (envelopeData.meta as { total?: number } | undefined)?.total ?? organizations.length,
           };
         }
       }
 
-      return { organizations: [], total: 0 };
-    } catch {
-      return { organizations: [], total: 0 };
+      const orgList = res as BackendOrganizationListResponse;
+      if ('items' in orgList && Array.isArray(orgList.items)) {
+        let organizations = orgList.items.map(normalizeOrganization);
+        if (params.type && params.type !== 'all') {
+          organizations = organizations.filter((o) => o.typeCode === params.type);
+        }
+        return {
+          organizations,
+          total:
+            params.type && params.type !== 'all'
+              ? organizations.length
+              : (orgList.meta?.total ?? organizations.length),
+        };
+      }
+
+      if ('organizations' in orgList && Array.isArray(orgList.organizations)) {
+        const organizations = orgList.organizations.map(normalizeOrganization);
+        return {
+          organizations,
+          total: orgList.total ?? organizations.length,
+        };
+      }
     }
+
+    throw new Error('The service returned an unexpected response.');
   },
 
   async getOrganizationById(id: string): Promise<Organization | null> {
-    try {
-      const res = await apiClient<unknown>(`/admin/organizations/${id}`);
-      if (!res) return null;
+    const res = await apiClient<unknown>(`/admin/organizations/${id}`);
+    if (!res) return null;
 
-      const raw = unwrapData<RawBackendOrganization>(res, 'organization');
-      if (!isRecord(raw) || !raw.id) {
-        return null;
-      }
-
-      return normalizeOrganization(raw);
-    } catch {
+    const raw = unwrapData<RawBackendOrganization>(res, 'organization');
+    if (!isRecord(raw) || !raw.id) {
       return null;
     }
+
+    return normalizeOrganization(raw);
   },
 
   async updateOrganizationStatus(

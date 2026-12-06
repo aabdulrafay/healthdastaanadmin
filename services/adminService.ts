@@ -65,31 +65,27 @@ function normalizeAdmin(raw: RawBackendAdmin): AdminAccount {
 
 export const adminService = {
   async getAdmins(): Promise<AdminAccount[]> {
-    try {
-      const res = await apiClient<
-        | RawBackendAdmin[]
-        | { admins?: RawBackendAdmin[]; items?: RawBackendAdmin[] }
-        | RawBackendAdmin
-      >('/admin/admins');
+    const res = await apiClient<
+      | RawBackendAdmin[]
+      | { admins?: RawBackendAdmin[]; items?: RawBackendAdmin[] }
+      | RawBackendAdmin
+    >('/admin/admins');
 
-      if (Array.isArray(res)) {
-        return res.map(normalizeAdmin);
-      }
-      if (res && typeof res === 'object') {
-        if ('admins' in res && Array.isArray(res.admins)) {
-          return res.admins.map(normalizeAdmin);
-        }
-        if ('items' in res && Array.isArray(res.items)) {
-          return res.items.map(normalizeAdmin);
-        }
-        if ('id' in res) {
-          return [normalizeAdmin(res as RawBackendAdmin)];
-        }
-      }
-      return [];
-    } catch {
-      return [];
+    if (Array.isArray(res)) {
+      return res.map(normalizeAdmin);
     }
+    if (res && typeof res === 'object') {
+      if ('admins' in res && Array.isArray(res.admins)) {
+        return res.admins.map(normalizeAdmin);
+      }
+      if ('items' in res && Array.isArray(res.items)) {
+        return res.items.map(normalizeAdmin);
+      }
+      if ('id' in res) {
+        return [normalizeAdmin(res as RawBackendAdmin)];
+      }
+    }
+    throw new Error('The service returned an unexpected response.');
   },
 
   async createAdmin(

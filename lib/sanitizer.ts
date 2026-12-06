@@ -22,26 +22,27 @@ const SENSITIVE_KEY_PATTERNS = [
 ];
 
 /**
- * Masks a Pakistani CNIC (e.g. 42101-1234567-1 -> 42101-*******-1)
+ * Masks a Pakistani CNIC (e.g. 42101-1234567-1 -> XXXXX-XXXXXXX-1)
  */
 export function maskCNIC(cnic: string): string {
   if (!cnic || typeof cnic !== 'string') return '';
+  if (/[X*]/i.test(cnic)) return cnic;
   const digits = cnic.replace(/\D/g, '');
   if (digits.length === 13) {
-    return `${digits.slice(0, 5)}-*******-${digits.slice(-1)}`;
+    return 'XXXXX-XXXXXXX-' + digits.slice(-1);
   }
   return REDACTED_MARKER;
 }
 
 /**
- * Masks an E.164 phone number (e.g. +923001234567 -> +92300*****67)
+ * Masks an E.164 phone number (e.g. +923001234567 -> +92 3XX XXXXX67)
  */
 export function maskPhone(phone: string): string {
   if (!phone || typeof phone !== 'string') return '';
   const clean = phone.trim();
-  if (clean.length > 7) {
-    return `${clean.slice(0, 6)}*****${clean.slice(-2)}`;
-  }
+  if (/[X*]/i.test(clean)) return clean;
+  const digits = clean.replace(/\D/g, '');
+  if (/^(?:92|0)3\d{9}$/.test(digits)) return '+92 3XX XXXXX' + digits.slice(-2);
   return REDACTED_MARKER;
 }
 

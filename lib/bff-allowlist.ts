@@ -25,6 +25,12 @@ export const ADMIN_PROXY_ALLOWLIST: ReadonlyArray<AdminAllowlistRule> = [
   { methods: ['POST'], pattern: /^\/auth\/refresh$/, requiresAuth: false },
   { methods: ['POST'], pattern: /^\/auth\/logout$/, requiresAuth: false },
   { methods: ['GET'], pattern: /^\/auth\/me$/, requiresAuth: true },
+  {
+    methods: ['POST'],
+    pattern: /^\/auth\/mfa\/(?:setup(?:\/verify)?|challenge)$/,
+    requiresAuth: false,
+  },
+  { methods: ['POST'], pattern: /^\/auth\/mfa\/recovery-codes\/regenerate$/, requiresAuth: true },
 
   // Admin: Users
   { methods: ['GET'], pattern: /^\/admin\/users$/, requiresAuth: true },
