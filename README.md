@@ -2,7 +2,7 @@
 
 # HealthDastaan Admin
 
-Administrative workspace for user and administrator management, practitioner and organization review, patient identity reconciliation, feature flags, and compliance.
+Administrative workspace for user & administrator management, practitioner and organization review, patient identity reconciliation, feature flags, and compliance.
 
 ```powershell
 npm ci
