@@ -7,48 +7,67 @@ interface RawBackendFeatureFlag {
   name?: string;
   description?: string;
   isEnabled: boolean;
+  isProtected?: boolean;
+  protectedReason?: string | null;
   disabledReason?: string | null;
   disabledAt?: string | null;
+  updatedAt?: string | null;
   category?: FlagCategory;
   affectedApis?: string[];
-  lastToggledAt?: string;
+  lastToggledAt?: string | null;
   lastToggledBy?: {
     id: string;
-    name: string;
-    email: string;
+    name?: string | null;
+    email: string | null;
     role: string;
-  };
-  rolloutPercentage?: number;
-  environment?: 'production' | 'staging';
+  } | null;
+  disabledByUser?: {
+    id: string;
+    email: string | null;
+    role: string;
+  } | null;
   criticality?: 'low' | 'medium' | 'high' | 'critical';
 }
 
+const VALID_CATEGORIES = new Set<FlagCategory>([
+  'telehealth',
+  'onboarding',
+  'auth',
+  'infrastructure',
+  'compliance',
+]);
+
 function normalizeFeatureFlag(raw: RawBackendFeatureFlag): FeatureFlag {
-  let category: FlagCategory = 'infrastructure';
-  if (raw.key.startsWith('auth')) category = 'auth';
-  else if (raw.key.startsWith('phr')) category = 'compliance';
-  else if (raw.key.startsWith('billing')) category = 'billing';
-  else if (raw.category) category = raw.category;
+  const category: FlagCategory | null =
+    raw.category && VALID_CATEGORIES.has(raw.category) ? raw.category : null;
+
+  const actorSource = raw.lastToggledBy ?? raw.disabledByUser ?? null;
+  const lastToggledBy = actorSource
+    ? {
+        id: actorSource.id,
+        name:
+          'name' in actorSource && typeof actorSource.name === 'string'
+            ? actorSource.name
+            : actorSource.email,
+        email: actorSource.email,
+        role: actorSource.role,
+      }
+    : null;
 
   return {
     id: raw.id || raw.key,
     key: raw.key,
-    name: raw.name || raw.key.replace(/[._]/g, ' ').toUpperCase(),
-    description: raw.description || `Controls access to ${raw.key} feature`,
+    name: raw.name || raw.key,
+    description: raw.description || '',
     category,
     isEnabled: Boolean(raw.isEnabled),
-    affectedApis: raw.affectedApis || [`/v1/${raw.key.replace('.', '/')}`],
-    disabledReason: raw.disabledReason || undefined,
-    lastToggledAt: raw.disabledAt || raw.lastToggledAt || new Date().toISOString(),
-    lastToggledBy: raw.lastToggledBy || {
-      id: 'adm_system',
-      name: 'System Admin',
-      email: 'admin@healthdastaan.com',
-      role: 'api_control_admin',
-    },
-    rolloutPercentage: raw.rolloutPercentage ?? 100,
-    environment: raw.environment || 'production',
-    criticality: raw.criticality || 'high',
+    isProtected: Boolean(raw.isProtected),
+    protectedReason: raw.protectedReason ?? null,
+    affectedApis: Array.isArray(raw.affectedApis) ? raw.affectedApis : [],
+    disabledReason: raw.disabledReason ?? null,
+    lastToggledAt: raw.lastToggledAt ?? raw.disabledAt ?? null,
+    lastToggledBy,
+    criticality: raw.criticality ?? null,
   };
 }
 
@@ -77,19 +96,15 @@ export const featureFlagService = {
         method: 'PATCH',
         body: JSON.stringify({
           isEnabled: payload.isEnabled,
-          reason: payload.reason || 'Admin console update',
+          reason: payload.reason || undefined,
         }),
       }
     );
 
     const raw = unwrapData<RawBackendFeatureFlag>(res, 'flag');
-    if (isRecord(raw) && raw.key) {
+    if (isRecord(raw) && raw.key === payload.flagKey && typeof raw.isEnabled === 'boolean') {
       return normalizeFeatureFlag(raw);
     }
-    return normalizeFeatureFlag({
-      key: payload.flagKey,
-      isEnabled: payload.isEnabled,
-      disabledReason: payload.isEnabled ? null : payload.reason,
-    });
+    throw new Error('The service returned an unexpected response.');
   },
 };

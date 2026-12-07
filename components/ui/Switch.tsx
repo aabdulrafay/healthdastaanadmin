@@ -8,6 +8,7 @@ export interface SwitchProps {
   label?: string;
   description?: string;
   id?: string;
+  'aria-label'?: string;
 }
 
 export function Switch({
@@ -17,6 +18,7 @@ export function Switch({
   label,
   description,
   id,
+  'aria-label': ariaLabel,
 }: SwitchProps) {
   const switchId = id || (label ? label.toLowerCase().replace(/\s+/g, '-') : undefined);
 
@@ -47,6 +49,7 @@ export function Switch({
         role="switch"
         id={switchId}
         aria-checked={checked}
+        aria-label={ariaLabel}
         disabled={disabled}
         onClick={() => !disabled && onChange(!checked)}
         className={cn(
