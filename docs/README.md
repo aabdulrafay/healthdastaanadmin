@@ -1,10 +1,10 @@
-> Status: Current | Last updated: 2026-12-06
+> Status: Current | Last updated: 2026-12-07
 
 # Admin documentation
 
 | Document                                                  | Status     | Last updated |
 | --------------------------------------------------------- | ---------- | ------------ |
-| [Architecture](ARCHITECTURE.md)                           | Current    | 2026-12-06   |
+| [Architecture](ARCHITECTURE.md)                           | Current    | 2026-12-07   |
 | [Design implementation](DESIGN_IMPLEMENTATION.md)         | Current    | 2026-12-06   |
 | [Decisions](DECISIONS.md)                                 | Current    | 2026-12-05   |
 | [Deployment](DEPLOYMENT.md)                               | Current    | 2026-12-05   |
