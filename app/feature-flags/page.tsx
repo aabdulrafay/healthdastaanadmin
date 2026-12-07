@@ -11,14 +11,12 @@ import { Modal } from '@/components/ui/Modal';
 import { SearchInput } from '@/components/ui/SearchInput';
 import { DataLoader } from '@/components/ui/DataLoader';
 import { useToast } from '@/hooks/useToast';
-import { useAuth } from '@/hooks/useAuth';
 import { featureFlagService } from '@/services/featureFlagService';
 import { FeatureFlag } from '@/types/featureFlag';
 import { formatDate, formatTimeAgo } from '@/lib/utils';
-import { AlertTriangle, History, Terminal, RefreshCw } from 'lucide-react';
+import { AlertTriangle, History, Lock, Terminal, RefreshCw } from 'lucide-react';
 
 export default function FeatureFlagsPage() {
-  const { user: currentAdmin } = useAuth();
   const { success, error: toastError, warning } = useToast();
 
   const [flags, setFlags] = useState<FeatureFlag[]>([]);
@@ -76,6 +74,13 @@ export default function FeatureFlagsPage() {
   }, [fetchFlags]);
 
   const handleToggleRequest = (flag: FeatureFlag, targetState: boolean) => {
+    if (flag.isProtected && !targetState) {
+      toastError(
+        'Protected Safeguard',
+        flag.protectedReason || 'This mandatory safeguard flag cannot be disabled.'
+      );
+      return;
+    }
     if (!targetState) {
       // Disabling requires confirmation and reason
       setToggleDialog({
@@ -96,24 +101,22 @@ export default function FeatureFlagsPage() {
         flagKey: flag.key,
         isEnabled: targetState,
         reason,
-        adminId: currentAdmin?.id || 'adm_admin',
-        adminName: currentAdmin?.name || 'Admin',
       });
 
       setFlags((prev) => prev.map((f) => (f.id === updated.id ? updated : f)));
 
       if (targetState) {
-        success('Feature Flag Enabled', `${flag.name} is now active across all API gateways.`);
+        success('Feature Flag Enabled', `${flag.name} was enabled.`);
       } else {
-        warning(
-          'API Endpoint Disabled',
-          `${flag.name} has been taken offline. Reason: "${reason}"`
-        );
+        warning('API Endpoint Disabled', `${flag.name} was disabled. Reason: "${reason}"`);
       }
 
       setToggleDialog({ isOpen: false, flag: null, targetState: false });
-    } catch {
-      toastError('Error', 'Failed to update feature flag state');
+    } catch (err) {
+      toastError(
+        'Error',
+        err instanceof Error && err.message ? err.message : 'Failed to update feature flag state'
+      );
     } finally {
       setIsToggling(false);
     }
@@ -181,21 +184,19 @@ export default function FeatureFlagsPage() {
           />
 
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
-            {['all', 'telehealth', 'ai_diagnostics', 'billing', 'auth', 'infrastructure'].map(
-              (cat) => (
-                <button
-                  key={cat}
-                  onClick={() => setSelectedCategory(cat)}
-                  className={`px-3 py-1.5 rounded-lg text-hd-caption font-semibold capitalize whitespace-nowrap transition-all ${
-                    selectedCategory === cat
-                      ? 'bg-hd-primary dark:bg-hd-info-background text-hd-primary-foreground shadow-sm'
-                      : 'bg-hd-surface-muted dark:bg-hd-surface-muted text-hd-text-secondary dark:text-hd-info hover:bg-hd-surface-muted dark:hover:bg-hd-border'
-                  }`}
-                >
-                  {cat === 'all' ? 'All Services' : cat.replace('_', ' ')}
-                </button>
-              )
-            )}
+            {['all', 'auth', 'compliance', 'telehealth', 'infrastructure'].map((cat) => (
+              <button
+                key={cat}
+                onClick={() => setSelectedCategory(cat)}
+                className={`px-3 py-1.5 rounded-lg text-hd-caption font-semibold capitalize whitespace-nowrap transition-all ${
+                  selectedCategory === cat
+                    ? 'bg-hd-primary dark:bg-hd-info-background text-hd-primary-foreground shadow-sm'
+                    : 'bg-hd-surface-muted dark:bg-hd-surface-muted text-hd-text-secondary dark:text-hd-info hover:bg-hd-surface-muted dark:hover:bg-hd-border'
+                }`}
+              >
+                {cat === 'all' ? 'All Services' : cat.replace('_', ' ')}
+              </button>
+            ))}
           </div>
         </div>
 
@@ -255,11 +256,18 @@ export default function FeatureFlagsPage() {
                           }
                           size="sm"
                         >
-                          {flag.criticality.toUpperCase()} SLA
+                          {flag.criticality?.toUpperCase() ?? 'Not recorded'}
                         </Badge>
 
+                        {flag.isProtected && (
+                          <Badge variant="amber" size="sm">
+                            <Lock className="w-3 h-3 mr-1 inline" />
+                            PROTECTED SAFEGUARD
+                          </Badge>
+                        )}
+
                         <span className="text-hd-caption font-semibold text-hd-text-secondary dark:text-hd-text-secondary uppercase tracking-wider">
-                          {flag.category.replace('_', ' ')}
+                          {flag.category?.replace('_', ' ') ?? 'Not recorded'}
                         </span>
                       </div>
 
@@ -267,25 +275,33 @@ export default function FeatureFlagsPage() {
                         {flag.description}
                       </p>
 
-                      {/* Affected API Endpoints */}
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-1.5 text-hd-caption font-bold text-hd-text-secondary dark:text-hd-text-secondary uppercase tracking-wider">
-                          <Terminal className="w-3 h-3 text-hd-secondary dark:text-hd-secondary" />
-                          <span>Affected API Endpoints:</span>
-                        </div>
-                        <div className="flex flex-wrap gap-1.5">
-                          {flag.affectedApis.map((api, idx) => (
-                            <span
-                              key={idx}
-                              className="text-hd-caption font-mono px-2 py-0.5 rounded bg-hd-surface-muted dark:bg-hd-surface-muted text-hd-text-secondary dark:text-hd-text-secondary border border-hd-border dark:border-hd-border"
-                            >
-                              {api}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
+                      {flag.isProtected && flag.protectedReason && (
+                        <p className="text-hd-caption text-hd-text-secondary dark:text-hd-text-secondary">
+                          {flag.protectedReason}
+                        </p>
+                      )}
 
-                      {/* If Disabled: Reason & Who Disabled It */}
+                      {/* Affected API Endpoints */}
+                      {flag.affectedApis.length > 0 && (
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-1.5 text-hd-caption font-bold text-hd-text-secondary dark:text-hd-text-secondary uppercase tracking-wider">
+                            <Terminal className="w-3 h-3 text-hd-secondary dark:text-hd-secondary" />
+                            <span>Affected API Endpoints:</span>
+                          </div>
+                          <div className="flex flex-wrap gap-1.5">
+                            {flag.affectedApis.map((api, idx) => (
+                              <span
+                                key={idx}
+                                className="text-hd-caption font-mono px-2 py-0.5 rounded bg-hd-surface-muted dark:bg-hd-surface-muted text-hd-text-secondary dark:text-hd-text-secondary border border-hd-border dark:border-hd-border"
+                              >
+                                {api}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* If Disabled: Reason & Real Actor */}
                       {!isEnabled && (
                         <div className="p-3 rounded-xl bg-hd-warning-background dark:bg-hd-warning-background/40 border border-hd-warning dark:border-hd-warning/50 text-hd-caption text-hd-warning dark:text-hd-warning space-y-1">
                           <div className="flex items-center gap-1.5 font-bold text-hd-warning dark:text-hd-warning">
@@ -293,14 +309,28 @@ export default function FeatureFlagsPage() {
                             <span>Disabled Reason / Operational Hold:</span>
                           </div>
                           <p className="text-hd-warning dark:text-hd-warning font-medium">
-                            {flag.disabledReason || 'Scheduled Maintenance'}
+                            {flag.disabledReason || 'Temporarily disabled by administrator'}
                           </p>
-                          <p className="text-hd-caption text-hd-warning dark:text-hd-warning">
-                            Toggled by{' '}
-                            <strong className="font-semibold">{flag.lastToggledBy.name}</strong> (
-                            {flag.lastToggledBy.role.replace('_', ' ')}) •{' '}
-                            {formatTimeAgo(flag.lastToggledAt)} ({formatDate(flag.lastToggledAt)})
-                          </p>
+                          {(flag.lastToggledBy || flag.lastToggledAt) && (
+                            <p className="text-hd-caption text-hd-warning dark:text-hd-warning">
+                              {flag.lastToggledBy ? (
+                                <>
+                                  Toggled by{' '}
+                                  <strong className="font-semibold">
+                                    {flag.lastToggledBy.name ||
+                                      flag.lastToggledBy.email ||
+                                      flag.lastToggledBy.id}
+                                  </strong>{' '}
+                                  ({flag.lastToggledBy.role.replace('_', ' ')})
+                                </>
+                              ) : (
+                                'Disabled record'
+                              )}
+                              {flag.lastToggledAt
+                                ? ` • ${formatTimeAgo(flag.lastToggledAt)} (${formatDate(flag.lastToggledAt)})`
+                                : ''}
+                            </p>
+                          )}
                         </div>
                       )}
                     </div>
@@ -313,12 +343,17 @@ export default function FeatureFlagsPage() {
                             {isEnabled ? 'Live / Enabled' : 'Offline / Disabled'}
                           </p>
                           <p className="text-hd-caption text-hd-text-secondary dark:text-hd-text-secondary">
-                            {isEnabled ? 'Serving requests' : 'Returning 503'}
+                            {flag.isProtected
+                              ? 'Locked safety control'
+                              : isEnabled
+                                ? 'Serving requests'
+                                : 'Returning 503'}
                           </p>
                         </div>
 
                         <Switch
                           checked={isEnabled}
+                          disabled={flag.isProtected}
                           onChange={(target) => handleToggleRequest(flag, target)}
                           aria-label={`Toggle ${flag.name}`}
                         />
@@ -388,33 +423,40 @@ export default function FeatureFlagsPage() {
               <div className="grid grid-cols-2 gap-3">
                 <div className="p-3 rounded-lg bg-hd-surface-muted dark:bg-hd-surface-muted border border-hd-border dark:border-hd-border">
                   <span className="text-hd-text-secondary dark:text-hd-text-secondary block">
-                    Rollout Allocation
+                    Safeguard Policy
                   </span>
-                  <span className="font-bold text-hd-success dark:text-hd-success text-hd-body-small">
-                    {inspectFlag.rolloutPercentage}% of user pool
+                  <span className="font-bold text-hd-primary dark:text-hd-info text-hd-body-small">
+                    {inspectFlag.isProtected ? 'Protected (Non-Disableable)' : 'Configurable'}
                   </span>
                 </div>
                 <div className="p-3 rounded-lg bg-hd-surface-muted dark:bg-hd-surface-muted border border-hd-border dark:border-hd-border">
                   <span className="text-hd-text-secondary dark:text-hd-text-secondary block">
-                    Environment Tier
+                    Criticality
                   </span>
                   <span className="font-bold text-hd-primary dark:text-hd-info text-hd-body-small uppercase">
-                    {inspectFlag.environment}
+                    {inspectFlag.criticality ?? 'Not recorded'}
                   </span>
                 </div>
               </div>
 
               <div className="p-3 rounded-lg bg-hd-surface-muted dark:bg-hd-surface-muted border border-hd-border dark:border-hd-border space-y-2">
                 <span className="text-hd-text-secondary dark:text-hd-text-secondary block font-semibold">
-                  Audit Provenance
+                  Backend Audit Provenance
                 </span>
                 <p className="text-hd-text-primary dark:text-hd-text-primary">
-                  Last modified on <strong>{formatDate(inspectFlag.lastToggledAt)}</strong>
+                  Last modified:{' '}
+                  <strong>
+                    {inspectFlag.lastToggledAt
+                      ? formatDate(inspectFlag.lastToggledAt)
+                      : 'No state transition recorded'}
+                  </strong>
                 </p>
                 <p className="text-hd-text-secondary dark:text-hd-text-secondary">
-                  Modifier:{' '}
+                  Last modifier:{' '}
                   <strong>
-                    {inspectFlag.lastToggledBy.name} ({inspectFlag.lastToggledBy.email})
+                    {inspectFlag.lastToggledBy
+                      ? `${inspectFlag.lastToggledBy.email ?? inspectFlag.lastToggledBy.id} (${inspectFlag.lastToggledBy.role})`
+                      : 'None recorded'}
                   </strong>
                 </p>
               </div>
