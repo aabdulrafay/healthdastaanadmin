@@ -1,6 +1,10 @@
-> Status: Current | Last updated: 2026-12-06
+> Status: Current | Last updated: 2026-12-07
 
 # Admin changelog
+
+## 2026-12-07
+
+- Rendered backend safeguard metadata and recorded disablement attribution in Feature Flags (DEF-MED-15). Protected switches are read-only.
 
 ## 2026-12-06
 
