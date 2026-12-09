@@ -101,15 +101,30 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
-## Refinement phase rules (9–25 Dec 2026)
+## Refinement phase rules (9–18 Dec 2026)
 
-- Commit messages are one short, plain, natural sentence in the imperative, like a person wrote it: “Add admin idle logout” or “Fix country field cutting off on small screens”. Use no emoji, long AI-style bodies, or “This commit…”. Add a short body only when the reason is not obvious. Never rewrite existing history.
-- Branch from `development`, open PRs into `development`, and never push to `main`. Keep commits small.
+- Commit messages are one short, plain, natural sentence in the imperative, like a person wrote it: “Add admin idle logout” or “Fix country field cutting off on small screens”. Use no emoji, long AI-style bodies, or “This commit…”. Add a short body only when the reason is not obvious. Never rewrite existing history. Keep commits small.
+- Work only on the team branches rafay, rafaynaeem and hassanzahid. Do not create new branches. Each prompt states which one.
+- Before starting: fetch, pull the branch, merge origin/development into it; stop and ask on conflicts.
+- Finish: PR from the team branch into development. Never push to main (only the release step merges development into main, with my approval). Never force push.
+- Two people never work in the same repo on the same branch at the same time.
+- Ask me before: commit, push, any migration, any change to a workflow file, deleting or renaming anything, and whenever a requirement is unclear.
 - Never run `prisma migrate reset`, `prisma db push`, `git push --force`, or `git reset --hard`; never delete files. Migrations are additive, run first on the Neon development branch, and include a recovery note.
 - Use synthetic data only. Never put secrets, tokens, or OTP codes in code, logs (except the approved console-OTP test mode), API responses, or the browser.
 - The server decides; clients only display (zero trust). Enforce every rule in the backend, not only by hiding or checking it in a client. Client-side validation mirrors the published backend rules for a better experience only.
 - Use Pakistan context: `Asia/Karachi` time, PKR amounts, Pakistani phone and CNIC formats, and English and Urdu (RTL).
 - Every user-facing message comes from the error catalogue in English and Urdu.
 - Text and controls meet WCAG AA contrast in light and dark themes.
-- A task is done only when lint, type-check, tests, and build pass and the documentation update matrix in `AGENTS.md` is followed.
+- Follow the Ready-for-build check and the documentation update matrix before finishing.
 - Final reports are in plain English and state what changed, the files changed, tests run with real results, and anything not done.
+
+## Ready-for-build check
+
+1. List the workflows in `.github/workflows`. For each workflow, run the same steps locally with the same commands, Node or Flutter version, and environment variables, using test values only. Examples: backend-ci → lint, tsc, unit tests, e2e tests, OpenAPI export check, build; docker-build → docker build; docs-links → offline link check; dependency-audit → npm audit at the workflow's level; secret-scan → gitleaks on the changes.
+2. Check steps that cannot run locally (CodeQL, container scan, deploy) on GitHub after push.
+3. Fix every failure in code, tests or docs. Never weaken a check to make it pass (no skipped tests, no lowered audit level, no deleted steps) unless I approve it with a reason written in `DECISIONS.md`.
+4. If a change adds an environment variable, test command, generated file, folder, or anything else a workflow must know about, ask me before updating the workflow.
+5. After I approve the push, check the GitHub runs for the branch and PR with `gh run list --branch <BRANCH>` and `gh pr checks`. Read the logs of failing jobs, fix the failures, and repeat until every required check is green.
+6. Report a table with these columns: workflow | ran locally (yes/no) | result | GitHub result | fix made.
+
+A task is not done until this check is green.

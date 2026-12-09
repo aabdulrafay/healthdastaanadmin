@@ -4,7 +4,7 @@
 
 | Document                                                  | Status     | Last updated |
 | --------------------------------------------------------- | ---------- | ------------ |
-| [Agent instructions](../AGENTS.md)                        | Current    | 2026-12-08   |
+| [Agent instructions](../AGENTS.md)                        | Current    | 2026-12-09   |
 | [Claude pointer](../CLAUDE.md)                            | Current    | 2026-12-08   |
 | [Architecture](ARCHITECTURE.md)                           | Current    | 2026-12-07   |
 | [Design implementation](DESIGN_IMPLEMENTATION.md)         | Current    | 2026-12-08   |
