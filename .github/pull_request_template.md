@@ -1,16 +1,19 @@
 ## Summary
 
-## Use case IDs
+Write a 2–4 line summary of the change and its purpose.
 
-List affected `UC-xx` or `UC-Mx-yy` IDs, or explain why none apply.
+## Changes
 
-## Tests run and results
+- List the changes.
+- List affected `UC-xx` or `UC-Mx-yy` IDs, or explain why none apply.
+
+## Tests run with results
 
 | Command or check | Result and evidence |
 | ---------------- | ------------------- |
 |                  |                     |
 
-## Documentation updated
+## Docs updated
 
 Check each applicable item and mark the rest N/A with a reason.
 
@@ -30,6 +33,6 @@ Check each applicable item and mark the rest N/A with a reason.
 
 ## Screenshots
 
-Attach screenshots for UI changes, including affected states and themes. Otherwise mark N/A.
+Attach screenshots for UI changes, including affected states and themes. Otherwise write N/A.
 
 - [ ] UI uses shared components, design tokens, and message files. Colours, font sizes, and user-facing strings follow the design system.
