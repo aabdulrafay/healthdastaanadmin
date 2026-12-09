@@ -4,6 +4,7 @@
 
 ## 2026-12-08
 
+- Added refinement-phase rules to `AGENTS.md` and a `CLAUDE.md` pointer; updated the documentation index.
 - Added shared spacing and wrapping to the sign-in MFA action buttons.
 
 ## 2026-12-07
