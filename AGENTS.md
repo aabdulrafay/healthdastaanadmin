@@ -100,3 +100,16 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## Refinement phase rules (9–25 Dec 2026)
+
+- Commit messages are one short, plain, natural sentence in the imperative, like a person wrote it: “Add admin idle logout” or “Fix country field cutting off on small screens”. Use no emoji, long AI-style bodies, or “This commit…”. Add a short body only when the reason is not obvious. Never rewrite existing history.
+- Branch from `development`, open PRs into `development`, and never push to `main`. Keep commits small.
+- Never run `prisma migrate reset`, `prisma db push`, `git push --force`, or `git reset --hard`; never delete files. Migrations are additive, run first on the Neon development branch, and include a recovery note.
+- Use synthetic data only. Never put secrets, tokens, or OTP codes in code, logs (except the approved console-OTP test mode), API responses, or the browser.
+- The server decides; clients only display (zero trust). Enforce every rule in the backend, not only by hiding or checking it in a client. Client-side validation mirrors the published backend rules for a better experience only.
+- Use Pakistan context: `Asia/Karachi` time, PKR amounts, Pakistani phone and CNIC formats, and English and Urdu (RTL).
+- Every user-facing message comes from the error catalogue in English and Urdu.
+- Text and controls meet WCAG AA contrast in light and dark themes.
+- A task is done only when lint, type-check, tests, and build pass and the documentation update matrix in `AGENTS.md` is followed.
+- Final reports are in plain English and state what changed, the files changed, tests run with real results, and anything not done.
