@@ -104,6 +104,12 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## Refinement phase rules (9–18 Dec 2026)
 
 - Commit messages are one short, plain, natural sentence in the imperative, like a person wrote it: “Add admin idle logout” or “Fix country field cutting off on small screens”. Use no emoji, long AI-style bodies, or “This commit…”. Add a short body only when the reason is not obvious. Never rewrite existing history. Keep commits small.
+- **Authorship:** Write commits, PR titles, and PR descriptions as the developer's own work, in plain, natural English, accurately representing the work.
+  - Never add AI or tool attribution anywhere in git or GitHub: no `Co-authored-by` lines for AI tools, no “Generated with/by” lines, no tool names, emoji badges, or links to AI tools in commit messages, PR titles, PR descriptions, issue comments, review comments, or branch names.
+  - Do not mention AI tools or agents in code comments, documentation, `CHANGELOG.md` entries, or test names, except where a mandatory academic disclosure requires it. This Authorship policy is the explicit documentation exception for naming this restriction.
+  - Commit using the git identity already configured in the repository (`git config user.name` and `git config user.email`). Never change the git identity.
+  - Before every commit, show the exact commit message. After committing, verify it with `git log -1 --format=%B`; amend only if it has not been pushed. Never rewrite pushed history.
+  - Use this PR description format: Summary (2–4 lines), Changes (bullets), Tests run with results, Docs updated, and Screenshots for UI changes.
 - Work only on the team branches rafay, rafaynaeem and hassanzahid. Do not create new branches. Each prompt states which one.
 - Before starting: fetch, pull the branch, merge origin/development into it; stop and ask on conflicts.
 - Finish: PR from the team branch into development. Never push to main (only the release step merges development into main, with my approval). Never force push.
