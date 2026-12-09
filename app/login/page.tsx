@@ -185,40 +185,42 @@ export default function LoginPage() {
               onChange={(event) => setFactor(event.target.value)}
             />
           )}
-          <Button type="submit" isLoading={busy} disabled={busy || delay > 0}>
-            {phase === 'password'
-              ? 'Sign In'
-              : phase === 'setup'
-                ? 'Set up authenticator'
-                : 'Verify code'}
-          </Button>
-          {phase === 'challenge' && (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                setRecovery(!recovery);
-                setFactor('');
-              }}
-            >
-              {recovery ? 'Use authenticator code' : 'Use a recovery code'}
+          <div className="flex flex-wrap gap-hd-8">
+            <Button type="submit" isLoading={busy} disabled={busy || delay > 0}>
+              {phase === 'password'
+                ? 'Sign In'
+                : phase === 'setup'
+                  ? 'Set up authenticator'
+                  : 'Verify code'}
             </Button>
-          )}
-          {phase !== 'password' && (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                setPhase('password');
-                setFactor('');
-                setQr('');
-                setKey('');
-                setRecovery(false);
-              }}
-            >
-              Start over
-            </Button>
-          )}
+            {phase === 'challenge' && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setRecovery(!recovery);
+                  setFactor('');
+                }}
+              >
+                {recovery ? 'Use authenticator code' : 'Use a recovery code'}
+              </Button>
+            )}
+            {phase !== 'password' && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setPhase('password');
+                  setFactor('');
+                  setQr('');
+                  setKey('');
+                  setRecovery(false);
+                }}
+              >
+                Start over
+              </Button>
+            )}
+          </div>
         </form>
       )}
       {phase === 'password' && <Link href="mailto:support@healthdastaan.com">Need help?</Link>}
