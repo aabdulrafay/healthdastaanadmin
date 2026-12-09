@@ -1,6 +1,10 @@
-> Status: Current | Last updated: 2026-12-08
+> Status: Current | Last updated: 2026-12-09
 
 # Admin changelog
+
+## 2026-12-09
+
+- Recorded the Authorship guidance and standardized pull request template.
 
 ## 2026-12-08
 
