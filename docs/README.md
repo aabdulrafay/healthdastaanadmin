@@ -1,10 +1,10 @@
-> Status: Current | Last updated: 2026-12-10
+> Status: Current | Last updated: 2026-12-09
 
 # Admin documentation
 
 | Document                                                  | Status     | Last updated |
 | --------------------------------------------------------- | ---------- | ------------ |
-| [Agent instructions](../AGENTS.md)                        | Current    | 2026-12-10   |
+| [Agent instructions](../AGENTS.md)                        | Current    | 2026-12-09   |
 | [Claude pointer](../CLAUDE.md)                            | Current    | 2026-12-08   |
 | [Architecture](ARCHITECTURE.md)                           | Current    | 2026-12-07   |
 | [Design implementation](DESIGN_IMPLEMENTATION.md)         | Current    | 2026-12-08   |
