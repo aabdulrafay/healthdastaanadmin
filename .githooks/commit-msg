@@ -1,0 +1,12 @@
+#!/bin/sh
+# Rejects commit messages with automatic AI co-author trailers or AI attribution lines.
+. "$(dirname -- "$0")/policy.sh"
+
+if ! report=$(check_message_file "$1" commit-msg); then
+  echo "commit-msg: commit rejected by the authorship policy." >&2
+  printf '%s\n' "$report" >&2
+  print_fix_help >&2
+  echo "Your message is kept in .git/COMMIT_EDITMSG." >&2
+  exit 1
+fi
+exit 0

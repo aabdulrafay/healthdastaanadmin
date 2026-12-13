@@ -1,0 +1,76 @@
+name: Commit Policy
+
+# Checks only the commits a pull request or push adds, never older history.
+# Policy: docs/GIT_GOVERNANCE.md. Rules and allowlist: .githooks/.
+
+on:
+  pull_request:
+  push:
+    branches:
+      - '**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: commit-policy-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  commit-policy:
+    name: Commit authorship policy
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check new commits
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_AFTER: ${{ github.event.after }}
+          PUSH_REF: ${{ github.ref_name }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -eu
+          default="origin/$DEFAULT_BRANCH"
+          has_commit() { git cat-file -e "$1^{commit}" 2>/dev/null; }
+
+          if [ "$EVENT_NAME" = pull_request ]; then
+            policy_ref=$PR_BASE_SHA
+            set -- "$PR_HEAD_SHA" --not "$PR_BASE_SHA"
+            if has_commit "$default"; then set -- "$@" "$default"; fi
+          else
+            policy_ref=$default
+            if [ "$PUSH_REF" = "$DEFAULT_BRANCH" ] && has_commit "$PUSH_BEFORE"; then
+              set -- "$PUSH_AFTER" --not "$PUSH_BEFORE"
+              policy_ref=$PUSH_BEFORE
+            else
+              set -- "$PUSH_AFTER" --not "$default"
+              if has_commit "$PUSH_BEFORE"; then
+                set -- "$@" "$PUSH_BEFORE"
+                policy_ref=$PUSH_BEFORE
+              fi
+            fi
+          fi
+
+          # Use the policy from the base, so a change cannot approve itself.
+          # The first change that adds the policy falls back to its own copy.
+          policy_dir=.githooks
+          if git cat-file -e "$policy_ref:.githooks/check-commits.sh" 2>/dev/null; then
+            mkdir -p "$RUNNER_TEMP/policy"
+            git archive "$policy_ref" .githooks | tar -x -C "$RUNNER_TEMP/policy"
+            policy_dir="$RUNNER_TEMP/policy/.githooks"
+            echo "Using the policy from $policy_ref."
+          else
+            echo "The base has no policy yet. Using the policy from this change."
+          fi
+
+          echo "Checking: git rev-list $*"
+          sh "$policy_dir/check-commits.sh" "$@"

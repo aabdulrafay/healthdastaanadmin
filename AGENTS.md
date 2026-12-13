@@ -110,6 +110,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   - Commit using the git identity already configured in the repository (`git config user.name` and `git config user.email`). Never change the git identity.
   - Before every commit, show the exact commit message. After committing, verify it with `git log -1 --format=%B`; amend only if it has not been pushed. Never rewrite pushed history.
   - Use this PR description format: Summary (2–4 lines), Changes (bullets), Tests run with results, Docs updated, and Screenshots for UI changes.
+  - Prepare changes, run the checks and suggest a commit message. Commit, push, merge, tag or open a pull request only when the developer asks for that action in the current session; approval for one action is not approval for the next.
+  - Never commit as another person. If a tool insists on adding its own attribution, stop and tell the developer instead of working around it.
+  - Never bypass the hooks in `.githooks/` or the Commit Policy workflow: no `--no-verify`, no change to `core.hooksPath`, and no edit to `.githooks/allowed-identities.txt` unless the developer asks. Any history rewrite or branch deletion needs the developer's approval first; force push and `git reset --hard` stay forbidden.
+  - Enforcement is described in [docs/GIT_GOVERNANCE.md](docs/GIT_GOVERNANCE.md). That page, `.githooks/` and the shared assistant settings files are part of the documentation exception, because they must name the tools they restrict.
 - Work only on the team branches rafay, rafaynaeem and hassanzahid. Do not create new branches. Each prompt states which one.
 - Before starting: fetch, pull the branch, merge origin/development into it; stop and ask on conflicts.
 - Finish: PR from the team branch into development. Never push to main (only the release step merges development into main, with my approval). Never force push.
@@ -126,7 +130,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Ready-for-build check
 
-1. List the workflows in `.github/workflows`. For each workflow, run the same steps locally with the same commands, Node or Flutter version, and environment variables, using test values only. Examples: backend-ci → lint, tsc, unit tests, e2e tests, OpenAPI export check, build; docker-build → docker build; docs-links → offline link check; dependency-audit → npm audit at the workflow's level; secret-scan → gitleaks on the changes.
+1. List the workflows in `.github/workflows`. For each workflow, run the same steps locally with the same commands, Node or Flutter version, and environment variables, using test values only. Examples: backend-ci → lint, tsc, unit tests, e2e tests, OpenAPI export check, build; docker-build → docker build; docs-links → offline link check; dependency-audit → npm audit at the workflow's level; secret-scan → gitleaks on the changes; commit-policy → `sh .githooks/check-commits.sh HEAD --not origin/<base branch> origin/main`.
 2. Check steps that cannot run locally (CodeQL, container scan, deploy) on GitHub after push.
 3. Fix every failure in code, tests or docs. Never weaken a check to make it pass (no skipped tests, no lowered audit level, no deleted steps) unless I approve it with a reason written in `DECISIONS.md`.
 4. If a change adds an environment variable, test command, generated file, folder, or anything else a workflow must know about, ask me before updating the workflow.
