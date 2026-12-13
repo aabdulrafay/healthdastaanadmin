@@ -1,0 +1,10 @@
+# Developers allowed to author and commit in this repository.
+# Format: Name <email> [github-username]
+# Emails are matched case-insensitively. The optional GitHub username also allows
+# that account's GitHub noreply address (for example 12345+user@users.noreply.github.com).
+# Names are informational only. Never put passwords or tokens here.
+# Change this file only in a reviewed pull request.
+
+Abdul Rafay <lifewithabdulrafay@gmail.com> aabdulrafay
+Hassan Zahid <hassanzahid7936@gmail.com> Hassan-Zahid-07
+Abdul Rafay Naeem <abdulrafaynaeem16@gmail.com> AbdulRafay300

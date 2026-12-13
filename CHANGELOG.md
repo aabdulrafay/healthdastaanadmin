@@ -1,6 +1,11 @@
-> Status: Current | Last updated: 2026-12-09
+> Status: Current | Last updated: 2026-12-13
 
 # Admin changelog
+
+## 2026-12-13
+
+- Added Git hooks in `.githooks/`, hook setup scripts and the Commit Policy workflow, which reject automatic tool attribution, tool co-author trailers and unknown identities in new commits.
+- Turned off automatic commit attribution in the shared editor and assistant settings, and pointed the assistant instruction files to `AGENTS.md`.
 
 ## 2026-12-09
 

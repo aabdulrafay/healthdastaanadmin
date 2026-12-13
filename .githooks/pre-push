@@ -1,0 +1,31 @@
+#!/bin/sh
+# Checks the commits a push would add to the remote. Commits already on the remote
+# are old history and are not checked.
+remote=$1
+hook_dir=$(dirname -- "$0")
+zero_re='^0+$'
+
+if git remote | grep -Fqx -- "$remote"; then
+  known="--remotes=$remote"
+else
+  known='--remotes'
+fi
+
+status=0
+while read -r local_ref local_sha remote_ref remote_sha; do
+  if printf '%s' "$local_sha" | grep -Eq "$zero_re"; then
+    continue # branch deletion: nothing new to check
+  fi
+  set -- "$local_sha" --not "$known"
+  if ! printf '%s' "$remote_sha" | grep -Eq "$zero_re" &&
+    git cat-file -e "$remote_sha^{commit}" 2>/dev/null; then
+    set -- "$@" "$remote_sha"
+  fi
+  if ! out=$(sh "$hook_dir/check-commits.sh" "$@"); then
+    echo "pre-push: push to $remote_ref rejected by the authorship policy." >&2
+    printf '%s\n' "$out" >&2
+    status=1
+  fi
+done
+
+exit $status
