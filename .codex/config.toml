@@ -1,0 +1,3 @@
+# Project settings for OpenAI Codex. Loaded only when the project is trusted.
+# Codex adds no co-author trailer to commits it makes. See AGENTS.md, "Authorship".
+commit_attribution = ""

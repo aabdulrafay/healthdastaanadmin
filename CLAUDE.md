@@ -1,1 +1,3 @@
-Read and follow AGENTS.md.
+Read and follow AGENTS.md, including its Authorship rule.
+
+@AGENTS.md

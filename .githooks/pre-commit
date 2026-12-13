@@ -1,0 +1,29 @@
+#!/bin/sh
+# Rejects a commit when the author or committer identity Git will use is missing,
+# belongs to an AI agent, or is not in .githooks/allowed-identities.txt.
+. "$(dirname -- "$0")/policy.sh"
+
+status=0
+report=''
+for kind in AUTHOR COMMITTER; do
+  label=$(policy_lc "$kind")
+  if ! ident=$(git var "GIT_${kind}_IDENT" 2>/dev/null); then
+    report="$report
+  no Git $label identity is configured"
+    status=1
+    continue
+  fi
+  ident=$(printf '%s' "$ident" | sed 's/> .*$/>/')
+  if ! out=$(check_identity "$label" "$ident"); then
+    report="$report
+$out"
+    status=1
+  fi
+done
+
+if [ $status -ne 0 ]; then
+  echo "pre-commit: commit rejected by the authorship policy.$report" >&2
+  print_fix_help >&2
+  exit 1
+fi
+exit 0

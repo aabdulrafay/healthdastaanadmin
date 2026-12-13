@@ -1,0 +1,8 @@
+{
+  "git.addAICoAuthor": "off",
+  "github.copilot.chat.commitMessageGeneration.instructions": [
+    {
+      "text": "Write one short plain sentence in the imperative. Never add Co-authored-by trailers, AI attribution, signatures or emoji."
+    }
+  ]
+}
