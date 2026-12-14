@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
@@ -41,6 +42,22 @@ const PAGE_TITLES: Record<string, { title: string; subtitle: string }> = {
     title: 'Admin Governance & Privileges',
     subtitle: 'Super Admin accounts, access permissions, and departmental roles',
   },
+  '/change-requests': {
+    title: 'Profile Change Requests',
+    subtitle: 'Review locked identity, licensing, and qualification change submissions',
+  },
+  '/categories': {
+    title: 'Practitioner Categories & Capabilities',
+    subtitle: 'Review clinical category capabilities and prescribing permissions',
+  },
+  '/payments': {
+    title: 'Appointment Payments (Read-Only)',
+    subtitle: 'Inspect test-mode online and pay-at-clinic settlement records',
+  },
+  '/account': {
+    title: 'My Account & Active Sessions',
+    subtitle: 'Manage your administrator display name and signed-in devices',
+  },
 };
 
 export function Header({ onToggleSidebar, isSidebarOpen = true }: HeaderProps) {
@@ -58,7 +75,7 @@ export function Header({ onToggleSidebar, isSidebarOpen = true }: HeaderProps) {
       <div className="flex items-center gap-3.5">
         <button
           onClick={onToggleSidebar}
-          className="p-2 rounded-xl text-hd-text-secondary dark:text-hd-text-secondary hover:text-hd-primary dark:hover:text-hd-primary-foreground bg-hd-surface-muted/70 dark:bg-hd-text-primary/[0.06] hover:bg-hd-surface-muted/80 dark:hover:bg-hd-surface/[0.12] border border-hd-border/60 dark:border-hd-border/10 active:scale-95 transition-all duration-200 focus:outline-hidden focus:ring-2 focus:ring-hd-secondary/30 shadow-xs"
+          className="min-h-hd-target min-w-hd-target flex items-center justify-center p-2 rounded-xl text-hd-text-secondary dark:text-hd-text-secondary hover:text-hd-primary dark:hover:text-hd-primary-foreground bg-hd-surface-muted/70 dark:bg-hd-text-primary/[0.06] hover:bg-hd-surface-muted/80 dark:hover:bg-hd-surface/[0.12] border border-hd-border/60 dark:border-hd-border/40 active:scale-95 transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hd-focus-ring shadow-xs"
           aria-label={isSidebarOpen ? 'Collapse navigation sidebar' : 'Expand navigation sidebar'}
           title={isSidebarOpen ? 'Collapse navigation sidebar' : 'Expand navigation sidebar'}
         >
@@ -90,20 +107,27 @@ export function Header({ onToggleSidebar, isSidebarOpen = true }: HeaderProps) {
         {/* Theme Mode Toggle Pill */}
         <ThemeToggle />
 
-        {/* User Pill */}
-        <div className="flex items-center gap-2.5 pl-3 border-l border-hd-border/80 dark:border-hd-border">
-          <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-hd-primary to-hd-secondary text-hd-primary-foreground flex items-center justify-center font-bold text-hd-caption shadow-xs border border-hd-border/20">
-            {user?.name ? getInitials(user.name) : 'AD'}
+        {/* User Pill -> My Account */}
+        <Link
+          href="/account"
+          className="min-h-hd-target flex items-center gap-2.5 pl-3 pr-1.5 py-1 border-l border-hd-border/80 dark:border-hd-border rounded-lg hover:bg-hd-surface-muted/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hd-focus-ring transition-colors"
+        >
+          <div
+            aria-hidden="true"
+            className="w-8 h-8 rounded-full bg-gradient-to-tr from-hd-primary to-hd-secondary text-hd-primary-foreground flex items-center justify-center font-bold text-hd-caption shadow-xs border border-hd-border/20"
+          >
+            {user?.name && user.name !== 'Name not set' ? getInitials(user.name) : 'AD'}
           </div>
           <div className="hidden xl:block text-left">
             <p className="text-hd-caption font-bold text-hd-text-primary dark:text-hd-text-primary leading-none">
-              {user?.name || 'Admin'}
+              {user?.name || 'Name not set'}
             </p>
             <p className="text-hd-caption text-hd-text-secondary dark:text-hd-text-secondary font-medium capitalize mt-0.5">
               {user?.role.replace('_', ' ')}
             </p>
           </div>
-        </div>
+          <span className="sr-only">My Account</span>
+        </Link>
       </div>
     </header>
   );

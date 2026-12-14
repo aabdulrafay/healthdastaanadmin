@@ -24,10 +24,33 @@ interface RawBackendPractitioner {
   registrationNumber?: string;
   registrationAuthority?: string | null;
   category?: string;
+  categoryReferenceCode?: string | null;
+  categoryReference?: {
+    code: string;
+    display?: string;
+  } | null;
   qualification?: string | null;
+  qualifications?: Array<{
+    qualificationCode?: string;
+    qualificationYear?: number | null;
+    qualification?: { code?: string; display?: string | null } | null;
+  }>;
+  specializations?: Array<{
+    specializationCode?: string;
+    specialization?: { code?: string; display?: string | null } | null;
+  }>;
   bio?: string | null;
   verificationStatus?: 'pending' | 'approved' | 'rejected';
   verifiedAt?: string | null;
+  verifiedByUserId?: string | null;
+  verifiedByUser?: {
+    id?: string;
+    email?: string | null;
+    fullName?: string | null;
+    adminProfile?: { fullName?: string | null } | null;
+  } | null;
+  pmdcRegisterCheckedByUserId?: string | null;
+  pmdcRegisterCheckedAt?: string | null;
   createdAt?: string;
   user?: {
     id: string;
@@ -87,6 +110,40 @@ function mapPractitionerToApplication(prac: RawBackendPractitioner): Practitione
     prac.user?.email ||
     'Not provided';
 
+  const structuredQualifications = Array.isArray(prac.qualifications)
+    ? prac.qualifications
+        .map((q) => {
+          const label =
+            q.qualification?.display || q.qualification?.code || q.qualificationCode || '';
+          if (!label) return '';
+          return q.qualificationYear ? `${label} (${q.qualificationYear})` : label;
+        })
+        .filter(Boolean)
+    : [];
+
+  const textQualifications = prac.qualification
+    ? prac.qualification
+        .split(',')
+        .map((q) => q.trim())
+        .filter(Boolean)
+    : [];
+
+  const qualifications =
+    structuredQualifications.length > 0 ? structuredQualifications : textQualifications;
+
+  const specializations = Array.isArray(prac.specializations)
+    ? prac.specializations
+        .map(
+          (s) => s.specialization?.display || s.specialization?.code || s.specializationCode || ''
+        )
+        .filter(Boolean)
+    : [];
+
+  const reviewedByAdminName =
+    prac.verifiedByUser?.adminProfile?.fullName ||
+    prac.verifiedByUser?.fullName ||
+    (prac.verifiedByUser || prac.verifiedByUserId ? 'Name not set' : undefined);
+
   return {
     id: prac.id,
     userId: prac.userId,
@@ -94,13 +151,15 @@ function mapPractitionerToApplication(prac: RawBackendPractitioner): Practitione
     email: prac.user?.email || '',
     phone: prac.user?.phone || '',
     pmdcNumber: prac.registrationNumber || 'Not provided',
-    specialization: prac.category || 'Not provided',
-    qualifications: prac.qualification
-      ? prac.qualification
-          .split(',')
-          .map((q) => q.trim())
-          .filter(Boolean)
-      : [],
+    category:
+      prac.categoryReference?.display ||
+      prac.category ||
+      prac.categoryReferenceCode ||
+      'Not provided',
+    specialization:
+      specializations[0] || prac.categoryReference?.display || prac.category || 'Not provided',
+    specializations,
+    qualifications,
     medicalCouncilState: prac.registrationAuthority || 'Not provided',
     clinicHospitalName: '',
     clinicAddress: '',
@@ -108,6 +167,10 @@ function mapPractitionerToApplication(prac: RawBackendPractitioner): Practitione
     status,
     submittedAt: prac.createdAt || prac.user?.createdAt || '',
     reviewedAt: prac.verifiedAt || undefined,
+    reviewedByAdminId: prac.verifiedByUserId || undefined,
+    reviewedByAdminName,
+    pmdcRegisterCheckedAt: prac.pmdcRegisterCheckedAt || undefined,
+    pmdcRegisterCheckedByUserId: prac.pmdcRegisterCheckedByUserId || undefined,
     documents: Array.isArray(prac.credentials)
       ? prac.credentials.map((c) => mapCredential(c, prac.id))
       : [],
@@ -142,6 +205,19 @@ export const verificationService = {
       return mapPractitionerToApplication(raw as RawBackendPractitioner);
     }
     return null;
+  },
+
+  async recordPmdcRegisterCheck(
+    id: string,
+    reason = 'Manually verified registration details on the public PMDC register.'
+  ): Promise<void> {
+    await apiClient(`/admin/practitioners/${encodeURIComponent(id)}/pmdc-register-check`, {
+      method: 'POST',
+      body: JSON.stringify({
+        checked: true,
+        reason: reason.trim(),
+      }),
+    });
   },
 
   async approveApplication(

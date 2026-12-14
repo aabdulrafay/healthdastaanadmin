@@ -24,7 +24,9 @@ import {
   Clock,
   Eye,
   RefreshCw,
+  ExternalLink,
 } from 'lucide-react';
+import { getErrorReferenceLabel, getUserFacingErrorMessage } from '@/lib/errorMessage';
 
 export default function VerificationPage() {
   const { user: currentAdmin } = useAuth();
@@ -44,6 +46,10 @@ export default function VerificationPage() {
   const [activeDocumentPreview, setActiveDocumentPreview] = useState<CredentialDocument | null>(
     null
   );
+  const [pmdcCheckedBox, setPmdcCheckedBox] = useState(false);
+  const [qualificationMatchedBox, setQualificationMatchedBox] = useState(false);
+  const [pmdcCheckNote, setPmdcCheckNote] = useState('');
+  const [loadingDetail, setLoadingDetail] = useState(false);
 
   // Rejection modal
   const [rejectModalOpen, setRejectModalOpen] = useState(false);
@@ -84,13 +90,48 @@ export default function VerificationPage() {
     fetchApplications();
   }, [fetchApplications]);
 
+  const openApplicationReview = async (app: PractitionerApplication) => {
+    setSelectedApp(app);
+    setActiveDocumentPreview(null);
+    setPmdcCheckedBox(Boolean(app.pmdcRegisterCheckedAt));
+    setQualificationMatchedBox(false);
+    setPmdcCheckNote('');
+    setReviewModalOpen(true);
+    setLoadingDetail(true);
+    try {
+      const detail = await verificationService.getApplicationById(app.id);
+      if (detail) {
+        setSelectedApp(detail);
+        if (detail.pmdcRegisterCheckedAt) {
+          setPmdcCheckedBox(true);
+        }
+      }
+    } catch {
+      // Keep list summary cleanly when detail endpoint fails or returns partial data
+    } finally {
+      setLoadingDetail(false);
+    }
+  };
+
   const handleApprove = async () => {
-    if (!selectedApp) return;
+    if (!selectedApp || !pmdcCheckedBox || !qualificationMatchedBox) return;
     setIsSubmittingDecision(true);
     try {
+      const checkReason =
+        pmdcCheckNote.trim().length >= 10
+          ? pmdcCheckNote.trim()
+          : `Manual PMDC public register verification for registration ${selectedApp.pmdcNumber}.`;
+
+      if (!selectedApp.pmdcRegisterCheckedAt) {
+        const authority = (selectedApp.medicalCouncilState || '').toUpperCase();
+        if (authority === 'PMDC' || authority === 'NOT PROVIDED') {
+          await verificationService.recordPmdcRegisterCheck(selectedApp.id, checkReason);
+        }
+      }
+
       const updated = await verificationService.approveApplication(
         selectedApp.id,
-        currentAdmin?.name || 'Admin',
+        currentAdmin?.name || 'Name not set',
         'Verified against PMDC active council registry.'
       );
 
@@ -102,8 +143,10 @@ export default function VerificationPage() {
         `${selectedApp.fullName} has been granted clinical practice rights.`
       );
       setReviewModalOpen(false);
-    } catch {
-      toastError('Error', 'Failed to approve application');
+    } catch (err) {
+      const ref = getErrorReferenceLabel(err);
+      const msg = getUserFacingErrorMessage(err, 'Failed to approve application');
+      toastError('Error', ref ? `${msg} (${ref})` : msg);
     } finally {
       setIsSubmittingDecision(false);
     }
@@ -310,10 +353,7 @@ export default function VerificationPage() {
                     <Button
                       variant={isPending ? 'primary' : 'outline'}
                       size="sm"
-                      onClick={() => {
-                        setSelectedApp(app);
-                        setReviewModalOpen(true);
-                      }}
+                      onClick={() => void openApplicationReview(app)}
                       rightIcon={<Eye className="w-3.5 h-3.5" />}
                     >
                       {isPending ? 'Inspect & Verify' : 'View Credentials'}
@@ -356,6 +396,7 @@ export default function VerificationPage() {
                         variant="success"
                         size="sm"
                         onClick={handleApprove}
+                        disabled={!pmdcCheckedBox || !qualificationMatchedBox || loadingDetail}
                         leftIcon={<CheckCircle2 className="w-4 h-4" />}
                         isLoading={isSubmittingDecision}
                       >
@@ -376,29 +417,46 @@ export default function VerificationPage() {
               <div className="p-4 rounded-xl bg-hd-background dark:bg-hd-surface-muted border border-hd-border dark:border-hd-border grid grid-cols-1 md:grid-cols-2 gap-4 text-hd-caption">
                 <div>
                   <p className="text-hd-text-secondary dark:text-hd-text-secondary">
-                    Medical Council Registry
+                    Medical Council Registry & Category
                   </p>
                   <p className="font-bold text-hd-primary dark:text-hd-info text-hd-body-small mt-0.5">
-                    {selectedApp.medicalCouncilState}
+                    {selectedApp.medicalCouncilState} •{' '}
+                    {selectedApp.category || selectedApp.specialization}
                   </p>
+                  <a
+                    href="https://pmdc.pk/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 mt-1 text-hd-caption font-semibold text-hd-secondary hover:underline"
+                  >
+                    <span>Search public PMDC register (opens in new tab)</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
                 </div>
                 <div>
                   <p className="text-hd-text-secondary dark:text-hd-text-secondary">
-                    Hospital / Clinical Base
+                    Registration & Clinical Review
                   </p>
-                  <p className="font-bold text-hd-text-primary dark:text-hd-text-primary text-hd-body-small mt-0.5">
-                    {selectedApp.clinicHospitalName}
+                  <p className="font-mono font-bold text-hd-text-primary dark:text-hd-text-primary text-hd-body-small mt-0.5">
+                    {selectedApp.pmdcNumber}
                   </p>
-                  <p className="text-hd-caption text-hd-text-secondary dark:text-hd-text-secondary mt-0.5">
-                    {selectedApp.clinicAddress}
-                  </p>
+                  {selectedApp.status === 'approved' && (
+                    <p className="text-hd-caption text-hd-success font-semibold mt-0.5">
+                      Approved by {selectedApp.reviewedByAdminName || 'Name not set'}
+                    </p>
+                  )}
                 </div>
 
-                <div className="md:col-span-2 pt-2 border-t border-hd-border dark:border-hd-border">
-                  <p className="text-hd-text-secondary dark:text-hd-text-secondary mb-1">
-                    Degrees & Specializations
+                <div className="md:col-span-2 pt-2 border-t border-hd-border dark:border-hd-border space-y-2">
+                  <p className="text-hd-text-secondary dark:text-hd-text-secondary">
+                    Degrees, Qualifications & Specializations
                   </p>
                   <div className="flex flex-wrap gap-1.5">
+                    {selectedApp.qualifications.length === 0 && (
+                      <span className="text-hd-caption text-hd-text-secondary">
+                        No qualifications listed
+                      </span>
+                    )}
                     {selectedApp.qualifications.map((qual, idx) => (
                       <span
                         key={idx}
@@ -407,8 +465,60 @@ export default function VerificationPage() {
                         {qual}
                       </span>
                     ))}
+                    {selectedApp.specializations?.map((spec, idx) => (
+                      <span
+                        key={`spec-${idx}`}
+                        className="px-2.5 py-1 rounded-md bg-hd-info-background dark:bg-hd-info-background/50 border border-hd-info/40 text-hd-caption font-semibold text-hd-info"
+                      >
+                        {spec}
+                      </span>
+                    ))}
                   </div>
                 </div>
+
+                {selectedApp.status === 'pending' && (
+                  <div className="md:col-span-2 p-3.5 rounded-xl bg-hd-surface dark:bg-hd-surface border border-hd-border space-y-3">
+                    <p className="text-hd-caption font-bold uppercase tracking-wider text-hd-primary dark:text-hd-info">
+                      Verification Checklist (Required before Approval)
+                    </p>
+                    <label className="flex items-start gap-2.5 cursor-pointer text-hd-body-small text-hd-text-primary">
+                      <input
+                        id="check-pmdc-register"
+                        type="checkbox"
+                        checked={pmdcCheckedBox}
+                        onChange={(e) => setPmdcCheckedBox(e.target.checked)}
+                        className="mt-1 h-4 w-4 accent-hd-secondary"
+                      />
+                      <span>PMDC number checked on the public register</span>
+                    </label>
+                    <label className="flex items-start gap-2.5 cursor-pointer text-hd-body-small text-hd-text-primary">
+                      <input
+                        id="check-cat-qual-match"
+                        type="checkbox"
+                        checked={qualificationMatchedBox}
+                        onChange={(e) => setQualificationMatchedBox(e.target.checked)}
+                        className="mt-1 h-4 w-4 accent-hd-secondary"
+                      />
+                      <span>Category and qualification match uploaded credentials</span>
+                    </label>
+                    <div className="space-y-1">
+                      <label
+                        htmlFor="pmdc-check-note"
+                        className="block text-hd-caption font-semibold text-hd-text-secondary"
+                      >
+                        Verification note (optional; min 10 chars if overridden)
+                      </label>
+                      <input
+                        id="pmdc-check-note"
+                        type="text"
+                        value={pmdcCheckNote}
+                        onChange={(e) => setPmdcCheckNote(e.target.value)}
+                        placeholder="Confirmed active PMDC status and matching credentials on register"
+                        className="w-full min-h-hd-target px-3 rounded-hd-field border border-hd-border bg-hd-surface text-hd-body-small text-hd-text-primary"
+                      />
+                    </div>
+                  </div>
+                )}
 
                 {selectedApp.notes && (
                   <div className="md:col-span-2 p-2.5 rounded-lg bg-hd-warning-background dark:bg-hd-warning-background/40 border border-hd-warning dark:border-hd-warning/50 text-hd-warning dark:text-hd-warning">

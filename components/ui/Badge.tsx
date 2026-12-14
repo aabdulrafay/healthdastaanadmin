@@ -131,6 +131,14 @@ const catalogue = {
     synced: ['success', 'Synced'],
     failed: ['danger', 'Sync failed'],
   },
+  'Payment status': {
+    pending: ['warning', 'Pending'],
+    paid: ['success', 'Paid'],
+    failed: ['danger', 'Failed'],
+    cancelled: ['neutral', 'Cancelled'],
+    refund_pending: ['warning', 'Refund pending'],
+    refunded: ['info', 'Refunded'],
+  },
 } as const;
 
 type Domain = keyof typeof catalogue;

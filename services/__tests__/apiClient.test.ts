@@ -17,9 +17,35 @@ describe('apiClient', () => {
     vi.spyOn(global, 'fetch').mockRejectedValue(new Error('Network connection failed'));
 
     await expect(apiClient('/admin/users')).rejects.toThrow(ApiError);
-    await expect(apiClient('/admin/users')).rejects.toThrow(
-      'Unable to connect to the service. Try again.'
-    );
+    await expect(apiClient('/admin/users')).rejects.toThrow(errorMessage('SERVER_UNREACHABLE'));
+  });
+
+  it('sends X-Background-Request: 1 when background option is true and emits idle event on 401 SESSION_IDLE_TIMEOUT', async () => {
+    const fetchSpy = vi
+      .spyOn(global, 'fetch')
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({ remainingSeconds: 300 }),
+      } as unknown as Response)
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 401,
+        headers: new Headers({ 'x-request-id': 'req-idle-9' }),
+        json: async () => ({ errorCode: 'SESSION_IDLE_TIMEOUT', requestId: 'req-idle-9' }),
+      } as unknown as Response);
+
+    const listener = vi.fn();
+    window.addEventListener('hd:admin-session-expired', listener);
+
+    await apiClient('/auth/session', { background: true });
+    const reqInit = fetchSpy.mock.calls[0][1] as RequestInit;
+    expect((reqInit.headers as Headers).get('X-Background-Request')).toBe('1');
+
+    await expect(apiClient('/admin/admins')).rejects.toThrow(errorMessage('SESSION_IDLE_TIMEOUT'));
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    window.removeEventListener('hd:admin-session-expired', listener);
   });
 
   it('normalizes HTTP 400/500 responses with status and a catalogued message', async () => {

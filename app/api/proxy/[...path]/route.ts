@@ -15,18 +15,49 @@ function setMfaCookie(response: NextResponse, token: string) {
   });
 }
 
-function safeError(response: Response, body: Record<string, unknown> | null) {
+function safeError(response: Response, body: Record<string, unknown> | null, requestId?: string) {
   const retryAfter = response.headers.get('retry-after');
   const seconds =
     typeof body?.retryAfterSeconds === 'number' ? body.retryAfterSeconds : Number(retryAfter);
+  const resolvedRequestId =
+    (typeof body?.requestId === 'string' && body.requestId) ||
+    response.headers.get('x-request-id') ||
+    requestId;
+  const field = typeof body?.field === 'string' ? body.field : undefined;
+  const feature = typeof body?.feature === 'string' ? body.feature : undefined;
+  const missingFields = Array.isArray(body?.missingFields)
+    ? body.missingFields.filter((v): v is string => typeof v === 'string')
+    : undefined;
+  const errors = Array.isArray(body?.errors)
+    ? body.errors
+        .filter(
+          (item): item is { field?: unknown; errorCode?: unknown } =>
+            typeof item === 'object' && item !== null
+        )
+        .map((item) => ({
+          field: typeof item.field === 'string' ? item.field : '',
+          errorCode: typeof item.errorCode === 'string' ? item.errorCode : 'BAD_REQUEST',
+        }))
+        .filter((item) => item.field.length > 0)
+    : undefined;
+  const statusCode = response.ok ? 502 : response.status;
   return NextResponse.json(
     {
+      statusCode,
       errorCode: typeof body?.errorCode === 'string' ? body.errorCode : 'HTTP_' + response.status,
+      ...(resolvedRequestId ? { requestId: resolvedRequestId } : {}),
+      ...(field ? { field } : {}),
+      ...(feature ? { feature } : {}),
+      ...(missingFields && missingFields.length > 0 ? { missingFields } : {}),
+      ...(errors && errors.length > 0 ? { errors } : {}),
       ...(Number.isFinite(seconds) && seconds > 0 ? { retryAfterSeconds: seconds } : {}),
     },
     {
-      status: response.ok ? 502 : response.status,
-      headers: retryAfter ? { 'Retry-After': retryAfter } : undefined,
+      status: statusCode,
+      headers: {
+        ...(retryAfter ? { 'Retry-After': retryAfter } : {}),
+        ...(resolvedRequestId ? { 'X-Request-Id': resolvedRequestId } : {}),
+      },
     }
   );
 }
@@ -146,27 +177,43 @@ function verifyCsrf(req: NextRequest): NextResponse | null {
   return null;
 }
 
-async function rotateWithBackend(
-  refreshToken: string
-): Promise<{ accessToken: string; refreshToken: string } | null> {
+type RotateResult =
+  { ok: true; accessToken: string; refreshToken: string } | { ok: false; errorCode?: string };
+
+async function rotateWithBackend(refreshToken: string, requestId?: string): Promise<RotateResult> {
   const baseUrl = getBackendBaseUrl();
   try {
     const res = await fetch(`${baseUrl}/auth/refresh`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        'X-Background-Request': '1',
+        ...(requestId ? { 'X-Request-Id': requestId } : {}),
+      },
       body: JSON.stringify({ refreshToken }),
       cache: 'no-store',
+      redirect: 'error',
     });
-    if (!res.ok) return null;
-    const data = (await res.json()) as { accessToken?: string; refreshToken?: string };
-    if (!data.accessToken || !data.refreshToken) return null;
+    const data = (await res.json().catch(() => null)) as {
+      accessToken?: string;
+      refreshToken?: string;
+      errorCode?: string;
+    } | null;
+    if (!res.ok) {
+      return {
+        ok: false,
+        errorCode: typeof data?.errorCode === 'string' ? data.errorCode : undefined,
+      };
+    }
+    if (!data?.accessToken || !data?.refreshToken) return { ok: false };
     const claims = JSON.parse(
       Buffer.from(data.accessToken.split('.')[1], 'base64url').toString('utf8')
     );
-    if (claims.mfaVerified !== true) return null;
-    return { accessToken: data.accessToken, refreshToken: data.refreshToken };
+    if (claims.mfaVerified !== true) return { ok: false };
+    return { ok: true, accessToken: data.accessToken, refreshToken: data.refreshToken };
   } catch {
-    return null;
+    return { ok: false };
   }
 }
 
@@ -295,19 +342,24 @@ async function handleProxy(req: NextRequest, context: { params: Promise<{ path: 
 
   // Special BFF Auth Handling: Refresh
   if (match.subPath === '/auth/refresh' && req.method.toUpperCase() === 'POST') {
+    const reqId = req.headers.get('x-request-id') || crypto.randomUUID();
     const refreshToken = req.cookies.get(REFRESH_COOKIE)?.value;
     if (!refreshToken) {
       const res = NextResponse.json(
-        { statusCode: 401, message: 'Session expired.' },
+        { statusCode: 401, errorCode: 'SESSION_EXPIRED', requestId: reqId },
         { status: 401 }
       );
       clearAdminCookies(res);
       return applyNoStore(res);
     }
-    const rotated = await rotateWithBackend(refreshToken);
-    if (!rotated) {
+    const rotated = await rotateWithBackend(refreshToken, reqId);
+    if (!rotated.ok) {
       const res = NextResponse.json(
-        { statusCode: 401, message: 'Session expired.' },
+        {
+          statusCode: 401,
+          errorCode: rotated.errorCode || 'SESSION_EXPIRED',
+          requestId: reqId,
+        },
         { status: 401 }
       );
       clearAdminCookies(res);
@@ -340,18 +392,36 @@ async function handleProxy(req: NextRequest, context: { params: Promise<{ path: 
   }
 
   // Authenticated Proxy Routes
+  const reqId = req.headers.get('x-request-id') || crypto.randomUUID();
+  const isBackground = req.headers.get('x-background-request') === '1';
   let accessToken = req.cookies.get(ACCESS_COOKIE)?.value;
   const refreshToken = req.cookies.get(REFRESH_COOKIE)?.value;
   let rotated: { accessToken: string; refreshToken: string } | null = null;
 
   if (match.requiresAuth && !accessToken && refreshToken) {
-    rotated = await rotateWithBackend(refreshToken);
-    accessToken = rotated?.accessToken;
+    const rotateRes = await rotateWithBackend(refreshToken, reqId);
+    if (rotateRes.ok) {
+      rotated = { accessToken: rotateRes.accessToken, refreshToken: rotateRes.refreshToken };
+      accessToken = rotateRes.accessToken;
+    } else if (
+      rotateRes.errorCode === 'SESSION_IDLE_TIMEOUT' ||
+      rotateRes.errorCode === 'SESSION_EXPIRED'
+    ) {
+      const expiredRes = NextResponse.json(
+        { statusCode: 401, errorCode: rotateRes.errorCode, requestId: reqId },
+        { status: 401 }
+      );
+      clearAdminCookies(expiredRes);
+      return applyNoStore(expiredRes);
+    }
   }
 
   if (match.requiresAuth && !accessToken) {
     return applyNoStore(
-      NextResponse.json({ statusCode: 401, message: 'Authentication required.' }, { status: 401 })
+      NextResponse.json(
+        { statusCode: 401, errorCode: 'UNAUTHORIZED', requestId: reqId },
+        { status: 401 }
+      )
     );
   }
 
@@ -361,7 +431,11 @@ async function handleProxy(req: NextRequest, context: { params: Promise<{ path: 
   const buildHeaders = (token?: string): Record<string, string> => {
     const h: Record<string, string> = {
       Accept: req.headers.get('accept') || 'application/json',
+      'X-Request-Id': reqId,
     };
+    if (isBackground) {
+      h['X-Background-Request'] = '1';
+    }
     if (hasBody && rawBody) {
       h['Content-Type'] = req.headers.get('content-type') || 'application/json';
     }
@@ -380,15 +454,24 @@ async function handleProxy(req: NextRequest, context: { params: Promise<{ path: 
       redirect: 'error',
     });
 
+    let errJson: Record<string, unknown> | null = !backendRes.ok
+      ? await backendRes.json().catch(() => null)
+      : null;
+    const upstreamErrCode = typeof errJson?.errorCode === 'string' ? errJson.errorCode : undefined;
+    const isIdleOrExpired =
+      upstreamErrCode === 'SESSION_IDLE_TIMEOUT' || upstreamErrCode === 'SESSION_EXPIRED';
+
     if (
       match.requiresAuth &&
       backendRes.status === 401 &&
+      !isIdleOrExpired &&
       refreshToken &&
       !rotated &&
       match.subPath !== '/auth/mfa/recovery-codes/regenerate'
     ) {
-      rotated = await rotateWithBackend(refreshToken);
-      if (rotated) {
+      const rotateRes = await rotateWithBackend(refreshToken, reqId);
+      if (rotateRes.ok) {
+        rotated = { accessToken: rotateRes.accessToken, refreshToken: rotateRes.refreshToken };
         backendRes = await fetch(targetUrl, {
           method: req.method,
           headers: buildHeaders(rotated.accessToken),
@@ -396,21 +479,34 @@ async function handleProxy(req: NextRequest, context: { params: Promise<{ path: 
           cache: 'no-store',
           redirect: 'error',
         });
+        errJson = !backendRes.ok ? await backendRes.json().catch(() => null) : null;
+      } else if (
+        rotateRes.errorCode === 'SESSION_IDLE_TIMEOUT' ||
+        rotateRes.errorCode === 'SESSION_EXPIRED'
+      ) {
+        const expiredRes = NextResponse.json(
+          { statusCode: 401, errorCode: rotateRes.errorCode, requestId: reqId },
+          { status: 401 }
+        );
+        clearAdminCookies(expiredRes);
+        return applyNoStore(expiredRes);
       }
     }
 
     if (!backendRes.ok && match.subPath === '/auth/mfa/recovery-codes/regenerate') {
-      return applyNoStore(safeError(backendRes, await backendRes.json().catch(() => null)));
+      return applyNoStore(safeError(backendRes, errJson, reqId));
     }
     const contentType = backendRes.headers.get('content-type') || 'application/json';
+    const upstreamReqId = backendRes.headers.get('x-request-id') || reqId;
     const response = !backendRes.ok
-      ? safeError(backendRes, await backendRes.json().catch(() => null))
+      ? safeError(backendRes, errJson, reqId)
       : new NextResponse(
           backendRes.status === 204 || backendRes.status === 205 ? null : backendRes.body,
           {
             status: backendRes.status,
             headers: {
               'Content-Type': contentType,
+              ...(upstreamReqId ? { 'X-Request-Id': upstreamReqId } : {}),
               ...(backendRes.headers.get('content-disposition')
                 ? { 'Content-Disposition': backendRes.headers.get('content-disposition')! }
                 : {}),
@@ -432,7 +528,7 @@ async function handleProxy(req: NextRequest, context: { params: Promise<{ path: 
   } catch {
     return applyNoStore(
       NextResponse.json(
-        { statusCode: 502, message: 'Unable to reach backend service.' },
+        { statusCode: 502, errorCode: 'SERVER_UNREACHABLE', requestId: reqId },
         { status: 502 }
       )
     );

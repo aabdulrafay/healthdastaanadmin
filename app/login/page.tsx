@@ -10,7 +10,8 @@ import { Button } from '@/components/ui/Button';
 import { PageHeader, ErrorState } from '@/components/ui/States';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { authService } from '@/services/authService';
-import { ApiError, apiClient } from '@/services/apiClient';
+import { ApiError, apiClient, resetAdminSessionLock } from '@/services/apiClient';
+import { getErrorReferenceLabel, getUserFacingErrorMessage } from '@/lib/errorMessage';
 
 type Phase = 'password' | 'setup' | 'verify' | 'challenge' | 'codes';
 
@@ -26,7 +27,19 @@ export default function LoginPage() {
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [errorRef, setErrorRef] = useState<string | null>(null);
+  const [sessionNotice, setSessionNotice] = useState('');
   const [delay, setDelay] = useState(0);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('reason') === 'idle') {
+      setSessionNotice('You were signed out after 15 minutes without activity');
+    } else if (params.get('expired') === '1') {
+      setSessionNotice('Your session has ended. Sign in again to continue.');
+    }
+  }, []);
 
   useEffect(() => {
     if (!delay) return;
@@ -52,6 +65,8 @@ export default function LoginPage() {
     if (busy || delay) return;
     setBusy(true);
     setError('');
+    setErrorRef(null);
+    setSessionNotice('');
     try {
       if (phase === 'password') {
         const result = await authService.beginLogin({ email, password });
@@ -70,6 +85,7 @@ export default function LoginPage() {
           phase === 'verify' ? '/auth/mfa/setup/verify' : '/auth/mfa/challenge',
           recovery ? { recoveryCode: factor.trim() } : { code: factor.trim() }
         );
+        resetAdminSessionLock();
         setFactor('');
         setQr('');
         setKey('');
@@ -81,7 +97,17 @@ export default function LoginPage() {
         }
       }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Sign-in could not be completed.');
+      if (cause instanceof ApiError) {
+        setError(
+          cause.errorCode
+            ? getUserFacingErrorMessage(cause)
+            : cause.message || getUserFacingErrorMessage(cause)
+        );
+        setErrorRef(getErrorReferenceLabel(cause));
+      } else {
+        setError(getUserFacingErrorMessage(cause, 'Sign-in could not be completed.'));
+        setErrorRef(null);
+      }
       if (cause instanceof ApiError && cause.status === 429) {
         const details = cause.data as { retryAfterSeconds?: number } | undefined;
         if (typeof details?.retryAfterSeconds === 'number')
@@ -113,7 +139,22 @@ export default function LoginPage() {
           <PageHeader title="HealthDastaan Administration" action={<ThemeToggle />} />
         </div>
       </div>
-      {error && <ErrorState>{error}</ErrorState>}
+      {sessionNotice && !error && (
+        <div
+          role="status"
+          className="rounded-hd-field border border-hd-border bg-hd-surface-muted p-hd-12 text-hd-body-small text-hd-text-primary font-medium"
+        >
+          {sessionNotice}
+        </div>
+      )}
+      {error && (
+        <ErrorState>
+          <>
+            <span className="block">{error}</span>
+            {errorRef && <span className="block text-hd-caption opacity-90">{errorRef}</span>}
+          </>
+        </ErrorState>
+      )}
       {delay > 0 && <p role="status">Try again in {delay} seconds.</p>}
       {phase === 'codes' ? (
         <section className="space-y-4" aria-labelledby="recovery-title">

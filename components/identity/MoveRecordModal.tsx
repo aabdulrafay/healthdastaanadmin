@@ -10,6 +10,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { identityService } from '@/services/identityService';
 import { MovableClinicalResourceType, MovableClinicalRecord } from '@/types/identity';
 import { useToast } from '@/hooks/useToast';
+import { getErrorReferenceLabel, getUserFacingErrorMessage } from '@/lib/errorMessage';
 import { FolderSync, Layers, FileText, AlertCircle, Loader2, CheckCircle2 } from 'lucide-react';
 import { PatientSearchSelect } from './PatientSearchSelect';
 import { User } from '@/types/user';
@@ -176,8 +177,9 @@ export function MoveRecordModal({
       onSuccess();
       onClose();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to reassign clinical record';
-      toastError('Reassignment Error', msg);
+      const ref = getErrorReferenceLabel(err);
+      const msg = getUserFacingErrorMessage(err, 'Failed to reassign clinical record');
+      toastError('Reassignment Error', ref ? `${msg} (${ref})` : msg);
     } finally {
       setIsSubmitting(false);
     }
@@ -385,7 +387,7 @@ export function MoveRecordModal({
               Clinical Justification & Error Origin <span className="text-hd-danger">*</span>
             </label>
             <textarea
-              className="w-full px-3.5 py-2.5 rounded-xl text-hd-body-small border border-hd-border dark:border-hd-border bg-hd-surface dark:bg-hd-surface text-hd-text-secondary dark:text-hd-text-secondary focus:outline-hidden focus:ring-4 focus:ring-hd-secondary/15 focus:border-hd-secondary"
+              className="w-full px-3.5 py-2.5 rounded-xl text-hd-body-small border border-hd-border dark:border-hd-border bg-hd-surface dark:bg-hd-surface text-hd-text-primary dark:text-hd-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hd-focus-ring focus:border-hd-secondary"
               rows={3}
               placeholder="e.g. Blood panel erroneously filed under patient's brother during emergency ward intake. Confirmed with attending physician..."
               value={reason}

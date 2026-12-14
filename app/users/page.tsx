@@ -396,12 +396,13 @@ export default function UserManagementPage() {
                             <Button
                               variant="ghost"
                               size="sm"
-                              className="h-8 px-2 text-hd-primary dark:text-hd-info hover:bg-hd-surface-muted dark:hover:bg-hd-surface/10"
+                              className="px-2 text-hd-primary dark:text-hd-info hover:bg-hd-surface-muted dark:hover:bg-hd-surface/10"
                               onClick={() => {
                                 setSelectedUser(user);
                                 setDetailsModalOpen(true);
                               }}
                               title="View Full Profile"
+                              aria-label={`View profile for ${user.fullName}`}
                             >
                               <Eye className="w-4 h-4" />
                             </Button>
@@ -411,9 +412,10 @@ export default function UserManagementPage() {
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                className="h-8 px-2 text-hd-warning dark:text-hd-warning hover:bg-hd-warning-background dark:hover:bg-hd-warning-background/40"
+                                className="px-2 text-hd-warning dark:text-hd-warning hover:bg-hd-warning-background dark:hover:bg-hd-warning-background/40"
                                 onClick={() => handleOpenAction('revoke_sessions', user)}
                                 title="Revoke All Active Sessions"
+                                aria-label={`Revoke active sessions for ${user.fullName}`}
                               >
                                 <KeyRound className="w-4 h-4" />
                               </Button>
@@ -424,9 +426,10 @@ export default function UserManagementPage() {
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                className="h-8 px-2 text-hd-success dark:text-hd-success hover:bg-hd-success-background dark:hover:bg-hd-success-background/40"
+                                className="px-2 text-hd-success dark:text-hd-success hover:bg-hd-success-background dark:hover:bg-hd-success-background/40"
                                 onClick={() => handleOpenAction('activate', user)}
                                 title="Restore User to Active Standing"
+                                aria-label={`Activate ${user.fullName}`}
                               >
                                 <CheckCircle className="w-4 h-4" />
                               </Button>
@@ -435,18 +438,20 @@ export default function UserManagementPage() {
                                 <Button
                                   variant="ghost"
                                   size="sm"
-                                  className="h-8 px-2 text-hd-warning dark:text-hd-warning hover:bg-hd-warning-background dark:hover:bg-hd-warning-background/40"
+                                  className="px-2 text-hd-warning dark:text-hd-warning hover:bg-hd-warning-background dark:hover:bg-hd-warning-background/40"
                                   onClick={() => handleOpenAction('suspend', user)}
                                   title="Suspend User Profile"
+                                  aria-label={`Suspend ${user.fullName}`}
                                 >
                                   <Clock className="w-4 h-4" />
                                 </Button>
                                 <Button
                                   variant="ghost"
                                   size="sm"
-                                  className="h-8 px-2 text-hd-danger hover:bg-hd-danger-background"
+                                  className="px-2 text-hd-danger hover:bg-hd-danger-background"
                                   onClick={() => handleOpenAction('block', user)}
                                   title="Block User Permanently"
+                                  aria-label={`Block ${user.fullName}`}
                                 >
                                   <Ban className="w-4 h-4" />
                                 </Button>

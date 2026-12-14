@@ -28,7 +28,9 @@ export interface PractitionerApplication {
   email: string;
   phone: string;
   pmdcNumber: string;
+  category?: string;
   specialization: string;
+  specializations?: string[];
   subSpecialization?: string;
   qualifications: string[];
   medicalCouncilState: string;
@@ -40,6 +42,8 @@ export interface PractitionerApplication {
   reviewedAt?: string;
   reviewedByAdminId?: string;
   reviewedByAdminName?: string;
+  pmdcRegisterCheckedAt?: string;
+  pmdcRegisterCheckedByUserId?: string;
   rejectionReason?: string;
   rejectionCategory?:
     'invalid_pmdc' | 'expired_credentials' | 'name_mismatch' | 'forged_document' | 'other';

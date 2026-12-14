@@ -23,12 +23,13 @@ export function SearchInput({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full h-10 pl-10 pr-9 text-hd-body-small text-hd-text-primary dark:text-hd-text-primary bg-hd-surface-muted/70 dark:bg-hd-surface hover:bg-hd-surface-muted dark:hover:bg-hd-surface-muted focus:bg-hd-surface dark:focus:bg-hd-surface rounded-xl border border-hd-border dark:border-hd-border placeholder:text-hd-text-secondary dark:placeholder:text-hd-text-secondary shadow-xs focus:outline-none focus:border-hd-secondary dark:focus:border-hd-secondary focus:ring-4 focus:ring-hd-secondary/15 dark:focus:ring-hd-secondary/20 transition-all duration-200 ease-out"
+        className="w-full min-h-hd-target pl-10 pr-10 text-hd-body-small text-hd-text-primary dark:text-hd-text-primary bg-hd-surface-muted/70 dark:bg-hd-surface hover:bg-hd-surface-muted dark:hover:bg-hd-surface-muted focus:bg-hd-surface dark:focus:bg-hd-surface rounded-xl border border-hd-border dark:border-hd-border placeholder:text-hd-text-secondary dark:placeholder:text-hd-text-secondary shadow-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hd-focus-ring focus:border-hd-secondary dark:focus:border-hd-secondary transition-all duration-200 ease-out"
       />
       {value && (
         <button
+          type="button"
           onClick={() => onChange('')}
-          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-hd-text-secondary dark:text-hd-text-secondary hover:text-hd-text-secondary dark:hover:text-hd-primary-foreground p-1 rounded-md transition-colors"
+          className="absolute right-1.5 top-1/2 -translate-y-1/2 min-h-hd-target min-w-hd-target flex items-center justify-center text-hd-text-secondary dark:text-hd-text-secondary hover:text-hd-primary dark:hover:text-hd-primary-foreground rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hd-focus-ring transition-colors"
           aria-label="Clear search"
         >
           <X className="w-3.5 h-3.5" />

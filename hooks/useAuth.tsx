@@ -11,6 +11,7 @@ import React, {
 import { useRouter } from 'next/navigation';
 import { AdminRole, AdminUser } from '@/types/auth';
 import { authService } from '@/services/authService';
+import { resetAdminSessionLock } from '@/services/apiClient';
 import { ROLE_CONFIGS } from '@/lib/constants';
 
 interface AuthContextType {
@@ -18,6 +19,8 @@ interface AuthContextType {
   isAuthenticated: boolean;
   isLoading: boolean;
   logout: () => Promise<void>;
+  forceLocalClearAndRedirect?: (destination: string) => Promise<void>;
+  refreshUser?: () => Promise<void>;
   hasRole: (role: AdminRole) => boolean;
   canAccessRoute: (pathname: string) => boolean;
   isSuperAdmin: boolean;
@@ -33,6 +36,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const initAuth = useCallback(async () => {
     try {
       const liveUser = await authService.getCurrentUser();
+      if (liveUser) {
+        resetAdminSessionLock();
+      }
       setUser(liveUser);
     } catch {
       setUser(null);
@@ -44,6 +50,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     void initAuth();
   }, [initAuth]);
+
+  const refreshUser = useCallback(async () => {
+    const liveUser = await authService.getCurrentUser();
+    if (liveUser) {
+      setUser(liveUser);
+    }
+  }, []);
+
+  const forceLocalClearAndRedirect = useCallback(async (destination: string) => {
+    try {
+      await authService.logout();
+    } finally {
+      setUser(null);
+      if (typeof window !== 'undefined') {
+        window.location.replace(destination);
+      }
+    }
+  }, []);
 
   const logout = async () => {
     setIsLoading(true);
@@ -86,8 +110,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       }
 
-      // Root path '/' is accessible to all admins
-      if (routePath === '/' || routePath === '/security') return true;
+      // Root path '/', '/security', '/account', and '/categories' are accessible to all admins
+      if (
+        routePath === '/' ||
+        routePath === '/security' ||
+        routePath === '/account' ||
+        routePath === '/categories'
+      ) {
+        return true;
+      }
 
       return false;
     },
@@ -103,6 +134,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isAuthenticated: !!user,
         isLoading,
         logout,
+        forceLocalClearAndRedirect,
+        refreshUser,
         hasRole,
         canAccessRoute,
         isSuperAdmin,

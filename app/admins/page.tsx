@@ -18,7 +18,18 @@ import { adminService } from '@/services/adminService';
 import { AdminAccount, CreateAdminPayload } from '@/types/admin';
 import { AdminRole } from '@/types/auth';
 import { formatTimeAgo, getInitials } from '@/lib/utils';
-import { UserPlus, Shield, CheckCircle, XCircle, RefreshCw } from 'lucide-react';
+import {
+  normalizePersonName,
+  validateAdminPassword,
+  validateEmailAddress,
+  validatePersonName,
+} from '@/lib/validationRules';
+import {
+  extractFieldErrors,
+  getErrorReferenceLabel,
+  getUserFacingErrorMessage,
+} from '@/lib/errorMessage';
+import { UserPlus, Shield, CheckCircle, XCircle, RefreshCw, KeyRound } from 'lucide-react';
 
 export default function AdminManagementPage() {
   const { user: currentAdmin } = useAuth();
@@ -41,6 +52,11 @@ export default function AdminManagementPage() {
     phoneNumber: '',
   });
   const [isSubmittingCreate, setIsSubmittingCreate] = useState(false);
+  const [createErrors, setCreateErrors] = useState<Record<string, string>>({});
+
+  // Revoke admin sessions dialog
+  const [revokeTarget, setRevokeTarget] = useState<AdminAccount | null>(null);
+  const [isRevokingSessions, setIsRevokingSessions] = useState(false);
 
   // Deactivate / Activate Dialog
   const [statusDialog, setStatusDialog] = useState<{
@@ -95,31 +111,28 @@ export default function AdminManagementPage() {
     setNewAdminForm((prev) => ({ ...prev, temporaryPassword: res }));
   };
 
-  const handleCreateAdmin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const adminFullName = (newAdminForm.fullName || newAdminForm.name || '').trim();
-    if (!adminFullName || !newAdminForm.email.trim()) {
-      toastError('Required Fields', 'Please complete the admin full name and work email.');
-      return;
-    }
+  const handleCreateAdmin = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    const rawName = newAdminForm.fullName || newAdminForm.name || '';
+    const adminFullName = normalizePersonName(rawName);
+    const errors: Record<string, string> = {};
+
+    const nameErr = validatePersonName(adminFullName);
+    if (nameErr) errors.fullName = nameErr;
+
+    const emailErr = validateEmailAddress(newAdminForm.email);
+    if (emailErr) errors.email = emailErr;
 
     const pwd = (newAdminForm.temporaryPassword || '').trim();
-    if (!pwd) {
-      toastError('Required Fields', 'Please enter or generate a temporary password.');
-      return;
-    }
+    const pwdErr = validateAdminPassword(pwd);
+    if (pwdErr) errors.temporaryPassword = pwdErr;
 
-    const hasUpper = /[A-Z]/.test(pwd);
-    const hasLower = /[a-z]/.test(pwd);
-    const hasDigit = /[0-9]/.test(pwd);
-    const hasSpecial = /[^A-Za-z0-9]/.test(pwd);
-    if (pwd.length < 8 || !hasUpper || !hasLower || !hasDigit || !hasSpecial) {
-      toastError(
-        'Weak Password',
-        'Password must be at least 8 characters long and contain uppercase, lowercase, a number, and a special character (e.g. AdminSecure2026!).'
-      );
+    if (Object.keys(errors).length > 0) {
+      setCreateErrors(errors);
+      toastError('Validation failed', Object.values(errors)[0]);
       return;
     }
+    setCreateErrors({});
 
     setIsSubmittingCreate(true);
     try {
@@ -129,7 +142,7 @@ export default function AdminManagementPage() {
           fullName: adminFullName,
           name: adminFullName,
         },
-        currentAdmin?.name || 'Super Admin'
+        currentAdmin?.name || 'Name not set'
       );
 
       setAdmins((prev) => [...prev, created]);
@@ -151,10 +164,34 @@ export default function AdminManagementPage() {
         phoneNumber: '',
       });
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Could not create new administrator';
-      toastError('Creation Failed', msg);
+      const apiFields = extractFieldErrors(err);
+      if (Object.keys(apiFields).length > 0) {
+        setCreateErrors(apiFields);
+      }
+      const ref = getErrorReferenceLabel(err);
+      const msg = getUserFacingErrorMessage(err, 'Could not create new administrator');
+      toastError('Creation Failed', ref ? `${msg} (${ref})` : msg);
     } finally {
       setIsSubmittingCreate(false);
+    }
+  };
+
+  const handleConfirmRevokeSessions = async (reason: string) => {
+    if (!revokeTarget) return;
+    setIsRevokingSessions(true);
+    try {
+      const res = await adminService.revokeAdminSessions(revokeTarget.id, reason);
+      success(
+        'Admin sessions revoked',
+        `Signed out ${res.revokedCount ?? 0} active session(s) for ${revokeTarget.name}.`
+      );
+      setRevokeTarget(null);
+    } catch (err) {
+      const ref = getErrorReferenceLabel(err);
+      const msg = getUserFacingErrorMessage(err);
+      toastError('Revocation Failed', ref ? `${msg} (${ref})` : msg);
+    } finally {
+      setIsRevokingSessions(false);
     }
   };
 
@@ -340,47 +377,59 @@ export default function AdminManagementPage() {
 
                           {/* Actions */}
                           <td className="py-3.5 px-5 text-right">
-                            {isSuper ? (
-                              <span className="text-hd-caption text-hd-text-secondary dark:text-hd-text-secondary italic">
-                                Protected
-                              </span>
-                            ) : (
-                              <div className="flex items-center justify-end gap-1.5">
-                                {isDeactivated ? (
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    className="h-8 px-2 text-hd-success dark:text-hd-success hover:bg-hd-success-background dark:hover:bg-hd-success-background/40"
-                                    onClick={() =>
-                                      setStatusDialog({
-                                        isOpen: true,
-                                        admin: adm,
-                                        targetStatus: 'active',
-                                      })
-                                    }
-                                    title="Reactivate Administrator"
-                                  >
-                                    <CheckCircle className="w-4 h-4" />
-                                  </Button>
-                                ) : (
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    className="h-8 px-2 text-hd-danger dark:text-hd-danger hover:bg-hd-danger-background dark:hover:bg-hd-danger-background/40"
-                                    onClick={() =>
-                                      setStatusDialog({
-                                        isOpen: true,
-                                        admin: adm,
-                                        targetStatus: 'deactivated',
-                                      })
-                                    }
-                                    title="Deactivate Administrator"
-                                  >
-                                    <XCircle className="w-4 h-4" />
-                                  </Button>
-                                )}
-                              </div>
-                            )}
+                            <div className="flex items-center justify-end gap-1.5">
+                              {adm.id !== currentAdmin?.id && (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="px-2 text-hd-warning hover:bg-hd-warning-background/60"
+                                  onClick={() => setRevokeTarget(adm)}
+                                  title="Sign out admin sessions"
+                                  aria-label={`Sign out sessions for ${adm.name}`}
+                                >
+                                  <KeyRound className="w-4 h-4" />
+                                </Button>
+                              )}
+                              {isSuper ? (
+                                <span className="text-hd-caption text-hd-text-secondary dark:text-hd-text-secondary italic">
+                                  Protected
+                                </span>
+                              ) : isDeactivated ? (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="px-2 text-hd-success dark:text-hd-success hover:bg-hd-success-background dark:hover:bg-hd-success-background/40"
+                                  onClick={() =>
+                                    setStatusDialog({
+                                      isOpen: true,
+                                      admin: adm,
+                                      targetStatus: 'active',
+                                    })
+                                  }
+                                  title="Reactivate Administrator"
+                                  aria-label={`Reactivate ${adm.name}`}
+                                >
+                                  <CheckCircle className="w-4 h-4" />
+                                </Button>
+                              ) : (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="px-2 text-hd-danger dark:text-hd-danger hover:bg-hd-danger-background dark:hover:bg-hd-danger-background/40"
+                                  onClick={() =>
+                                    setStatusDialog({
+                                      isOpen: true,
+                                      admin: adm,
+                                      targetStatus: 'deactivated',
+                                    })
+                                  }
+                                  title="Deactivate Administrator"
+                                  aria-label={`Deactivate ${adm.name}`}
+                                >
+                                  <XCircle className="w-4 h-4" />
+                                </Button>
+                              )}
+                            </div>
                           </td>
                         </tr>
                       );
@@ -419,27 +468,39 @@ export default function AdminManagementPage() {
               </>
             }
           >
-            <form onSubmit={handleCreateAdmin} className="space-y-4">
+            <form onSubmit={handleCreateAdmin} className="space-y-4" noValidate>
               <Input
+                id="create-admin-fullName"
                 label="Full Name"
                 placeholder="e.g. Dr. Haris Farooq"
                 value={newAdminForm.fullName || newAdminForm.name || ''}
-                onChange={(e) =>
+                error={createErrors.fullName}
+                onChange={(e) => {
                   setNewAdminForm({
                     ...newAdminForm,
                     fullName: e.target.value,
                     name: e.target.value,
-                  })
-                }
+                  });
+                  if (createErrors.fullName) {
+                    setCreateErrors((prev) => ({ ...prev, fullName: '' }));
+                  }
+                }}
                 required
               />
 
               <Input
+                id="create-admin-email"
                 label="Official Work Email"
                 type="email"
                 placeholder="e.g. haris.verification@healthdastaan.com"
                 value={newAdminForm.email}
-                onChange={(e) => setNewAdminForm({ ...newAdminForm, email: e.target.value })}
+                error={createErrors.email}
+                onChange={(e) => {
+                  setNewAdminForm({ ...newAdminForm, email: e.target.value });
+                  if (createErrors.email) {
+                    setCreateErrors((prev) => ({ ...prev, email: '' }));
+                  }
+                }}
                 required
               />
 
@@ -488,11 +549,16 @@ export default function AdminManagementPage() {
                   </button>
                 </div>
                 <Input
+                  id="create-admin-password"
                   value={newAdminForm.temporaryPassword}
                   placeholder="e.g. AdminSecure2026!"
-                  onChange={(e) =>
-                    setNewAdminForm({ ...newAdminForm, temporaryPassword: e.target.value })
-                  }
+                  error={createErrors.temporaryPassword}
+                  onChange={(e) => {
+                    setNewAdminForm({ ...newAdminForm, temporaryPassword: e.target.value });
+                    if (createErrors.temporaryPassword) {
+                      setCreateErrors((prev) => ({ ...prev, temporaryPassword: '' }));
+                    }
+                  }}
                   helperText="Must be 8+ chars with uppercase, lowercase, number, and symbol."
                   required
                 />
@@ -525,6 +591,23 @@ export default function AdminManagementPage() {
               }
               requireReason={statusDialog.targetStatus === 'deactivated'}
               reasonPlaceholder="Mandatory reason for deactivation (e.g. Department transfer, offboarding)..."
+            />
+          )}
+
+          {revokeTarget && (
+            <ConfirmDialog
+              isOpen={!!revokeTarget}
+              onClose={() => setRevokeTarget(null)}
+              onConfirm={handleConfirmRevokeSessions}
+              isLoading={isRevokingSessions}
+              type="danger"
+              title={`Sign Out Sessions: ${revokeTarget.name}`}
+              description={`Revoke all active sessions for ${revokeTarget.name} (${revokeTarget.email})? They must sign in with MFA again.`}
+              confirmLabel="Revoke All Sessions"
+              requireReason
+              reasonMinLength={1}
+              reasonMaxLength={500}
+              reasonPlaceholder="Enter mandatory operational or security reason..."
             />
           )}
         </div>
