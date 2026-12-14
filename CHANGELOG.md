@@ -1,6 +1,14 @@
-> Status: Current | Last updated: 2026-12-13
+> Status: Current | Last updated: 2026-12-14
 
 # Admin changelog
+
+## 2026-12-14
+
+- Added 15-minute server-enforced idle session warning modal (`IdleSessionModal`), `useIdleTimeout` hook, cross-tab `BroadcastChannel` sign-out synchronization, `/login?reason=idle` banner, and `X-Background-Request: 1` forwarding on background polls and token refresh.
+- Added `/account` for editing own display name (`PATCH /v1/admin/me/name`) and managing active sessions, plus super-admin session revocation (`POST /v1/admin/admins/:id/sessions/revoke`).
+- Enforced `personName` rules in Admin creation and mapped legacy unset admin/audit names to `Name not set`.
+- Added manual public PMDC register checklist (`POST /v1/admin/practitioners/:id/pmdc-register-check`) gating practitioner approval on `/verification`, `/change-requests` queue and approve/reject workflow, `/categories` capability management (`super_admin` edit only), read-only `/payments` ledger (`super_admin`, `support_admin`, `compliance_admin`), and bilingual `FEATURE_DISABLED` impact preview on `/feature-flags`.
+- Synced bilingual English/Urdu error catalogues (`messages/en.json`, `messages/ur.json`), 15-second client request timeouts, `requestId` error references, `U-26` dialog focus trap and safe `Cancel` focus, `U-09` `44px` control targets, `U-24` light/dark focus rings and sidebar contrast, `CI-04` `.dockerignore`, and production CSP/HSTS/console hardening.
 
 ## 2026-12-13
 

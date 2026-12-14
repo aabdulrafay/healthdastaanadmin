@@ -25,6 +25,14 @@ export const ADMIN_PROXY_ALLOWLIST: ReadonlyArray<AdminAllowlistRule> = [
   { methods: ['POST'], pattern: /^\/auth\/refresh$/, requiresAuth: false },
   { methods: ['POST'], pattern: /^\/auth\/logout$/, requiresAuth: false },
   { methods: ['GET'], pattern: /^\/auth\/me$/, requiresAuth: true },
+  { methods: ['GET'], pattern: /^\/auth\/session$/, requiresAuth: true },
+  { methods: ['GET'], pattern: /^\/auth\/sessions$/, requiresAuth: true },
+  {
+    methods: ['DELETE'],
+    pattern: new RegExp(`^\\/auth\\/sessions\\/${UUID_PATTERN}$`, 'i'),
+    requiresAuth: true,
+  },
+  { methods: ['POST'], pattern: /^\/auth\/sessions\/sign-out-others$/, requiresAuth: true },
   {
     methods: ['POST'],
     pattern: /^\/auth\/mfa\/(?:setup(?:\/verify)?|challenge)$/,
@@ -57,6 +65,12 @@ export const ADMIN_PROXY_ALLOWLIST: ReadonlyArray<AdminAllowlistRule> = [
     pattern: new RegExp(`^\\/admin\\/admins\\/${UUID_PATTERN}$`, 'i'),
     requiresAuth: true,
   },
+  {
+    methods: ['POST'],
+    pattern: new RegExp(`^\\/admin\\/admins\\/${UUID_PATTERN}\\/sessions\\/revoke$`, 'i'),
+    requiresAuth: true,
+  },
+  { methods: ['PATCH'], pattern: /^\/admin\/me\/name$/, requiresAuth: true },
 
   // Admin: Feature Flags
   { methods: ['GET'], pattern: /^\/admin\/feature-flags$/, requiresAuth: true },
@@ -68,6 +82,32 @@ export const ADMIN_PROXY_ALLOWLIST: ReadonlyArray<AdminAllowlistRule> = [
 
   // Admin: Audit Logs
   { methods: ['GET'], pattern: /^\/admin\/audit-logs$/, requiresAuth: true },
+
+  // Admin: Payments (read-only)
+  { methods: ['GET'], pattern: /^\/admin\/payments$/, requiresAuth: true },
+
+  // Admin: Practitioner Reference & Capabilities
+  {
+    methods: ['GET'],
+    pattern: /^\/reference\/practitioner-categories$/,
+    requiresAuth: true,
+  },
+  {
+    methods: ['PATCH'],
+    pattern: /^\/admin\/reference\/practitioner-categories\/[a-zA-Z0-9_-]+\/capabilities$/,
+    requiresAuth: true,
+  },
+
+  // Admin: Profile Change Requests
+  { methods: ['GET'], pattern: /^\/admin\/profile-change-requests$/, requiresAuth: true },
+  {
+    methods: ['PATCH'],
+    pattern: new RegExp(
+      `^\\/admin\\/profile-change-requests\\/${UUID_PATTERN}\\/(?:approve|reject)$`,
+      'i'
+    ),
+    requiresAuth: true,
+  },
 
   // Admin: Practitioner Verification (UC-04)
   { methods: ['GET'], pattern: /^\/admin\/practitioners$/, requiresAuth: true },
@@ -86,7 +126,10 @@ export const ADMIN_PROXY_ALLOWLIST: ReadonlyArray<AdminAllowlistRule> = [
   },
   {
     methods: ['POST'],
-    pattern: new RegExp(`^\\/admin\\/practitioners\\/${UUID_PATTERN}\\/(?:approve|reject)$`, 'i'),
+    pattern: new RegExp(
+      `^\\/admin\\/practitioners\\/${UUID_PATTERN}\\/(?:pmdc-register-check|approve|reject|revoke)$`,
+      'i'
+    ),
     requiresAuth: true,
   },
 

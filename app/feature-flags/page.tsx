@@ -11,6 +11,11 @@ import { Modal } from '@/components/ui/Modal';
 import { SearchInput } from '@/components/ui/SearchInput';
 import { DataLoader } from '@/components/ui/DataLoader';
 import { useToast } from '@/hooks/useToast';
+import {
+  errorMessage,
+  getErrorReferenceLabel,
+  getUserFacingErrorMessage,
+} from '@/lib/errorMessage';
 import { featureFlagService } from '@/services/featureFlagService';
 import { FeatureFlag } from '@/types/featureFlag';
 import { formatDate, formatTimeAgo } from '@/lib/utils';
@@ -113,10 +118,9 @@ export default function FeatureFlagsPage() {
 
       setToggleDialog({ isOpen: false, flag: null, targetState: false });
     } catch (err) {
-      toastError(
-        'Error',
-        err instanceof Error && err.message ? err.message : 'Failed to update feature flag state'
-      );
+      const ref = getErrorReferenceLabel(err);
+      const msg = getUserFacingErrorMessage(err, 'Failed to update feature flag state');
+      toastError('Error', ref ? `${msg} (${ref})` : msg);
     } finally {
       setIsToggling(false);
     }
@@ -393,7 +397,17 @@ export default function FeatureFlagsPage() {
             confirmLabel="Confirm & Disable Flag"
             requireReason={true}
             reasonPlaceholder="Mandatory reason for disabling (e.g. Upstream provider maintenance, memory leak detected, security patch)..."
-          />
+          >
+            <div className="p-3 rounded-xl border border-hd-border bg-hd-surface-muted/60 text-hd-caption space-y-1.5">
+              <p className="font-bold text-hd-text-primary">
+                Message shown to clients while disabled (FEATURE_DISABLED):
+              </p>
+              <p className="text-hd-text-primary">{errorMessage('FEATURE_DISABLED', 'en')}</p>
+              <p dir="rtl" className="text-hd-text-secondary">
+                {errorMessage('FEATURE_DISABLED', 'ur')}
+              </p>
+            </div>
+          </ConfirmDialog>
         )}
 
         {/* Inspection Modal */}

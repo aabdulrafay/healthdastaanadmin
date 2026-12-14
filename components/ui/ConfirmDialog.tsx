@@ -100,7 +100,13 @@ function OpenConfirmDialog({
       maxWidth="md"
       footer={
         <>
-          <Button variant="outline" size="sm" onClick={handleClose} disabled={isLoading}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleClose}
+            disabled={isLoading}
+            data-initial-focus={type === 'danger' || type === 'warning' ? 'true' : undefined}
+          >
             {cancelLabel}
           </Button>
           <Button
@@ -108,6 +114,7 @@ function OpenConfirmDialog({
             size="sm"
             onClick={handleConfirm}
             isLoading={isLoading}
+            data-initial-focus={type === 'info' ? 'true' : undefined}
           >
             {confirmLabel}
           </Button>
@@ -148,7 +155,7 @@ function OpenConfirmDialog({
               }}
               rows={3}
               placeholder={reasonPlaceholder}
-              className="w-full p-3 text-hd-body-small rounded-xl border border-hd-border dark:border-hd-border bg-hd-surface-muted/60 dark:bg-hd-surface text-hd-text-primary dark:text-hd-text-primary focus:bg-hd-surface dark:focus:bg-hd-surface focus:outline-none focus:border-hd-secondary dark:focus:border-hd-secondary focus:ring-4 focus:ring-hd-secondary/15 dark:focus:ring-hd-secondary/20 transition-all duration-200 ease-out"
+              className="w-full p-3 text-hd-body-small rounded-xl border border-hd-border dark:border-hd-border bg-hd-surface-muted/60 dark:bg-hd-surface text-hd-text-primary dark:text-hd-text-primary focus:bg-hd-surface dark:focus:bg-hd-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hd-focus-ring focus:border-hd-secondary dark:focus:border-hd-secondary transition-all duration-200 ease-out"
             />
             {error && (
               <p

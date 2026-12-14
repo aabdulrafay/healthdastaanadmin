@@ -17,6 +17,7 @@ interface RawBackendAdmin {
   phone?: string;
   adminProfile?: {
     id?: string;
+    fullName?: string | null;
     roles?: string[];
     isSuperAdmin?: boolean;
     department?: string;
@@ -43,7 +44,8 @@ function normalizeAdmin(raw: RawBackendAdmin): AdminAccount {
     (r) => r !== primaryRole && r !== 'admin'
   ) as AdminAccount['role'][];
 
-  const fullName = raw.fullName || raw.name || raw.email;
+  const resolvedName = (profile?.fullName || raw.fullName || raw.name || '').trim();
+  const fullName = resolvedName || 'Name not set';
   const isDeactivated =
     raw.status === 'suspended' || raw.status === 'blocked' || raw.status === 'deactivated';
 
@@ -186,5 +188,15 @@ export const adminService = {
 
   async activateAdmin(id: string): Promise<AdminAccount> {
     return this.updateAdmin(id, { status: 'active' });
+  },
+
+  async revokeAdminSessions(id: string, reason: string): Promise<{ revokedCount: number }> {
+    return apiClient<{ revokedCount: number }>(
+      `/admin/admins/${encodeURIComponent(id)}/sessions/revoke`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ reason: reason.trim() }),
+      }
+    );
   },
 };
