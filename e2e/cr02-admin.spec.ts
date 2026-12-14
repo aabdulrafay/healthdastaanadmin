@@ -316,8 +316,15 @@ test.describe('CR-02 Admin Portal Refinement E2E', () => {
       axeLight.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')
     ).toEqual([]);
 
-    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.getByRole('button', { name: 'Switch to dark mode' }).click();
+    await expect(page.locator('html')).toHaveClass(/dark/);
     await page.goto('/categories');
+    const catHeading = page
+      .getByRole('main')
+      .getByRole('heading', { name: 'Practitioner Categories & Capabilities', exact: true });
+    await expect(catHeading).toBeVisible();
+    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(11, 19, 30)');
+    await expect(catHeading).toHaveCSS('color', 'rgb(241, 245, 249)');
     const axeDark = await new AxeBuilder({ page }).analyze();
     expect(
       axeDark.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')

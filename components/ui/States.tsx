@@ -4,7 +4,9 @@ import { Button } from './Button';
 export function PageHeader({ title, action }: { title: string; action?: ReactNode }) {
   return (
     <header className="flex flex-wrap items-center justify-between gap-4">
-      <h1 className="font-bold text-hd-h2">{title}</h1>
+      <h1 className="font-bold text-hd-h2 text-hd-text-primary dark:text-hd-text-primary">
+        {title}
+      </h1>
       {action}
     </header>
   );

@@ -144,7 +144,7 @@ export function Sidebar({
 
         {/* Navigation Section */}
         <div className="flex-1 px-3.5 py-5 overflow-y-auto space-y-1.5 scrollbar-thin">
-          <p className="px-3 text-hd-caption font-bold uppercase tracking-wider text-hd-accent/90 dark:text-hd-info mb-2">
+          <p className="px-3 text-hd-caption font-bold uppercase tracking-wider text-hd-accent dark:text-hd-accent-foreground mb-2">
             Governance Modules
           </p>
 
@@ -178,14 +178,14 @@ export function Sidebar({
               >
                 {/* Active Indicator Bar */}
                 {isActive && (
-                  <div className="absolute left-0 top-2 bottom-2 w-1 bg-hd-accent rounded-r-full shadow-hd-floating" />
+                  <div className="absolute left-0 top-2 bottom-2 w-1 bg-hd-accent dark:bg-hd-secondary rounded-r-full shadow-hd-floating" />
                 )}
 
                 <div className="flex items-center gap-3 pl-1">
                   <span
                     className={
                       isActive
-                        ? 'text-hd-accent'
+                        ? 'text-hd-accent dark:text-hd-accent-foreground'
                         : 'text-white/80 dark:text-hd-text-secondary group-hover:text-white transition-colors'
                     }
                   >
@@ -217,7 +217,7 @@ export function Sidebar({
               <p className="text-hd-caption font-semibold text-white truncate">
                 {user?.name || 'Name not set'}
               </p>
-              <span className="inline-block text-hd-caption font-medium px-2 py-0.2 rounded-full bg-white/15 text-hd-accent truncate border border-white/15 mt-0.5">
+              <span className="inline-block text-hd-caption font-semibold px-2 py-0.5 rounded-full bg-hd-accent text-hd-accent-foreground truncate border border-hd-accent/40 mt-0.5">
                 {roleConfig?.label || 'Super Admin'}
               </span>
             </div>
