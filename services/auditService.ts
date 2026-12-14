@@ -10,8 +10,15 @@ interface RawBackendAuditLog {
   description?: string;
   reason?: string;
   actorUserId?: string;
-  actorName?: string;
-  actorEmail?: string;
+  actorName?: string | null;
+  actorEmail?: string | null;
+  actorUser?: {
+    id?: string;
+    email?: string | null;
+    role?: string;
+    fullName?: string | null;
+    adminProfile?: { fullName?: string | null } | null;
+  } | null;
   actor?: AuditActor;
   resourceType?: string;
   targetResource?: string;
@@ -39,12 +46,19 @@ function normalizeAuditLog(raw: RawBackendAuditLog): AuditLog {
   const action: AuditAction =
     (raw.actionCode as AuditAction) || (raw.action as AuditAction) || 'ADMIN_CREATED';
 
+  const resolvedActorName =
+    raw.actor?.name ||
+    raw.actorName ||
+    raw.actorUser?.adminProfile?.fullName ||
+    raw.actorUser?.fullName ||
+    (raw.actorUser?.role === 'admin' || !raw.actorUser ? 'Name not set' : 'User');
+
   const actor: AuditActor = raw.actor || {
-    id: raw.actorUserId || 'system',
-    name: raw.actorName || 'System Admin',
-    email: raw.actorEmail || 'admin@healthdastaan.com',
-    role: 'admin',
-    ipAddress: raw.ipAddress || '127.0.0.1',
+    id: raw.actorUserId || raw.actorUser?.id || 'system',
+    name: resolvedActorName,
+    email: raw.actorEmail || raw.actorUser?.email || '',
+    role: raw.actorUser?.role || 'admin',
+    ipAddress: raw.ipAddress || '',
     userAgent: raw.userAgent,
   };
 

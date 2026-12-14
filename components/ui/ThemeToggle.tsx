@@ -19,7 +19,7 @@ export function ThemeToggle({ className = '', showLabel = false }: ThemeTogglePr
       onClick={toggleTheme}
       aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
       title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-      className={`relative inline-flex items-center justify-center gap-2 p-2 rounded-xl text-hd-text-secondary dark:text-hd-text-secondary hover:text-hd-primary dark:hover:text-hd-primary-foreground hover:bg-hd-surface-muted/80 dark:hover:bg-hd-surface/10 active:scale-95 transition-all duration-200 focus:outline-hidden focus:ring-2 focus:ring-hd-secondary/30 ${className}`}
+      className={`min-h-hd-target min-w-hd-target relative inline-flex items-center justify-center gap-2 p-2 rounded-xl text-hd-text-secondary dark:text-hd-text-secondary hover:text-hd-primary dark:hover:text-hd-primary-foreground hover:bg-hd-surface-muted/80 dark:hover:bg-hd-surface/10 active:scale-95 transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hd-focus-ring ${className}`}
     >
       <div className="relative w-4 h-4 flex items-center justify-center">
         {isDark ? (

@@ -5,7 +5,9 @@ import { useRouter, usePathname } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
+import { IdleSessionModal } from './IdleSessionModal';
 import { PageLoader } from '@/components/ui/PageLoader';
+import { isAdminSessionExpiredLocked } from '@/services/apiClient';
 import { cn } from '@/lib/utils';
 
 interface AdminLayoutProps {
@@ -50,7 +52,7 @@ export function AdminLayout({
   };
 
   useEffect(() => {
-    if (!isLoading && !isAuthenticated) {
+    if (!isLoading && !isAuthenticated && !isAdminSessionExpiredLocked()) {
       router.push('/login');
     }
   }, [isAuthenticated, isLoading, router]);
@@ -68,6 +70,7 @@ export function AdminLayout({
 
   return (
     <div className="min-h-screen bg-hd-background dark:bg-hd-background flex transition-colors duration-200">
+      <IdleSessionModal />
       {/* Sidebar */}
       <Sidebar
         isOpen={sidebarOpen}

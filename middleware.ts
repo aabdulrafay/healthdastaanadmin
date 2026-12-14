@@ -55,16 +55,30 @@ async function verifyHs256Signature(token: string, secret: string): Promise<bool
   }
 }
 
+function applyNoStore(response: NextResponse) {
+  response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+  response.headers.set('Pragma', 'no-cache');
+  response.headers.set('Expires', '0');
+  return response;
+}
+
 function redirectToLogin(request: NextRequest) {
   const loginUrl = new URL('/login', request.url);
   const response = NextResponse.redirect(loginUrl);
   response.cookies.delete('hd_admin_token');
   response.cookies.delete('hd_admin_refresh');
-  return response;
+  return applyNoStore(response);
 }
 
 export async function middleware(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+  const { pathname, searchParams } = request.nextUrl;
+
+  if (pathname.startsWith('/login') && searchParams.get('reason') === 'idle') {
+    const response = NextResponse.next();
+    response.cookies.delete('hd_admin_token');
+    response.cookies.delete('hd_admin_refresh');
+    return applyNoStore(response);
+  }
 
   if (
     pathname.startsWith('/login') ||
@@ -158,7 +172,7 @@ export async function middleware(request: NextRequest) {
     return redirectToLogin(request);
   }
 
-  return NextResponse.next();
+  return applyNoStore(NextResponse.next());
 }
 
 export const config = {

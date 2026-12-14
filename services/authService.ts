@@ -32,14 +32,27 @@ interface BackendUserPayload {
   role?: string;
   email?: string | { address?: string };
   phone?: string;
-  fullName?: string;
+  fullName?: string | null;
+  name?: string | null;
   givenName?: string;
   familyName?: string;
+  adminProfile?: {
+    fullName?: string | null;
+    department?: string | null;
+  } | null;
   status?: string;
   department?: string;
   createdAt?: string;
   mustChangePassword?: boolean;
   organizations?: AdminUser['organizations'];
+}
+
+export interface AdminSessionItem {
+  id: string;
+  device: string | null;
+  createdAt: string;
+  lastActiveAt: string;
+  current: boolean;
 }
 
 function toAdminUser(raw: BackendUserPayload, fallbackEmail = ''): AdminUser {
@@ -59,12 +72,12 @@ function toAdminUser(raw: BackendUserPayload, fallbackEmail = ''): AdminUser {
         ? raw.email.address
         : fallbackEmail;
 
-  const name =
-    typeof raw.fullName === 'string' && raw.fullName.trim()
-      ? raw.fullName.trim()
-      : raw.givenName
-        ? `${raw.givenName} ${raw.familyName || ''}`.trim()
-        : email || 'Administrator';
+  const rawFullName =
+    (typeof raw.adminProfile?.fullName === 'string' && raw.adminProfile.fullName.trim()) ||
+    (typeof raw.fullName === 'string' && raw.fullName.trim()) ||
+    (typeof raw.name === 'string' && raw.name.trim()) ||
+    (raw.givenName ? `${raw.givenName} ${raw.familyName || ''}`.trim() : '');
+  const name = rawFullName || 'Name not set';
 
   return {
     id: raw.id,
@@ -72,7 +85,7 @@ function toAdminUser(raw: BackendUserPayload, fallbackEmail = ''): AdminUser {
     email,
     role: resolved.primaryRole,
     additionalRoles: resolved.additionalRoles,
-    department: raw.department || 'Not provided',
+    department: raw.adminProfile?.department || raw.department || 'Not provided',
     createdAt: raw.createdAt || '',
     lastLoginAt: new Date().toISOString(),
     mustChangePassword: Boolean(raw.mustChangePassword),
@@ -129,5 +142,36 @@ export const authService = {
     } finally {
       storage.clearAll();
     }
+  },
+
+  async updateMyName(fullName: string): Promise<AdminUser> {
+    const res = await apiClient<BackendUserPayload>('/admin/me/name', {
+      method: 'PATCH',
+      body: JSON.stringify({ fullName }),
+    });
+    const mapped = toAdminUser(res);
+    storage.setUser(mapped);
+    return mapped;
+  },
+
+  async getSessions(): Promise<AdminSessionItem[]> {
+    const res = await apiClient<AdminSessionItem[] | { data?: AdminSessionItem[] }>(
+      '/auth/sessions'
+    );
+    if (Array.isArray(res)) return res;
+    if (res && Array.isArray(res.data)) return res.data;
+    return [];
+  },
+
+  async revokeSession(sessionId: string): Promise<{ revokedCount: number }> {
+    return apiClient<{ revokedCount: number }>(`/auth/sessions/${encodeURIComponent(sessionId)}`, {
+      method: 'DELETE',
+    });
+  },
+
+  async signOutOtherSessions(): Promise<{ revokedCount: number }> {
+    return apiClient<{ revokedCount: number }>('/auth/sessions/sign-out-others', {
+      method: 'POST',
+    });
   },
 };

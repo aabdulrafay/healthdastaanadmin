@@ -323,7 +323,10 @@ export default function AuditLogsPage() {
 
                         {/* Description */}
                         <td className="py-3 px-4 max-w-xs truncate text-hd-text-secondary dark:text-hd-text-secondary">
-                          {log.description}
+                          {log.action === 'VERIFICATION_APPROVED' &&
+                          !log.description.toLowerCase().includes('approved by')
+                            ? `${log.description} — Approved by ${log.actor.name || 'Name not set'}`
+                            : log.description}
                         </td>
 
                         {/* Details Modal Trigger */}
@@ -331,9 +334,10 @@ export default function AuditLogsPage() {
                           <Button
                             variant="ghost"
                             size="sm"
-                            className="h-7 px-2 text-hd-primary dark:text-hd-info hover:bg-hd-surface-muted dark:hover:bg-hd-surface/10"
+                            className="px-2 text-hd-primary dark:text-hd-info hover:bg-hd-surface-muted dark:hover:bg-hd-surface/10"
                             onClick={() => setInspectLog(log)}
                             title="Inspect Raw JSON Metadata"
+                            aria-label="Inspect audit record"
                           >
                             <Eye className="w-3.5 h-3.5" />
                           </Button>

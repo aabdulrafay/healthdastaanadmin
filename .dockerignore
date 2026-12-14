@@ -11,6 +11,7 @@ yarn-error.log*
 
 # Environment files
 .env*
+env/
 !.env.example
 
 # Test artifacts

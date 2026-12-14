@@ -33,7 +33,9 @@ createServer(async (req, res) => {
       const enrolled = !body.identifier.startsWith('enrolment.');
       const profile = body.identifier.startsWith('compliance.')
         ? { ...user, role: 'compliance_admin', roles: ['admin', 'compliance_admin'] }
-        : user;
+        : body.identifier.startsWith('verification.')
+          ? { ...user, role: 'verification_admin', roles: ['admin', 'verification_admin'] }
+          : user;
       challenges.set(mfaToken, { enrolled, consumed: false, profile });
       return send(200, { mfaRequired: true, enrolled, mfaToken });
     }
