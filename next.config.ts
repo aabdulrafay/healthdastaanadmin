@@ -41,6 +41,7 @@ function buildCsp(): string {
 
 const nextConfig: NextConfig = {
   output: process.env.VERCEL ? undefined : 'standalone',
+  poweredByHeader: false,
   /* Security: Ensure source maps are never exposed in production */
   productionBrowserSourceMaps: false,
   compiler: {
