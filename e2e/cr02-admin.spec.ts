@@ -19,6 +19,7 @@ test.describe('CR-02 Admin Portal Refinement E2E', () => {
     expect(headers['strict-transport-security']).toContain('max-age=31536000');
     expect(headers['x-frame-options']).toBe('DENY');
     expect(headers['x-content-type-options']).toBe('nosniff');
+    expect(headers['x-powered-by']).toBeUndefined();
 
     await signInFixture(page);
     const blockedRes = await page.request.post('/api/proxy/admin/payments', { data: {} });

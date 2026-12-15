@@ -1,6 +1,10 @@
-> Status: Current | Last updated: 2026-12-14
+> Status: Current | Last updated: 2026-12-15
 
 # Admin changelog
+
+## 2026-12-15
+
+- Disabled `X-Powered-By` response header via `poweredByHeader: false` in `next.config.ts` and added `x-powered-by` header absence assertion in `e2e/cr02-admin.spec.ts`.
 
 ## 2026-12-14
 
