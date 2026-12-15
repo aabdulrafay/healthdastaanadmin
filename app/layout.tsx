@@ -1,15 +1,23 @@
 import type { Metadata } from 'next';
-import { Plus_Jakarta_Sans } from 'next/font/google';
+import localFont from 'next/font/local';
 import './globals.css';
 import { AuthProvider } from '@/hooks/useAuth';
 import { ToastProvider } from '@/hooks/useToast';
 import { ThemeProvider } from '@/hooks/useTheme';
 
-const plusJakartaSans = Plus_Jakarta_Sans({
+const plusJakartaSans = localFont({
+  src: './fonts/PlusJakartaSans.ttf',
   variable: '--font-jakarta',
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700', '800'],
+  weight: '200 800',
   display: 'swap',
+});
+
+const notoNastaliqUrdu = localFont({
+  src: './fonts/NotoNastaliqUrdu-Regular.ttf',
+  variable: '--font-nastaliq',
+  weight: '400',
+  display: 'swap',
+  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -17,8 +25,9 @@ export const metadata: Metadata = {
   description:
     'Enterprise System Administration Portal for HealthDastaan - User Lifecycle, Practitioner Verification, Feature Flags & Audit Governance',
   icons: {
-    icon: '/logo.png',
-    apple: '/logo.png',
+    icon: '/favicon.ico',
+    shortcut: '/favicon.ico',
+    apple: '/favicon.ico',
   },
 };
 
@@ -31,7 +40,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${plusJakartaSans.variable} h-full antialiased`}
+      className={`${plusJakartaSans.variable} ${notoNastaliqUrdu.variable} h-full antialiased`}
     >
       <head>
         <script

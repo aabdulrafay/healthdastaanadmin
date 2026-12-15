@@ -69,7 +69,7 @@ export function StatCard({
             {value}
           </p>
           {subtitle && (
-            <p className="text-hd-caption text-hd-text-secondary dark:text-hd-info mt-0.5">
+            <p className="text-hd-caption text-hd-text-secondary dark:text-hd-text-secondary mt-0.5">
               {subtitle}
             </p>
           )}
@@ -105,7 +105,9 @@ export function StatCard({
             {trend.value}
           </span>
           {trend.label && (
-            <span className="text-hd-text-secondary dark:text-hd-info">{trend.label}</span>
+            <span className="text-hd-text-secondary dark:text-hd-text-secondary">
+              {trend.label}
+            </span>
           )}
         </div>
       )}

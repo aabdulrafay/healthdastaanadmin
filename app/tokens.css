@@ -51,8 +51,13 @@
   --hd-radius-large: 12px;
   --hd-radius-xlarge: 16px;
   --hd-radius-pill: 9999px;
-  --hd-radius-field: 8px;
+  --hd-radius-field: 12px;
   --hd-spacing-target: 44px;
+  --hd-motion-fast: 120ms;
+  --hd-motion-standard: 200ms;
+  --hd-motion-emphasis: 300ms;
+  --hd-motion-reduced: 0ms;
+  --hd-ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --hd-shadow-none: 0px 0px 0px 0px #00000000;
   --hd-shadow-raised: 0px 1px 4px 0px #0b3c7814;
   --hd-shadow-floating: 0px 4px 16px 0px #0b3c7824;

@@ -89,7 +89,7 @@ export const NAV_ITEMS: NavItem[] = [
   {
     name: 'Dashboard',
     href: '/',
-    iconName: 'LayoutDashboard',
+    iconName: 'House',
     allowedRoles: [
       'super_admin',
       'verification_admin',
@@ -176,7 +176,7 @@ export const NAV_ITEMS: NavItem[] = [
   {
     name: 'My Account',
     href: '/account',
-    iconName: 'UserCog',
+    iconName: 'UserRound',
     allowedRoles: [
       'super_admin',
       'verification_admin',

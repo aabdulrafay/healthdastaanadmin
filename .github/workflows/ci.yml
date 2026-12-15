@@ -55,7 +55,17 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Run Playwright E2E Smoke Tests
-        run: npm run test:e2e
+        run: npx playwright test --grep-invert "@axe"
+        env:
+          CI: true
+          NEXT_PUBLIC_API_BASE_URL: http://127.0.0.1:39876/v1
+          INTERNAL_API_BASE_URL: http://127.0.0.1:39876/v1
+          PORT: 3000
+          HOSTNAME: 0.0.0.0
+          PLAYWRIGHT_TEST_BASE_URL: http://127.0.0.1:3000
+
+      - name: Run Axe Contrast Checks
+        run: npm run test:e2e:axe
         env:
           CI: true
           NEXT_PUBLIC_API_BASE_URL: http://127.0.0.1:39876/v1

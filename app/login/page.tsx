@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
 import QRCode from 'qrcode';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -11,7 +12,11 @@ import { PageHeader, ErrorState } from '@/components/ui/States';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { authService } from '@/services/authService';
 import { ApiError, apiClient, resetAdminSessionLock } from '@/services/apiClient';
-import { getErrorReferenceLabel, getUserFacingErrorMessage } from '@/lib/errorMessage';
+import {
+  errorMessage,
+  getErrorReferenceLabel,
+  getUserFacingErrorMessage,
+} from '@/lib/errorMessage';
 
 type Phase = 'password' | 'setup' | 'verify' | 'challenge' | 'codes';
 
@@ -19,6 +24,8 @@ export default function LoginPage() {
   const [phase, setPhase] = useState<Phase>('password');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
   const [factor, setFactor] = useState('');
   const [recovery, setRecovery] = useState(false);
   const [qr, setQr] = useState('');
@@ -63,6 +70,16 @@ export default function LoginPage() {
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (busy || delay) return;
+    setFieldErrors({});
+    if (phase === 'password') {
+      const nextErrors: { email?: string; password?: string } = {};
+      if (!email.trim()) nextErrors.email = errorMessage('VALIDATION_FAILED');
+      if (password.length < 8) nextErrors.password = errorMessage('VALIDATION_FAILED');
+      if (Object.keys(nextErrors).length > 0) {
+        setFieldErrors(nextErrors);
+        return;
+      }
+    }
     setBusy(true);
     setError('');
     setErrorRef(null);
@@ -123,17 +140,19 @@ export default function LoginPage() {
       <div className="flex items-center justify-between gap-hd-16">
         <Image
           src="/logo.png"
-          alt=""
-          width={48}
+          alt="HealthDastaan"
+          width={76}
           height={48}
-          className="rounded-hd-field bg-hd-primary-foreground object-contain dark:hidden"
+          priority
+          className="h-12 w-auto object-contain dark:hidden"
         />
         <Image
           src="/logo-white.png"
-          alt=""
-          width={48}
+          alt="HealthDastaan"
+          width={76}
           height={48}
-          className="hidden rounded-hd-field object-contain dark:block"
+          priority
+          className="hidden h-12 w-auto object-contain dark:block"
         />
         <div className="flex-1">
           <PageHeader title="HealthDastaan Administration" action={<ThemeToggle />} />
@@ -186,7 +205,7 @@ export default function LoginPage() {
           </Button>
         </section>
       ) : (
-        <form className="space-y-4" onSubmit={submit}>
+        <form className="space-y-4" onSubmit={submit} noValidate>
           {phase === 'password' && (
             <>
               <Input
@@ -194,18 +213,38 @@ export default function LoginPage() {
                 type="email"
                 autoComplete="username"
                 value={email}
-                onChange={(event) => setEmail(event.target.value)}
+                error={fieldErrors.email}
+                onChange={(event) => {
+                  setEmail(event.target.value);
+                  if (fieldErrors.email) setFieldErrors((prev) => ({ ...prev, email: undefined }));
+                }}
                 required
               />
-              <Input
-                label="Security Password"
-                type="password"
-                autoComplete="current-password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                required
-                minLength={8}
-              />
+              <div className="relative">
+                <Input
+                  label="Security Password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  value={password}
+                  error={fieldErrors.password}
+                  onChange={(event) => {
+                    setPassword(event.target.value);
+                    if (fieldErrors.password)
+                      setFieldErrors((prev) => ({ ...prev, password: undefined }));
+                  }}
+                  required
+                  minLength={8}
+                  className="pr-12"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="min-h-hd-target min-w-hd-target absolute right-1 top-6.5 flex items-center justify-center rounded-md text-hd-text-secondary hover:text-hd-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hd-focus-ring"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
             </>
           )}
           {phase === 'setup' && <p>Set up your authenticator to continue.</p>}

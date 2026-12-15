@@ -29,7 +29,7 @@ function getSystemTheme(): 'light' | 'dark' {
 }
 
 function getInitialTheme(): Theme {
-  if (typeof window === 'undefined') return 'light';
+  if (typeof window === 'undefined') return 'system';
   try {
     const saved = localStorage.getItem(THEME_STORAGE_KEY) as Theme | null;
     if (saved === 'light' || saved === 'dark' || saved === 'system') {
@@ -38,7 +38,7 @@ function getInitialTheme(): Theme {
   } catch {
     // Ignore storage errors
   }
-  return 'light';
+  return 'system';
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {

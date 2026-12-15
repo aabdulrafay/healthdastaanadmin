@@ -53,7 +53,7 @@ export function Switch({
         disabled={disabled}
         onClick={() => !disabled && onChange(!checked)}
         className={cn(
-          'relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-all duration-200 ease-out focus:outline-none focus:ring-4 focus:ring-hd-secondary/20 focus:ring-offset-1',
+          'relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-all duration-200 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hd-focus-ring',
           checked
             ? 'bg-gradient-to-r from-hd-secondary to-hd-success shadow-xs'
             : 'bg-hd-surface-muted dark:bg-hd-text-primary/10 hover:bg-hd-surface-muted/80 dark:hover:bg-hd-surface/20',

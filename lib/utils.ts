@@ -27,16 +27,16 @@ export function formatDate(dateString: string | undefined): string {
   try {
     const d = new Date(dateString);
     if (isNaN(d.getTime())) return dateString;
-    return new Intl.DateTimeFormat('en-GB', {
+    const formatted = new Intl.DateTimeFormat('en-GB', {
       month: 'short',
-      day: 'numeric',
+      day: '2-digit',
       year: 'numeric',
       timeZone: 'Asia/Karachi',
-      timeZoneName: 'short',
       hour12: true,
       hour: '2-digit',
       minute: '2-digit',
     }).format(d);
+    return `${formatted} PKT`;
   } catch {
     return dateString;
   }
