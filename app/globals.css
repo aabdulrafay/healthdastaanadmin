@@ -150,7 +150,7 @@ body {
 }
 
 .animate-shimmer-slide {
-  animation: shimmer-slide 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  animation: shimmer-slide 2.2s var(--hd-ease-standard) infinite;
 }
 
 @keyframes gentle-breathe {

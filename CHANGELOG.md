@@ -4,6 +4,8 @@
 
 ## 2026-12-14
 
+- Completed U1 contrast & UX heuristic fixes: fixed dark-mode contrast on active `/feature-flags` category pills (`1.37:1` -> `hd-primary` / `hd-primary-foreground`), resolved 7 `select-name` accessibility violations on `/users`, `/organizations`, `/audit-logs`, and `/identity`, added `role="tablist"`/`role="tab"`/`aria-selected` on `/organizations` and `/verification`, masked emails with `maskEmail` on `/users` & `/audit-logs`, aligned `House`/`UserRound` icons and `start-0` indicator, and fixed `/login` password inline validation, Eye/EyeOff toggle contrast, and eager full-logo loading (`U-20`).
+- Defaulted theme preference to OS system (`ThemeMode` `'system'`), bundled local `PlusJakartaSans.ttf` & `NotoNastaliqUrdu-Regular.ttf` fonts (`app/fonts/`), aligned `12px` field radii, `48px` primary buttons, `PageLoader` dark-mode `logo-white.png` swap, and added `.github/workflows/ci.yml` `Run Axe Contrast Checks` (`e2e/u1-contrast-axe.spec.ts` covering 26 light/dark route cases).
 - Added 15-minute server-enforced idle session warning modal (`IdleSessionModal`), `useIdleTimeout` hook, cross-tab `BroadcastChannel` sign-out synchronization, `/login?reason=idle` banner, and `X-Background-Request: 1` forwarding on background polls and token refresh.
 - Added `/account` for editing own display name (`PATCH /v1/admin/me/name`) and managing active sessions, plus super-admin session revocation (`POST /v1/admin/admins/:id/sessions/revoke`).
 - Enforced `personName` rules in Admin creation and mapped legacy unset admin/audit names to `Name not set`.

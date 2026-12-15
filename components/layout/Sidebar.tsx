@@ -9,7 +9,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { NAV_ITEMS, ROLE_CONFIGS } from '@/lib/constants';
 import { getInitials } from '@/lib/utils';
 import {
-  LayoutDashboard,
+  House,
   Users,
   Stethoscope,
   Sliders,
@@ -20,7 +20,7 @@ import {
   FileCheck2,
   Tags,
   CreditCard,
-  UserCog,
+  UserRound,
   LogOut,
   X,
 } from 'lucide-react';
@@ -57,8 +57,9 @@ export function Sidebar({
 
   const getIcon = (iconName: string) => {
     switch (iconName) {
+      case 'House':
       case 'LayoutDashboard':
-        return <LayoutDashboard className="w-5 h-5" />;
+        return <House className="w-5 h-5" />;
       case 'Users':
         return <Users className="w-5 h-5" />;
       case 'Fingerprint':
@@ -79,10 +80,11 @@ export function Sidebar({
         return <Tags className="w-5 h-5" />;
       case 'CreditCard':
         return <CreditCard className="w-5 h-5" />;
+      case 'UserRound':
       case 'UserCog':
-        return <UserCog className="w-5 h-5" />;
+        return <UserRound className="w-5 h-5" />;
       default:
-        return <LayoutDashboard className="w-5 h-5" />;
+        return <House className="w-5 h-5" />;
     }
   };
 
@@ -116,7 +118,7 @@ export function Sidebar({
         <div className="h-16 px-5 flex items-center justify-between border-b border-white/15 bg-black/10 backdrop-blur-md">
           <Link
             href="/"
-            className="flex items-center gap-2.5 group rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hd-accent"
+            className="flex items-center gap-2.5 group rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hd-accent dark:focus-visible:outline-hd-focus-ring"
           >
             <Image
               src="/logo-white.png"
@@ -134,7 +136,7 @@ export function Sidebar({
           {/* Mobile-only dismiss button (desktop uses the single top header navigator) */}
           <button
             onClick={onClose}
-            className="min-h-hd-target min-w-hd-target flex items-center justify-center text-white/80 hover:text-white p-1.5 rounded-xl hover:bg-white/10 active:scale-95 transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hd-accent lg:hidden"
+            className="min-h-hd-target min-w-hd-target flex items-center justify-center text-hd-primary-foreground hover:text-hd-primary-foreground p-1.5 rounded-xl hover:bg-hd-surface/10 active:scale-95 transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hd-accent dark:focus-visible:outline-hd-focus-ring lg:hidden"
             aria-label="Close navigation sidebar"
             title="Close sidebar"
           >
@@ -167,26 +169,27 @@ export function Sidebar({
               <Link
                 key={item.href}
                 href={item.href}
+                aria-current={isActive ? 'page' : undefined}
                 onClick={() => {
                   if (window.innerWidth < 1024) onClose();
                 }}
-                className={`relative min-h-hd-target flex items-center justify-between px-3.5 py-2.5 rounded-xl text-hd-body-small font-medium transition-all duration-200 ease-out group focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hd-accent ${
+                className={`relative min-h-hd-target flex items-center justify-between px-3.5 py-2.5 rounded-xl text-hd-body-small font-medium transition-all duration-200 ease-out group focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hd-accent dark:focus-visible:outline-hd-focus-ring ${
                   isActive
-                    ? 'bg-white/15 text-white shadow-sm border border-white/25 backdrop-blur-md font-semibold'
-                    : 'text-white/85 dark:text-hd-text-secondary hover:text-white hover:bg-white/10'
+                    ? 'bg-hd-surface/15 text-hd-primary-foreground dark:text-hd-text-primary shadow-sm border border-hd-border/40 backdrop-blur-md font-semibold'
+                    : 'text-hd-primary-foreground dark:text-hd-text-secondary hover:bg-hd-surface/10'
                 }`}
               >
                 {/* Active Indicator Bar */}
                 {isActive && (
-                  <div className="absolute left-0 top-2 bottom-2 w-1 bg-hd-accent dark:bg-hd-secondary rounded-r-full shadow-hd-floating" />
+                  <div className="absolute start-0 top-2 bottom-2 w-1 bg-hd-accent dark:bg-hd-secondary rounded-r-full shadow-hd-floating" />
                 )}
 
-                <div className="flex items-center gap-3 pl-1">
+                <div className="flex items-center gap-3 ps-1">
                   <span
                     className={
                       isActive
                         ? 'text-hd-accent dark:text-hd-accent-foreground'
-                        : 'text-white/80 dark:text-hd-text-secondary group-hover:text-white transition-colors'
+                        : 'text-hd-primary-foreground dark:text-hd-text-secondary transition-colors'
                     }
                   >
                     {getIcon(item.iconName)}
@@ -208,13 +211,13 @@ export function Sidebar({
         <div className="p-3.5 border-t border-white/15 bg-black/15 backdrop-blur-md space-y-2.5">
           <Link
             href="/account"
-            className="min-h-hd-target flex items-center gap-3 p-2 rounded-xl bg-white/10 border border-white/15 hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hd-accent transition-colors"
+            className="min-h-hd-target flex items-center gap-3 p-2 rounded-xl bg-hd-surface/10 border border-hd-border/30 hover:bg-hd-surface/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hd-accent dark:focus-visible:outline-hd-focus-ring transition-colors"
           >
-            <div className="w-8.5 h-8.5 rounded-full bg-hd-secondary text-hd-secondary-foreground flex items-center justify-center font-bold text-hd-caption shadow-xs border border-white/25 shrink-0">
+            <div className="w-8.5 h-8.5 rounded-full bg-hd-secondary text-hd-secondary-foreground flex items-center justify-center font-bold text-hd-caption shadow-xs border border-hd-border/30 shrink-0">
               {user?.name && user.name !== 'Name not set' ? getInitials(user.name) : 'AD'}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-hd-caption font-semibold text-white truncate">
+              <p className="text-hd-caption font-semibold text-hd-primary-foreground dark:text-hd-text-primary truncate">
                 {user?.name || 'Name not set'}
               </p>
               <span className="inline-block text-hd-caption font-semibold px-2 py-0.5 rounded-full bg-hd-accent text-hd-accent-foreground truncate border border-hd-accent/40 mt-0.5">
@@ -226,7 +229,7 @@ export function Sidebar({
           <button
             type="button"
             onClick={() => setIsLogoutModalOpen(true)}
-            className="min-h-hd-target w-full flex items-center justify-center gap-2 px-3 py-2 text-hd-caption font-semibold rounded-xl text-white bg-white/10 hover:bg-hd-destructive-fill hover:text-hd-destructive-foreground border border-white/15 active:scale-98 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hd-accent transition-all duration-200"
+            className="min-h-hd-target w-full flex items-center justify-center gap-2 px-3 py-2 text-hd-caption font-semibold rounded-xl text-hd-primary-foreground dark:text-hd-text-primary bg-hd-surface/10 hover:bg-hd-destructive-fill hover:text-hd-destructive-foreground border border-hd-border/30 active:scale-98 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hd-accent dark:focus-visible:outline-hd-focus-ring transition-all duration-200"
           >
             <LogOut className="w-3.5 h-3.5" />
             <span>Sign Out Session</span>

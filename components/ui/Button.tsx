@@ -26,11 +26,11 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     ref
   ) => {
     const baseStyles =
-      'inline-flex min-h-hd-target items-center justify-center rounded-hd-field transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hd-focus-ring disabled:cursor-not-allowed disabled:opacity-60';
+      'inline-flex min-h-hd-target items-center justify-center rounded-hd-field transition-colors duration-[var(--hd-motion-fast)] ease-[var(--hd-ease-standard)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hd-focus-ring disabled:cursor-not-allowed disabled:opacity-60';
     const sizeStyles = {
-      sm: 'px-hd-12 gap-hd-8 text-hd-label',
-      md: 'px-hd-16 gap-hd-8 text-hd-label',
-      lg: 'px-hd-24 gap-hd-12 text-hd-label',
+      sm: 'min-h-hd-target px-hd-12 gap-hd-8 text-hd-label',
+      md: 'min-h-hd-48 px-hd-16 gap-hd-8 text-hd-label',
+      lg: 'min-h-hd-56 px-hd-24 gap-hd-12 text-hd-label',
     }[size];
     const variantStyles = {
       primary: 'bg-hd-primary text-hd-primary-foreground hover:bg-hd-primary/90',

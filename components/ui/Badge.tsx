@@ -145,7 +145,7 @@ type Domain = keyof typeof catalogue;
 
 export function StatusChip({ domain, value }: { domain: Domain; value: string }) {
   const entries: Record<string, readonly [keyof typeof statusTones, string]> = catalogue[domain];
-  const [tone, label] = entries[value.replaceAll('-', '_')] ?? ['neutral', 'Unknown status'];
+  const [tone, label] = entries[value.replaceAll('-', '_')] ?? ['info', 'Unknown status'];
   return (
     <span
       className={cn(

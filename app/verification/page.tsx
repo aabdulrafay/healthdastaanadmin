@@ -228,19 +228,26 @@ export default function VerificationPage() {
         {/* Filter Controls Bar */}
         <div className="bg-hd-surface dark:bg-hd-surface p-4 rounded-2xl border border-hd-border/80 dark:border-hd-border shadow-hd-floating flex flex-col md:flex-row md:items-center justify-between gap-4">
           {/* Tab Navigation */}
-          <div className="flex items-center gap-1 bg-hd-background dark:bg-hd-surface-muted p-1 rounded-xl border border-hd-border/80 dark:border-hd-border">
+          <div
+            role="tablist"
+            aria-label="Verification status filter"
+            className="flex items-center gap-1 bg-hd-background dark:bg-hd-surface-muted p-1 rounded-xl border border-hd-border/80 dark:border-hd-border"
+          >
             {(['pending', 'approved', 'rejected', 'all'] as const).map((tab) => (
               <button
                 key={tab}
+                type="button"
+                role="tab"
+                aria-selected={statusTab === tab}
                 onClick={() => setStatusTab(tab)}
-                className={`px-3 py-1.5 rounded-lg text-hd-caption font-bold transition-all capitalize ${
+                className={`min-h-hd-target px-3 py-1.5 rounded-lg text-hd-caption font-bold transition-all capitalize focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hd-focus-ring ${
                   statusTab === tab
                     ? 'bg-hd-surface dark:bg-hd-primary text-hd-primary dark:text-hd-primary-foreground shadow-sm border border-transparent dark:border-hd-border/10'
                     : 'text-hd-text-secondary dark:text-hd-info hover:text-hd-primary dark:hover:text-hd-primary-foreground'
                 }`}
               >
                 {tab === 'pending'
-                  ? `Pending (${pendingCount})`
+                  ? `Awaiting approval (${pendingCount})`
                   : tab === 'all'
                     ? 'All Applications'
                     : tab}

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { maskPhone } from '@/lib/sanitizer';
+import { maskEmail, maskPhone } from '@/lib/sanitizer';
 import { AdminLayout } from '@/components/layout/AdminLayout';
 import { EmptyState, ErrorState, PageHeader } from '@/components/ui/States';
 import { Table } from '@/components/ui/Table';
@@ -214,6 +214,7 @@ export default function UserManagementPage() {
             {/* Role Filter */}
             <div>
               <Select
+                aria-label="Filter by role"
                 value={roleFilter}
                 onChange={(e) => setRoleFilter(e.target.value)}
                 options={[
@@ -229,6 +230,7 @@ export default function UserManagementPage() {
             {/* Status Filter */}
             <div>
               <Select
+                aria-label="Filter by account status"
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
                 options={[
@@ -243,6 +245,7 @@ export default function UserManagementPage() {
             {/* Verification Status Filter */}
             <div>
               <Select
+                aria-label="Filter by verification status"
                 value={verificationFilter}
                 onChange={(e) => setVerificationFilter(e.target.value)}
                 options={[
@@ -317,7 +320,7 @@ export default function UserManagementPage() {
                                 {user.fullName}
                               </p>
                               <p className="text-hd-caption text-hd-text-secondary dark:text-hd-text-secondary truncate">
-                                {user.email}
+                                {maskEmail(user.email)}
                               </p>
                               {user.pmdcNumber && (
                                 <p className="text-hd-caption text-hd-secondary dark:text-hd-secondary font-mono mt-0.5">
@@ -351,15 +354,22 @@ export default function UserManagementPage() {
 
                         {/* Verification */}
                         <td className="py-3.5 px-4">
-                          <Badge variant={user.verificationStatus} size="sm" dot>
-                            {user.verificationStatus === 'verified'
-                              ? 'Verified'
-                              : user.verificationStatus === 'pending'
-                                ? 'Pending Review'
-                                : user.verificationStatus === 'rejected'
-                                  ? 'Rejected'
-                                  : 'Standard'}
-                          </Badge>
+                          {user.verificationStatus === 'verified' ||
+                          user.verificationStatus === 'pending' ||
+                          user.verificationStatus === 'rejected' ? (
+                            <StatusChip
+                              domain="Doctor verification"
+                              value={
+                                user.verificationStatus === 'verified'
+                                  ? 'approved'
+                                  : user.verificationStatus
+                              }
+                            />
+                          ) : (
+                            <Badge variant="neutral" size="sm">
+                              Standard
+                            </Badge>
+                          )}
                         </td>
 
                         {/* Status */}
