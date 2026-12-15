@@ -22,12 +22,19 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
     return (
       <div className="w-full space-y-1.5">
         {label && (
-          <label
-            htmlFor={selectId}
-            className="block text-hd-caption font-semibold uppercase tracking-wider text-hd-text-secondary dark:text-hd-text-secondary pl-0.5"
-          >
-            {label}
-          </label>
+          <div className="flex items-center gap-1 pl-0.5">
+            <label
+              htmlFor={selectId}
+              className="block text-hd-label font-semibold text-hd-text-secondary dark:text-hd-text-secondary"
+            >
+              {label}
+            </label>
+            {props.required && (
+              <span aria-hidden="true" className="text-hd-danger text-hd-label font-semibold">
+                *
+              </span>
+            )}
+          </div>
         )}
         <div className="relative group">
           <select
@@ -37,7 +44,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
             ref={ref}
             disabled={disabled}
             className={cn(
-              'w-full min-h-hd-target pl-3.5 pr-10 text-hd-body-small text-hd-text-primary dark:text-hd-text-primary bg-hd-surface-muted/60 dark:bg-hd-surface hover:bg-hd-surface-muted/90 dark:hover:bg-hd-surface-muted focus:bg-hd-surface dark:focus:bg-hd-surface rounded-xl border border-hd-border dark:border-hd-border appearance-none shadow-xs transition-all duration-200 ease-out',
+              'w-full min-h-hd-target pl-3.5 pr-10 text-hd-body-small text-hd-text-primary dark:text-hd-text-primary bg-hd-surface-muted/60 dark:bg-hd-surface hover:bg-hd-surface-muted/90 dark:hover:bg-hd-surface-muted focus:bg-hd-surface dark:focus:bg-hd-surface rounded-hd-field border border-hd-border dark:border-hd-border appearance-none shadow-xs transition-all duration-200 ease-out',
               'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hd-focus-ring focus:border-hd-secondary dark:focus:border-hd-secondary',
               'disabled:bg-hd-surface-muted/60 dark:disabled:bg-hd-surface/5 disabled:text-hd-text-secondary dark:disabled:text-hd-text-secondary disabled:cursor-not-allowed',
               error &&

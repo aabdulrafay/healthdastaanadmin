@@ -31,7 +31,15 @@ export function PageLoader({
               alt="HealthDastaan"
               width={80}
               height={80}
-              className="w-full h-full object-contain"
+              className="w-full h-full object-contain dark:hidden"
+              priority
+            />
+            <Image
+              src="/logo-white.png"
+              alt="HealthDastaan"
+              width={80}
+              height={80}
+              className="w-full h-full object-contain hidden dark:block"
               priority
             />
           </div>

@@ -46,6 +46,13 @@ export function maskPhone(phone: string): string {
   return REDACTED_MARKER;
 }
 
+export function maskEmail(email: string | undefined): string {
+  if (!email || typeof email !== 'string') return '—';
+  const parts = email.trim().split('@');
+  if (parts.length !== 2 || !parts[0]) return REDACTED_MARKER;
+  return `${parts[0][0]}***@${parts[1]}`;
+}
+
 /**
  * Recursively scrubs objects, arrays, and strings to redact sensitive properties.
  */

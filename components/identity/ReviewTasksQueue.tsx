@@ -181,6 +181,7 @@ export function ReviewTasksQueue({
 
           <div className="w-full sm:w-56">
             <Select
+              aria-label="Filter review tasks by status"
               value={statusFilter}
               onChange={(e) => onStatusFilterChange(e.target.value as ReviewTaskStatus | 'all')}
               options={STATUS_OPTIONS}

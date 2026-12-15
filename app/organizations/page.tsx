@@ -306,70 +306,45 @@ export default function OrganizationsPage() {
         {/* Filter Controls & Search */}
         <div className="bg-hd-surface dark:bg-hd-surface p-4 rounded-2xl border border-hd-border dark:border-hd-border shadow-sm flex flex-col md:flex-row gap-4 justify-between items-center">
           {/* Status Tab Pills */}
-          <div className="flex flex-wrap items-center gap-1.5 p-1 bg-hd-background dark:bg-hd-surface-muted rounded-xl border border-hd-border dark:border-hd-border text-hd-caption w-full md:w-auto">
-            <button
-              onClick={() => setStatusTab('pending')}
-              className={`px-3 py-1.5 rounded-lg font-semibold transition-colors ${
-                statusTab === 'pending'
-                  ? 'bg-hd-surface dark:bg-hd-info-background text-hd-primary dark:text-hd-text-primary shadow-sm'
-                  : 'text-hd-text-secondary dark:text-hd-info hover:text-hd-primary dark:hover:text-hd-primary-foreground'
-              }`}
-            >
-              Pending Review
-              {pendingCount > 0 && (
-                <span className="ml-1.5 px-1.5 py-0.2 rounded-full bg-hd-secondary text-hd-primary-foreground text-hd-caption">
-                  {pendingCount}
-                </span>
-              )}
-            </button>
-            <button
-              onClick={() => setStatusTab('verified')}
-              className={`px-3 py-1.5 rounded-lg font-semibold transition-colors ${
-                statusTab === 'verified'
-                  ? 'bg-hd-surface dark:bg-hd-info-background text-hd-primary dark:text-hd-text-primary shadow-sm'
-                  : 'text-hd-text-secondary dark:text-hd-info hover:text-hd-primary dark:hover:text-hd-primary-foreground'
-              }`}
-            >
-              Verified
-            </button>
-            <button
-              onClick={() => setStatusTab('suspended')}
-              className={`px-3 py-1.5 rounded-lg font-semibold transition-colors ${
-                statusTab === 'suspended'
-                  ? 'bg-hd-surface dark:bg-hd-info-background text-hd-primary dark:text-hd-text-primary shadow-sm'
-                  : 'text-hd-text-secondary dark:text-hd-info hover:text-hd-primary dark:hover:text-hd-primary-foreground'
-              }`}
-            >
-              Suspended
-            </button>
-            <button
-              onClick={() => setStatusTab('rejected')}
-              className={`px-3 py-1.5 rounded-lg font-semibold transition-colors ${
-                statusTab === 'rejected'
-                  ? 'bg-hd-surface dark:bg-hd-info-background text-hd-primary dark:text-hd-text-primary shadow-sm'
-                  : 'text-hd-text-secondary dark:text-hd-info hover:text-hd-primary dark:hover:text-hd-primary-foreground'
-              }`}
-            >
-              Rejected
-            </button>
-            <button
-              onClick={() => setStatusTab('all')}
-              className={`px-3 py-1.5 rounded-lg font-semibold transition-colors ${
-                statusTab === 'all'
-                  ? 'bg-hd-surface dark:bg-hd-info-background text-hd-primary dark:text-hd-text-primary shadow-sm'
-                  : 'text-hd-text-secondary dark:text-hd-info hover:text-hd-primary dark:hover:text-hd-primary-foreground'
-              }`}
-            >
-              All Facilities
-            </button>
+          <div
+            role="tablist"
+            aria-label="Organization status filter"
+            className="flex flex-wrap items-center gap-1.5 p-1 bg-hd-background dark:bg-hd-surface-muted rounded-xl border border-hd-border dark:border-hd-border text-hd-caption w-full md:w-auto"
+          >
+            {(['pending', 'verified', 'suspended', 'rejected', 'all'] as const).map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                role="tab"
+                aria-selected={statusTab === tab}
+                onClick={() => setStatusTab(tab)}
+                className={`min-h-hd-target px-3 py-1.5 rounded-lg font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hd-focus-ring ${
+                  statusTab === tab
+                    ? 'bg-hd-surface dark:bg-hd-info-background text-hd-primary dark:text-hd-text-primary shadow-sm'
+                    : 'text-hd-text-secondary dark:text-hd-info hover:text-hd-primary dark:hover:text-hd-primary-foreground'
+                }`}
+              >
+                {tab === 'pending'
+                  ? 'Awaiting approval'
+                  : tab === 'all'
+                    ? 'All Facilities'
+                    : tab.charAt(0).toUpperCase() + tab.slice(1)}
+                {tab === 'pending' && pendingCount > 0 && (
+                  <span className="ml-1.5 px-1.5 py-0.2 rounded-full bg-hd-secondary text-hd-secondary-foreground text-hd-caption">
+                    {pendingCount}
+                  </span>
+                )}
+              </button>
+            ))}
           </div>
 
           <div className="flex items-center gap-3 w-full md:w-auto">
             {/* Type selector */}
             <select
+              aria-label="Filter by facility type"
               value={typeFilter}
               onChange={(e) => setTypeFilter(e.target.value as OrganizationType | 'all')}
-              className="px-3 py-2 rounded-xl border border-hd-border dark:border-hd-border text-hd-caption font-semibold text-hd-primary dark:text-hd-text-primary bg-hd-surface dark:bg-hd-surface-muted focus:outline-none focus:ring-2 focus:ring-hd-secondary"
+              className="min-h-hd-target px-3 py-2 rounded-hd-field border border-hd-border dark:border-hd-border text-hd-caption font-semibold text-hd-primary dark:text-hd-text-primary bg-hd-surface dark:bg-hd-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hd-focus-ring"
             >
               <option value="all">All Facility Types</option>
               <option value="hospital">Hospitals</option>

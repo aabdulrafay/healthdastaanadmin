@@ -192,10 +192,10 @@ export default function FeatureFlagsPage() {
               <button
                 key={cat}
                 onClick={() => setSelectedCategory(cat)}
-                className={`px-3 py-1.5 rounded-lg text-hd-caption font-semibold capitalize whitespace-nowrap transition-all ${
+                className={`min-h-hd-target px-3 py-1.5 rounded-hd-field text-hd-caption font-semibold capitalize whitespace-nowrap transition-all ${
                   selectedCategory === cat
-                    ? 'bg-hd-primary dark:bg-hd-info-background text-hd-primary-foreground shadow-sm'
-                    : 'bg-hd-surface-muted dark:bg-hd-surface-muted text-hd-text-secondary dark:text-hd-info hover:bg-hd-surface-muted dark:hover:bg-hd-border'
+                    ? 'bg-hd-primary text-hd-primary-foreground shadow-sm'
+                    : 'bg-hd-surface-muted text-hd-text-secondary hover:bg-hd-surface-muted/80'
                 }`}
               >
                 {cat === 'all' ? 'All Services' : cat.replace('_', ' ')}

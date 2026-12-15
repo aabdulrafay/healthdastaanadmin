@@ -14,6 +14,7 @@ import { useToast } from '@/hooks/useToast';
 import { auditService } from '@/services/auditService';
 import { AuditLog, AuditSeverity } from '@/types/audit';
 import { formatDate, formatTimeAgo, formatActionCode } from '@/lib/utils';
+import { maskEmail } from '@/lib/sanitizer';
 import { Download, Eye, Terminal, RefreshCw } from 'lucide-react';
 
 export default function AuditLogsPage() {
@@ -91,7 +92,7 @@ export default function AuditLogsPage() {
       l.id,
       l.timestamp,
       `"${l.actor.name}"`,
-      l.actor.email,
+      maskEmail(l.actor.email),
       l.action,
       `"${l.targetResource}"`,
       l.severity,
@@ -182,6 +183,7 @@ export default function AuditLogsPage() {
             />
 
             <Select
+              aria-label="Filter by action type"
               value={actionFilter}
               onChange={(e) => setActionFilter(e.target.value)}
               options={[
@@ -201,6 +203,7 @@ export default function AuditLogsPage() {
             />
 
             <Select
+              aria-label="Filter by severity level"
               value={severityFilter}
               onChange={(e) => setSeverityFilter(e.target.value)}
               options={[
@@ -283,7 +286,7 @@ export default function AuditLogsPage() {
                             {log.actor.name}
                           </p>
                           <p className="text-hd-caption text-hd-text-secondary dark:text-hd-text-secondary">
-                            {log.actor.email}
+                            {maskEmail(log.actor.email)}
                           </p>
                           <p className="text-hd-caption font-mono text-hd-text-secondary dark:text-hd-text-secondary">
                             IP: {log.actor.ipAddress}
