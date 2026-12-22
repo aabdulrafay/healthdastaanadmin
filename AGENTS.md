@@ -138,3 +138,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 6. Report a table with these columns: workflow | ran locally (yes/no) | result | GitHub result | fix made.
 
 A task is not done until this check is green.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
