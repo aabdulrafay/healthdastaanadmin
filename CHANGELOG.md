@@ -2,6 +2,11 @@
 
 # Admin changelog
 
+## 2026-12-22
+
+- Upgraded Alpine packages in `Dockerfile` (`apk update && apk upgrade --no-cache`) to clear container base-image vulnerabilities.
+- Updated `vite`, `parse5`, and `semver` via `npm audit fix` to resolve high/critical `npm audit` advisories.
+
 ## 2026-12-15
 
 - Disabled `X-Powered-By` response header via `poweredByHeader: false` in `next.config.ts` and added `x-powered-by` header absence assertion in `e2e/cr02-admin.spec.ts`.
