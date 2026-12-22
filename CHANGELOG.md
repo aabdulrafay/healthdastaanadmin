@@ -4,6 +4,7 @@
 
 ## 2026-12-22
 
+- Upgraded Alpine packages in `Dockerfile` (`apk update && apk upgrade --no-cache`) to clear container base-image vulnerabilities.
 - Updated `vite`, `parse5`, and `semver` via `npm audit fix` to resolve high/critical `npm audit` advisories.
 
 ## 2026-12-15
