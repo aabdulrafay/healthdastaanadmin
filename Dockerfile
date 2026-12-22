@@ -40,6 +40,7 @@ RUN npm run build
 # Stage 4: Production Runner (Minimal, Non-Root)
 # ------------------------------------------------------------------------------
 FROM node:22-alpine AS runner
+RUN apk update && apk upgrade --no-cache
 WORKDIR /app
 
 ENV NODE_ENV=production
