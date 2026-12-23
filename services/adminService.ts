@@ -65,29 +65,67 @@ function normalizeAdmin(raw: RawBackendAdmin): AdminAccount {
   };
 }
 
+export interface PagedAdminAccounts {
+  items: AdminAccount[];
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
 export const adminService = {
-  async getAdmins(): Promise<AdminAccount[]> {
+  async getAdminsPaged(page = 1, limit = 20): Promise<PagedAdminAccounts> {
+    const query = new URLSearchParams({
+      page: String(page),
+      limit: String(limit),
+    });
     const res = await apiClient<
       | RawBackendAdmin[]
-      | { admins?: RawBackendAdmin[]; items?: RawBackendAdmin[] }
-      | RawBackendAdmin
-    >('/admin/admins');
+      | {
+          data?: RawBackendAdmin[];
+          admins?: RawBackendAdmin[];
+          items?: RawBackendAdmin[];
+          meta?: { page?: number; limit?: number; total?: number; totalPages?: number };
+        }
+    >(`/admin/admins?${query.toString()}`);
 
     if (Array.isArray(res)) {
-      return res.map(normalizeAdmin);
+      const items = res.map(normalizeAdmin);
+      return {
+        items,
+        page,
+        limit,
+        total: items.length,
+        totalPages: items.length > 0 ? 1 : 0,
+      };
     }
     if (res && typeof res === 'object') {
-      if ('admins' in res && Array.isArray(res.admins)) {
-        return res.admins.map(normalizeAdmin);
-      }
-      if ('items' in res && Array.isArray(res.items)) {
-        return res.items.map(normalizeAdmin);
-      }
-      if ('id' in res) {
-        return [normalizeAdmin(res as RawBackendAdmin)];
+      const rawList =
+        (Array.isArray(res.data) && res.data) ||
+        (Array.isArray(res.admins) && res.admins) ||
+        (Array.isArray(res.items) && res.items) ||
+        null;
+      if (rawList) {
+        const items = rawList.map(normalizeAdmin);
+        const total = res.meta?.total ?? items.length;
+        const resolvedLimit = res.meta?.limit ?? limit;
+        const totalPages =
+          res.meta?.totalPages ?? (total === 0 ? 0 : Math.ceil(total / resolvedLimit));
+        return {
+          items,
+          page: res.meta?.page ?? page,
+          limit: resolvedLimit,
+          total,
+          totalPages,
+        };
       }
     }
     throw new Error('The service returned an unexpected response.');
+  },
+
+  async getAdmins(): Promise<AdminAccount[]> {
+    const paged = await this.getAdminsPaged(1, 100);
+    return paged.items;
   },
 
   async createAdmin(

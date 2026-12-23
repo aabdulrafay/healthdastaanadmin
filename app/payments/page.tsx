@@ -11,6 +11,8 @@ import { Select } from '@/components/ui/Select';
 import { SearchInput } from '@/components/ui/SearchInput';
 import { Table } from '@/components/ui/Table';
 import { TableDataLoader } from '@/components/ui/DataLoader';
+import { PaginationBar } from '@/components/ui/PaginationBar';
+import { getUrlIntParam, getUrlParam, syncUrlParams } from '@/lib/urlPagination';
 import { EmptyState, ErrorState, PageHeader } from '@/components/ui/States';
 import { paymentService, type AdminPaymentSummary } from '@/services/paymentService';
 import { getErrorReferenceLabel, getUserFacingErrorMessage } from '@/lib/errorMessage';
@@ -40,34 +42,49 @@ function toKarachiDateKey(isoString: string | null): string {
 
 export default function AdminPaymentsPage() {
   const [payments, setPayments] = useState<AdminPaymentSummary[]>([]);
+  const [page, setPage] = useState(() => getUrlIntParam('page', 1));
+  const [limit, setLimit] = useState(() => getUrlIntParam('limit', 20));
   const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loadErrorRef, setLoadErrorRef] = useState<string | null>(null);
 
-  const [statusFilter, setStatusFilter] = useState('all');
-  const [methodFilter, setMethodFilter] = useState('all');
-  const [dateFilter, setDateFilter] = useState('');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState(() => getUrlParam('status', 'all'));
+  const [methodFilter, setMethodFilter] = useState(() => getUrlParam('method', 'all'));
+  const [dateFilter, setDateFilter] = useState(() => getUrlParam('date', ''));
+  const [searchQuery, setSearchQuery] = useState(() => getUrlParam('search', ''));
 
-  const loadPayments = useCallback(async (background = false) => {
-    if (background) setRefreshing(true);
-    else setLoading(true);
-    setLoadError(null);
-    setLoadErrorRef(null);
-    try {
-      const res = await paymentService.getPayments(1, 100, background);
-      setPayments(res.items);
-      setTotal(res.meta.total);
-    } catch (err) {
-      setLoadError(getUserFacingErrorMessage(err));
-      setLoadErrorRef(getErrorReferenceLabel(err));
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, []);
+  const loadPayments = useCallback(
+    async (background = false) => {
+      if (background) setRefreshing(true);
+      else setLoading(true);
+      setLoadError(null);
+      setLoadErrorRef(null);
+      syncUrlParams({
+        page,
+        limit,
+        status: statusFilter,
+        method: methodFilter,
+        date: dateFilter,
+        search: searchQuery,
+      });
+      try {
+        const res = await paymentService.getPayments(page, limit, background);
+        setPayments(res.items);
+        setTotal(res.meta.total);
+        setTotalPages(res.meta.totalPages);
+      } catch (err) {
+        setLoadError(getUserFacingErrorMessage(err));
+        setLoadErrorRef(getErrorReferenceLabel(err));
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    },
+    [page, limit, statusFilter, methodFilter, dateFilter, searchQuery]
+  );
 
   useEffect(() => {
     void loadPayments(false);
@@ -234,6 +251,18 @@ export default function AdminPaymentsPage() {
                 </tbody>
               </Table>
             </div>
+            <PaginationBar
+              page={page}
+              limit={limit}
+              total={total}
+              totalPages={totalPages}
+              loading={loading}
+              onPageChange={setPage}
+              onLimitChange={(next) => {
+                setLimit(next);
+                setPage(1);
+              }}
+            />
           </div>
         </div>
       </RoleGuard>
