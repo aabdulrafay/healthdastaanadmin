@@ -81,7 +81,7 @@ function normalizeAuditLog(raw: RawBackendAuditLog): AuditLog {
 export const auditService = {
   async getAuditLogs(
     params: AuditFilterParams & { limit?: number; page?: number } = {}
-  ): Promise<{ logs: AuditLog[]; total: number }> {
+  ): Promise<{ logs: AuditLog[]; total: number; totalPages: number }> {
     const query = new URLSearchParams();
     if (params.action && params.action !== 'all') query.set('actionCode', params.action);
     if (params.page) query.set('page', String(params.page));
@@ -93,6 +93,7 @@ export const auditService = {
 
     const res = await apiClient<BackendAuditResponse>(`/admin/audit-logs?${query.toString()}`);
 
+    const limit = params.limit ?? 20;
     if (res && Array.isArray(res.items)) {
       let logs = res.items.map(normalizeAuditLog);
       if (params.actorSearch && !uuidRegex.test(params.actorSearch.trim())) {
@@ -104,16 +105,20 @@ export const auditService = {
             l.description.toLowerCase().includes(q)
         );
       }
+      const total = res.meta?.total ?? logs.length;
       return {
         logs,
-        total: res.meta?.total ?? logs.length,
+        total,
+        totalPages: res.meta?.totalPages ?? (total === 0 ? 0 : Math.ceil(total / limit)),
       };
     }
 
     if (res && Array.isArray(res.logs)) {
+      const total = res.total ?? res.logs.length;
       return {
         logs: res.logs,
-        total: res.total ?? res.logs.length,
+        total,
+        totalPages: total === 0 ? 0 : Math.ceil(total / limit),
       };
     }
 

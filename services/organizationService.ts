@@ -166,7 +166,7 @@ function normalizeOrganization(raw: RawBackendOrganization): Organization {
 export const organizationService = {
   async getOrganizations(
     params: OrganizationFilterParams = {}
-  ): Promise<{ organizations: Organization[]; total: number }> {
+  ): Promise<{ organizations: Organization[]; total: number; totalPages: number }> {
     const query = new URLSearchParams();
     if (params.search) query.set('search', params.search);
     // Backend ListOrganizationsQueryDto rejects unknown 'type' param; filter client-side if set
@@ -183,15 +183,19 @@ export const organizationService = {
       return {
         organizations,
         total: organizations.length,
+        totalPages:
+          organizations.length === 0 ? 0 : Math.ceil(organizations.length / (params.limit ?? 20)),
       };
     }
 
     if (isRecord(res)) {
+      const limit = params.limit ?? 20;
       if ('data' in res && res.data) {
         const envelopeData = res.data;
         if (Array.isArray(envelopeData)) {
           const organizations = envelopeData.map(normalizeOrganization);
-          return { organizations, total: organizations.length };
+          const total = organizations.length;
+          return { organizations, total, totalPages: total === 0 ? 0 : Math.ceil(total / limit) };
         }
         if (
           isRecord(envelopeData) &&
@@ -200,10 +204,12 @@ export const organizationService = {
         ) {
           const items = envelopeData.items as RawBackendOrganization[];
           const organizations = items.map(normalizeOrganization);
+          const meta = envelopeData.meta as { total?: number; totalPages?: number } | undefined;
+          const total = meta?.total ?? organizations.length;
           return {
             organizations,
-            total:
-              (envelopeData.meta as { total?: number } | undefined)?.total ?? organizations.length,
+            total,
+            totalPages: meta?.totalPages ?? (total === 0 ? 0 : Math.ceil(total / limit)),
           };
         }
       }
@@ -214,20 +220,29 @@ export const organizationService = {
         if (params.type && params.type !== 'all') {
           organizations = organizations.filter((o) => o.typeCode === params.type);
         }
+        const total =
+          params.type && params.type !== 'all'
+            ? organizations.length
+            : (orgList.meta?.total ?? organizations.length);
         return {
           organizations,
-          total:
+          total,
+          totalPages:
             params.type && params.type !== 'all'
-              ? organizations.length
-              : (orgList.meta?.total ?? organizations.length),
+              ? total === 0
+                ? 0
+                : Math.ceil(total / limit)
+              : (orgList.meta?.totalPages ?? (total === 0 ? 0 : Math.ceil(total / limit))),
         };
       }
 
       if ('organizations' in orgList && Array.isArray(orgList.organizations)) {
         const organizations = orgList.organizations.map(normalizeOrganization);
+        const total = orgList.total ?? organizations.length;
         return {
           organizations,
-          total: orgList.total ?? organizations.length,
+          total,
+          totalPages: total === 0 ? 0 : Math.ceil(total / limit),
         };
       }
     }

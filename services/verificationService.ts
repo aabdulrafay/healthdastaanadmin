@@ -190,10 +190,23 @@ function mapPractitionerToApplication(prac: RawBackendPractitioner): Practitione
   };
 }
 
+export interface PagedPractitionerApplications {
+  items: PractitionerApplication[];
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
 export const verificationService = {
-  async getApplications(statusFilter?: string): Promise<PractitionerApplication[]> {
+  async getApplicationsPaged(
+    page = 1,
+    limit = 20,
+    statusFilter?: string
+  ): Promise<PagedPractitionerApplications> {
     const query = new URLSearchParams();
-    query.set('limit', '100');
+    query.set('page', String(page));
+    query.set('limit', String(limit));
     if (
       statusFilter &&
       statusFilter !== 'all' &&
@@ -202,11 +215,33 @@ export const verificationService = {
       query.set('verificationStatus', statusFilter);
     }
 
-    const res = await apiClient<BackendPractitionerListResponse>(
-      `/admin/practitioners?${query.toString()}`
-    );
-    if (!Array.isArray(res?.items)) throw new Error('The service returned an unexpected response.');
-    return res.items.map(mapPractitionerToApplication);
+    const res = await apiClient<
+      BackendPractitionerListResponse & {
+        data?: RawBackendPractitioner[];
+        meta?: { page?: number; limit?: number; total?: number; totalPages?: number };
+      }
+    >(`/admin/practitioners?${query.toString()}`);
+    const rawItems = Array.isArray(res?.items)
+      ? res.items
+      : Array.isArray(res?.data)
+        ? res.data
+        : null;
+    if (!rawItems) throw new Error('The service returned an unexpected response.');
+    const items = rawItems.map(mapPractitionerToApplication);
+    const total = res.meta?.total ?? items.length;
+    const resolvedLimit = res.meta?.limit ?? limit;
+    return {
+      items,
+      page: res.meta?.page ?? page,
+      limit: resolvedLimit,
+      total,
+      totalPages: res.meta?.totalPages ?? (total === 0 ? 0 : Math.ceil(total / resolvedLimit)),
+    };
+  },
+
+  async getApplications(statusFilter?: string): Promise<PractitionerApplication[]> {
+    const paged = await this.getApplicationsPaged(1, 100, statusFilter);
+    return paged.items;
   },
 
   async getApplicationById(id: string): Promise<PractitionerApplication | null> {

@@ -114,7 +114,9 @@ function normalizeUser(item: RawUserItem): User {
 }
 
 export const userService = {
-  async getUsers(params: UserFilterParams = {}): Promise<{ users: User[]; total: number }> {
+  async getUsers(
+    params: UserFilterParams = {}
+  ): Promise<{ users: User[]; total: number; totalPages: number }> {
     const query = new URLSearchParams();
     if (params.search) query.set('search', params.search);
     if (params.role && params.role !== 'all') query.set('role', params.role);
@@ -123,19 +125,24 @@ export const userService = {
     if (params.limit) query.set('limit', String(params.limit));
 
     const res = await apiClient<BackendUserListResponse>(`/admin/users?${query.toString()}`);
+    const limit = params.limit ?? 20;
 
     if (res && Array.isArray(res.items)) {
       const users = res.items.map(normalizeUser);
+      const total = res.meta?.total ?? users.length;
       return {
         users,
-        total: res.meta?.total ?? users.length,
+        total,
+        totalPages: res.meta?.totalPages ?? (total === 0 ? 0 : Math.ceil(total / limit)),
       };
     }
 
     if (res && Array.isArray(res.users)) {
+      const total = res.total ?? res.users.length;
       return {
         users: res.users,
-        total: res.total ?? res.users.length,
+        total,
+        totalPages: total === 0 ? 0 : Math.ceil(total / limit),
       };
     }
 

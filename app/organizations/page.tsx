@@ -11,6 +11,8 @@ import { SearchInput } from '@/components/ui/SearchInput';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Modal } from '@/components/ui/Modal';
 import { DataLoader } from '@/components/ui/DataLoader';
+import { PaginationBar } from '@/components/ui/PaginationBar';
+import { getUrlIntParam, getUrlParam, syncUrlParams } from '@/lib/urlPagination';
 import { useToast } from '@/hooks/useToast';
 import { organizationService } from '@/services/organizationService';
 import { Organization, OrganizationStatus, OrganizationType } from '@/types/organization';
@@ -34,11 +36,19 @@ export default function OrganizationsPage() {
   const { success, error: toastError } = useToast();
 
   const [organizations, setOrganizations] = useState<Organization[]>([]);
+  const [page, setPage] = useState(() => getUrlIntParam('page', 1));
+  const [limit, setLimit] = useState(() => getUrlIntParam('limit', 20));
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
-  const [statusTab, setStatusTab] = useState<OrganizationStatus | 'all'>('pending');
-  const [typeFilter, setTypeFilter] = useState<OrganizationType | 'all'>('all');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [statusTab, setStatusTab] = useState<OrganizationStatus | 'all'>(
+    () => getUrlParam('status', 'pending') as OrganizationStatus | 'all'
+  );
+  const [typeFilter, setTypeFilter] = useState<OrganizationType | 'all'>(
+    () => getUrlParam('type', 'all') as OrganizationType | 'all'
+  );
+  const [searchQuery, setSearchQuery] = useState(() => getUrlParam('search', ''));
 
   // Selected organization for inspection / review
   const [selectedOrg, setSelectedOrg] = useState<Organization | null>(null);
@@ -54,13 +64,18 @@ export default function OrganizationsPage() {
   const fetchOrganizations = useCallback(async () => {
     setLoading(true);
     setLoadFailed(false);
+    syncUrlParams({ page, limit, status: statusTab, type: typeFilter, search: searchQuery });
     try {
       const res = await organizationService.getOrganizations({
+        page,
+        limit,
         status: statusTab,
         type: typeFilter,
         search: searchQuery || undefined,
       });
       setOrganizations(res.organizations);
+      setTotal(res.total);
+      setTotalPages(res.totalPages);
     } catch (err) {
       setLoadFailed(true);
       console.error('Failed to load organizations', err);
@@ -68,7 +83,7 @@ export default function OrganizationsPage() {
     } finally {
       setLoading(false);
     }
-  }, [statusTab, typeFilter, searchQuery, toastError]);
+  }, [page, limit, statusTab, typeFilter, searchQuery, toastError]);
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
@@ -527,6 +542,18 @@ export default function OrganizationsPage() {
               </Table>
             </div>
           )}
+          <PaginationBar
+            page={page}
+            limit={limit}
+            total={total}
+            totalPages={totalPages}
+            loading={loading}
+            onPageChange={setPage}
+            onLimitChange={(next) => {
+              setLimit(next);
+              setPage(1);
+            }}
+          />
         </div>
 
         {/* Detailed Organization Inspection Modal */}
