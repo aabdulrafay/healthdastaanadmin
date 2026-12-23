@@ -2,6 +2,10 @@
 
 # Admin changelog
 
+## 2026-12-23
+
+- Updated `/categories` to fetch `/admin/reference/practitioner-categories` (including inactive categories), display `Active` / `Inactive` badges, and allow `super_admin` to toggle category availability with a confirmation dialog and required reason (`PATCH /admin/reference/practitioner-categories/:code/active`).
+
 ## 2026-12-22
 
 - Upgraded Alpine packages in `Dockerfile` (`apk update && apk upgrade --no-cache`) to clear container base-image vulnerabilities.

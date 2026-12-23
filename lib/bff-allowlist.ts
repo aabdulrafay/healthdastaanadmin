@@ -93,8 +93,18 @@ export const ADMIN_PROXY_ALLOWLIST: ReadonlyArray<AdminAllowlistRule> = [
     requiresAuth: true,
   },
   {
+    methods: ['GET'],
+    pattern: /^\/admin\/reference\/practitioner-categories$/,
+    requiresAuth: true,
+  },
+  {
     methods: ['PATCH'],
     pattern: /^\/admin\/reference\/practitioner-categories\/[a-zA-Z0-9_-]+\/capabilities$/,
+    requiresAuth: true,
+  },
+  {
+    methods: ['PATCH'],
+    pattern: /^\/admin\/reference\/practitioner-categories\/[a-zA-Z0-9_-]+\/active$/,
     requiresAuth: true,
   },
 

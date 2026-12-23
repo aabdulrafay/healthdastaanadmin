@@ -38,6 +38,10 @@ export default function PractitionerCategoriesPage() {
     canWriteClinicalNotes: false,
   });
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [statusTarget, setStatusTarget] = useState<{
+    category: PractitionerCategoryRecord;
+    nextActive: boolean;
+  } | null>(null);
   const [saving, setSaving] = useState(false);
 
   const loadCategories = useCallback(async () => {
@@ -90,6 +94,29 @@ export default function PractitionerCategoriesPage() {
     }
   };
 
+  const handleConfirmStatusSave = async (reason: string) => {
+    if (!statusTarget) return;
+    setSaving(true);
+    try {
+      const updated = await categoryService.updateStatus(statusTarget.category.code, {
+        active: statusTarget.nextActive,
+        reason,
+      });
+      setCategories((prev) => prev.map((item) => (item.code === updated.code ? updated : item)));
+      success(
+        'Category Status Updated',
+        `${updated.display} is now ${updated.active ? 'Active' : 'Inactive'}.`
+      );
+      setStatusTarget(null);
+    } catch (err) {
+      const ref = getErrorReferenceLabel(err);
+      const msg = getUserFacingErrorMessage(err);
+      toastError('Update Failed', ref ? `${msg} (${ref})` : msg);
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const renderCapBadge = (allowed: boolean) => (
     <Badge variant={allowed ? 'active' : 'blocked'} size="sm">
       {allowed ? 'Allowed' : 'Restricted'}
@@ -128,6 +155,7 @@ export default function PractitionerCategoriesPage() {
               <thead className="bg-hd-background dark:bg-hd-surface-muted">
                 <tr className="border-b border-hd-border text-hd-caption font-bold uppercase tracking-wider text-hd-primary dark:text-hd-info">
                   <th className="py-3.5 px-5">Category</th>
+                  <th className="py-3.5 px-4">Status</th>
                   <th className="py-3.5 px-4">Prescribe Medicines</th>
                   <th className="py-3.5 px-4">Order Lab Tests</th>
                   <th className="py-3.5 px-4">Record Diagnoses</th>
@@ -138,7 +166,7 @@ export default function PractitionerCategoriesPage() {
               <tbody className="divide-y divide-hd-border text-hd-caption">
                 {loadError ? (
                   <tr>
-                    <td colSpan={isSuperAdmin ? 6 : 5} className="p-hd-16">
+                    <td colSpan={isSuperAdmin ? 7 : 6} className="p-hd-16">
                       <ErrorState onRetry={() => void loadCategories()}>
                         <>
                           <span className="block">{loadError}</span>
@@ -151,15 +179,13 @@ export default function PractitionerCategoriesPage() {
                   </tr>
                 ) : loading ? (
                   <TableDataLoader
-                    colSpan={isSuperAdmin ? 6 : 5}
+                    colSpan={isSuperAdmin ? 7 : 6}
                     message="Loading practitioner categories..."
                   />
                 ) : categories.length === 0 ? (
                   <tr>
-                    <td colSpan={isSuperAdmin ? 6 : 5} className="p-hd-16">
-                      <EmptyState>
-                        No active practitioner categories are currently configured.
-                      </EmptyState>
+                    <td colSpan={isSuperAdmin ? 7 : 6} className="p-hd-16">
+                      <EmptyState>No practitioner categories are currently configured.</EmptyState>
                     </td>
                   </tr>
                 ) : (
@@ -168,6 +194,22 @@ export default function PractitionerCategoriesPage() {
                       <td className="py-3.5 px-5">
                         <p className="font-bold text-hd-text-primary">{cat.display}</p>
                         <p className="font-mono text-hd-text-secondary">{cat.code}</p>
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <div className="flex items-center gap-2.5">
+                          <Badge variant={cat.active ? 'active' : 'blocked'} size="sm">
+                            {cat.active ? 'Active' : 'Inactive'}
+                          </Badge>
+                          {isSuperAdmin && (
+                            <Switch
+                              checked={cat.active}
+                              onChange={(checked: boolean) =>
+                                setStatusTarget({ category: cat, nextActive: checked })
+                              }
+                              aria-label={`Toggle active status for ${cat.display}`}
+                            />
+                          )}
+                        </div>
                       </td>
                       <td className="py-3.5 px-4">{renderCapBadge(cat.canPrescribeMedicines)}</td>
                       <td className="py-3.5 px-4">{renderCapBadge(cat.canOrderLabTests)}</td>
@@ -285,6 +327,26 @@ export default function PractitionerCategoriesPage() {
             reasonMinLength={10}
             reasonMaxLength={1000}
             reasonPlaceholder="Enter regulatory or clinical justification (min 10 characters)..."
+          />
+        )}
+        {isSuperAdmin && statusTarget && (
+          <ConfirmDialog
+            isOpen={Boolean(statusTarget)}
+            onClose={() => setStatusTarget(null)}
+            onConfirm={handleConfirmStatusSave}
+            isLoading={saving}
+            type="warning"
+            title={`${statusTarget.nextActive ? 'Enable' : 'Disable'} Category: ${statusTarget.category.display}`}
+            description={
+              statusTarget.nextActive
+                ? 'Enabling this category allows new doctors to register under it and existing practitioners to switch to it.'
+                : 'Disabling this category hides it from registration and blocks new selections. Existing practitioners in this category are not blocked.'
+            }
+            confirmLabel={statusTarget.nextActive ? 'Enable Category' : 'Disable Category'}
+            requireReason
+            reasonMinLength={10}
+            reasonMaxLength={1000}
+            reasonPlaceholder="Enter administrative reason (min 10 characters)..."
           />
         )}
       </div>
