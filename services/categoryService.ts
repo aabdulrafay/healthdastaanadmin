@@ -20,7 +20,7 @@ export interface UpdateCapabilitiesPayload {
 
 export const categoryService = {
   async getCategories(): Promise<PractitionerCategoryRecord[]> {
-    const res = await apiClient<unknown>('/reference/practitioner-categories');
+    const res = await apiClient<unknown>('/admin/reference/practitioner-categories');
     const list = unwrapData<PractitionerCategoryRecord[]>(res);
     return Array.isArray(list) ? list : [];
   },
@@ -31,6 +31,20 @@ export const categoryService = {
   ): Promise<PractitionerCategoryRecord> {
     const res = await apiClient<unknown>(
       `/admin/reference/practitioner-categories/${encodeURIComponent(code)}/capabilities`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      }
+    );
+    return unwrapData<PractitionerCategoryRecord>(res);
+  },
+
+  async updateStatus(
+    code: string,
+    payload: { active: boolean; reason: string }
+  ): Promise<PractitionerCategoryRecord> {
+    const res = await apiClient<unknown>(
+      `/admin/reference/practitioner-categories/${encodeURIComponent(code)}/active`,
       {
         method: 'PATCH',
         body: JSON.stringify(payload),
