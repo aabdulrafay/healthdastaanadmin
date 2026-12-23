@@ -149,7 +149,7 @@ function mapPractitionerToApplication(prac: RawBackendPractitioner): Practitione
   const requiresRegistrationNumber =
     prac.requiresRegistrationNumber ??
     prac.categoryReference?.requiresRegistrationNumber ??
-    (prac.registrationAuthority?.toUpperCase() !== 'NONE');
+    prac.registrationAuthority?.toUpperCase() !== 'NONE';
 
   return {
     id: prac.id,

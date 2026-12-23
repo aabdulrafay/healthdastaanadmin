@@ -108,12 +108,15 @@ export const featureFlagService = {
     throw new Error('The service returned an unexpected response.');
   },
 
-  async getFeeSchedule(): Promise<{ dayStartHour: number; nightStartHour: number; timezone: string }> {
+  async getFeeSchedule(): Promise<{
+    dayStartHour: number;
+    nightStartHour: number;
+    timezone: string;
+  }> {
     const res = await apiClient<unknown>('/admin/settings');
     const list = Array.isArray(res) ? res : [];
     const feeItem = list.find((item) => isRecord(item) && item.key === 'fee_schedule') as
-      | Record<string, unknown>
-      | undefined;
+      Record<string, unknown> | undefined;
     const val = (feeItem?.valueJson as Record<string, unknown> | undefined) ?? {};
     return {
       dayStartHour: typeof val.dayStartHour === 'number' ? val.dayStartHour : 8,
