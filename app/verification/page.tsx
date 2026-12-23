@@ -113,16 +113,17 @@ export default function VerificationPage() {
     }
   };
 
+  const requiresReg = selectedApp?.requiresRegistrationNumber !== false;
+
   const handleApprove = async () => {
     if (!selectedApp || !pmdcCheckedBox || !qualificationMatchedBox) return;
     setIsSubmittingDecision(true);
     try {
-      const checkReason =
-        pmdcCheckNote.trim().length >= 10
-          ? pmdcCheckNote.trim()
-          : `Manual PMDC public register verification for registration ${selectedApp.pmdcNumber}.`;
-
-      if (!selectedApp.pmdcRegisterCheckedAt) {
+      if (requiresReg && !selectedApp.pmdcRegisterCheckedAt) {
+        const checkReason =
+          pmdcCheckNote.trim().length >= 10
+            ? pmdcCheckNote.trim()
+            : `Manual PMDC public register verification for registration ${selectedApp.pmdcNumber}.`;
         const authority = (selectedApp.medicalCouncilState || '').toUpperCase();
         if (authority === 'PMDC' || authority === 'NOT PROVIDED') {
           await verificationService.recordPmdcRegisterCheck(selectedApp.id, checkReason);
@@ -132,7 +133,9 @@ export default function VerificationPage() {
       const updated = await verificationService.approveApplication(
         selectedApp.id,
         currentAdmin?.name || 'Name not set',
-        'Verified against PMDC active council registry.'
+        requiresReg
+          ? 'Verified against PMDC active council registry.'
+          : 'Degree and category credentials verified.'
       );
 
       setApplications((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
@@ -430,15 +433,17 @@ export default function VerificationPage() {
                     {selectedApp.medicalCouncilState} •{' '}
                     {selectedApp.category || selectedApp.specialization}
                   </p>
-                  <a
-                    href="https://pmdc.pk/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 mt-1 text-hd-caption font-semibold text-hd-secondary hover:underline"
-                  >
-                    <span>Search public PMDC register (opens in new tab)</span>
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
+                  {selectedApp.requiresRegistrationNumber !== false && (
+                    <a
+                      href="https://pmdc.pk/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 mt-1 text-hd-caption font-semibold text-hd-secondary hover:underline"
+                    >
+                      <span>Search public PMDC register (opens in new tab)</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  )}
                 </div>
                 <div>
                   <p className="text-hd-text-secondary dark:text-hd-text-secondary">
@@ -496,7 +501,11 @@ export default function VerificationPage() {
                         onChange={(e) => setPmdcCheckedBox(e.target.checked)}
                         className="mt-1 h-4 w-4 accent-hd-secondary"
                       />
-                      <span>PMDC number checked on the public register</span>
+                      <span>
+                        {selectedApp.requiresRegistrationNumber !== false
+                          ? 'PMDC number checked on the public register'
+                          : 'Degree verified'}
+                      </span>
                     </label>
                     <label className="flex items-start gap-2.5 cursor-pointer text-hd-body-small text-hd-text-primary">
                       <input

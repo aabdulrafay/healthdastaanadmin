@@ -72,11 +72,17 @@ export const ADMIN_PROXY_ALLOWLIST: ReadonlyArray<AdminAllowlistRule> = [
   },
   { methods: ['PATCH'], pattern: /^\/admin\/me\/name$/, requiresAuth: true },
 
-  // Admin: Feature Flags
+  // Admin: Feature Flags & System Settings
   { methods: ['GET'], pattern: /^\/admin\/feature-flags$/, requiresAuth: true },
   {
     methods: ['PATCH'],
     pattern: /^\/admin\/feature-flags\/[a-zA-Z0-9_.-]+$/,
+    requiresAuth: true,
+  },
+  { methods: ['GET'], pattern: /^\/admin\/settings$/, requiresAuth: true },
+  {
+    methods: ['PATCH'],
+    pattern: /^\/admin\/settings\/[a-zA-Z0-9_.-]+$/,
     requiresAuth: true,
   },
 

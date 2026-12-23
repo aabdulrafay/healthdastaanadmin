@@ -23,11 +23,13 @@ interface RawBackendPractitioner {
   familyName?: string;
   registrationNumber?: string;
   registrationAuthority?: string | null;
+  requiresRegistrationNumber?: boolean;
   category?: string;
   categoryReferenceCode?: string | null;
   categoryReference?: {
     code: string;
     display?: string;
+    requiresRegistrationNumber?: boolean;
   } | null;
   qualification?: string | null;
   qualifications?: Array<{
@@ -144,13 +146,23 @@ function mapPractitionerToApplication(prac: RawBackendPractitioner): Practitione
     prac.verifiedByUser?.fullName ||
     (prac.verifiedByUser || prac.verifiedByUserId ? 'Name not set' : undefined);
 
+  const requiresRegistrationNumber =
+    prac.requiresRegistrationNumber ??
+    prac.categoryReference?.requiresRegistrationNumber ??
+    prac.registrationAuthority?.toUpperCase() !== 'NONE';
+
   return {
     id: prac.id,
     userId: prac.userId,
     fullName,
     email: prac.user?.email || '',
     phone: prac.user?.phone || '',
-    pmdcNumber: prac.registrationNumber || 'Not provided',
+    pmdcNumber: requiresRegistrationNumber
+      ? prac.registrationNumber || 'Not provided'
+      : prac.registrationAuthority?.toUpperCase() === 'NONE'
+        ? 'Not required'
+        : prac.registrationNumber || 'Not provided',
+    requiresRegistrationNumber,
     category:
       prac.categoryReference?.display ||
       prac.category ||

@@ -11,6 +11,7 @@ import { Modal } from '@/components/ui/Modal';
 import { SearchInput } from '@/components/ui/SearchInput';
 import { DataLoader } from '@/components/ui/DataLoader';
 import { useToast } from '@/hooks/useToast';
+import { useAuth } from '@/hooks/useAuth';
 import {
   errorMessage,
   getErrorReferenceLabel,
@@ -23,6 +24,11 @@ import { AlertTriangle, History, Lock, Terminal, RefreshCw } from 'lucide-react'
 
 export default function FeatureFlagsPage() {
   const { success, error: toastError, warning } = useToast();
+  const { isSuperAdmin } = useAuth();
+
+  const [dayStartHour, setDayStartHour] = useState(8);
+  const [nightStartHour, setNightStartHour] = useState(20);
+  const [feeConfirmOpen, setFeeConfirmOpen] = useState(false);
 
   const [flags, setFlags] = useState<FeatureFlag[]>([]);
   const [loading, setLoading] = useState(true);
@@ -51,8 +57,16 @@ export default function FeatureFlagsPage() {
     setLoading(true);
     setLoadFailed(false);
     try {
-      const data = await featureFlagService.getFeatureFlags();
+      const [data, feeSched] = await Promise.all([
+        featureFlagService.getFeatureFlags(),
+        (
+          featureFlagService.getFeeSchedule?.() ??
+          Promise.resolve({ dayStartHour: 8, nightStartHour: 20, timezone: 'Asia/Karachi' })
+        ).catch(() => ({ dayStartHour: 8, nightStartHour: 20, timezone: 'Asia/Karachi' })),
+      ]);
       setFlags(data);
+      setDayStartHour(feeSched.dayStartHour);
+      setNightStartHour(feeSched.nightStartHour);
     } catch {
       setLoadFailed(true);
       toastError('Error', 'Failed to retrieve feature flags from server');
@@ -64,8 +78,16 @@ export default function FeatureFlagsPage() {
   const handleRefresh = async () => {
     setIsRefreshing(true);
     try {
-      const data = await featureFlagService.getFeatureFlags();
+      const [data, feeSched] = await Promise.all([
+        featureFlagService.getFeatureFlags(),
+        (
+          featureFlagService.getFeeSchedule?.() ??
+          Promise.resolve({ dayStartHour: 8, nightStartHour: 20, timezone: 'Asia/Karachi' })
+        ).catch(() => ({ dayStartHour: 8, nightStartHour: 20, timezone: 'Asia/Karachi' })),
+      ]);
       setFlags(data);
+      setDayStartHour(feeSched.dayStartHour);
+      setNightStartHour(feeSched.nightStartHour);
       success('Settings Refreshed', 'Feature flags and controls have been updated.');
     } catch {
       toastError('Refresh Failed', 'Unable to refresh feature settings.');
@@ -379,6 +401,79 @@ export default function FeatureFlagsPage() {
             })
           )}
         </div>
+
+        {/* Consultation Fee Schedule (G3) */}
+        <div className="mb-6 rounded-xl border border-hd-border bg-hd-surface p-5">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 className="text-hd-body font-bold text-hd-text-primary">
+                Consultation Fee Schedule (Asia/Karachi)
+              </h2>
+              <p className="text-hd-caption text-hd-text-secondary">
+                Day rate applies from {String(dayStartHour).padStart(2, '0')}:00 to{' '}
+                {String(nightStartHour).padStart(2, '0')}:00; Night rate applies from{' '}
+                {String(nightStartHour).padStart(2, '0')}:00 to{' '}
+                {String(dayStartHour).padStart(2, '0')}:00.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="text-hd-caption flex items-center gap-1.5">
+                <span>Day start (0–23):</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={23}
+                  disabled={!isSuperAdmin}
+                  value={dayStartHour}
+                  onChange={(e) => setDayStartHour(Number(e.target.value))}
+                  className="w-16 rounded border border-hd-border bg-hd-background px-2 py-1 text-sm"
+                />
+              </label>
+              <label className="text-hd-caption flex items-center gap-1.5">
+                <span>Night start (0–23):</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={23}
+                  disabled={!isSuperAdmin}
+                  value={nightStartHour}
+                  onChange={(e) => setNightStartHour(Number(e.target.value))}
+                  className="w-16 rounded border border-hd-border bg-hd-background px-2 py-1 text-sm"
+                />
+              </label>
+              {isSuperAdmin && (
+                <Button
+                  size="sm"
+                  disabled={dayStartHour === nightStartHour}
+                  onClick={() => setFeeConfirmOpen(true)}
+                >
+                  Save Schedule
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <ConfirmDialog
+          isOpen={feeConfirmOpen}
+          onClose={() => setFeeConfirmOpen(false)}
+          onConfirm={async (reason) => {
+            const updated = await featureFlagService.updateFeeSchedule(
+              dayStartHour,
+              nightStartHour,
+              reason
+            );
+            setDayStartHour(updated.dayStartHour);
+            setNightStartHour(updated.nightStartHour);
+            setFeeConfirmOpen(false);
+            success('Schedule Updated', 'Day and night fee hours have been updated.');
+          }}
+          title="Update Consultation Fee Schedule"
+          description={`Set Day hours to ${String(dayStartHour).padStart(2, '0')}:00–${String(nightStartHour).padStart(2, '0')}:00 Asia/Karachi?`}
+          confirmLabel="Confirm Update"
+          requireReason={true}
+          reasonPlaceholder="Reason for changing fee schedule..."
+        />
 
         {/* Dangerous Action Confirm Dialog (for Disabling) */}
         {toggleDialog.flag && (
