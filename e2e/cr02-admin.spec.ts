@@ -113,7 +113,7 @@ test.describe('CR-02 Admin Portal Refinement E2E', () => {
       route.fulfill({ json: { revokedCount: 1 } })
     );
 
-    await page.route('**/api/proxy/admin/admins', (route) => {
+    await page.route('**/api/proxy/admin/admins*', (route) => {
       if (route.request().method() === 'GET') {
         return route.fulfill({
           json: [

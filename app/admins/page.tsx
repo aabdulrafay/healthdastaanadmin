@@ -12,6 +12,8 @@ import { Select } from '@/components/ui/Select';
 import { Modal } from '@/components/ui/Modal';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { TableDataLoader } from '@/components/ui/DataLoader';
+import { PaginationBar } from '@/components/ui/PaginationBar';
+import { getUrlIntParam, syncUrlParams } from '@/lib/urlPagination';
 import { useToast } from '@/hooks/useToast';
 import { useAuth } from '@/hooks/useAuth';
 import { adminService } from '@/services/adminService';
@@ -36,6 +38,10 @@ export default function AdminManagementPage() {
   const { success, error: toastError, warning } = useToast();
 
   const [admins, setAdmins] = useState<AdminAccount[]>([]);
+  const [page, setPage] = useState(() => getUrlIntParam('page', 1));
+  const [limit, setLimit] = useState(() => getUrlIntParam('limit', 20));
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
 
@@ -74,16 +80,19 @@ export default function AdminManagementPage() {
   const fetchAdmins = useCallback(async () => {
     setLoading(true);
     setLoadFailed(false);
+    syncUrlParams({ page, limit });
     try {
-      const data = await adminService.getAdmins();
-      setAdmins(data);
+      const res = await adminService.getAdminsPaged(page, limit);
+      setAdmins(res.items);
+      setTotal(res.total);
+      setTotalPages(res.totalPages);
     } catch {
       setLoadFailed(true);
       toastError('Error', 'Failed to retrieve administrative personnel roster');
     } finally {
       setLoading(false);
     }
-  }, [toastError]);
+  }, [page, limit, toastError]);
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
@@ -438,6 +447,18 @@ export default function AdminManagementPage() {
                 </tbody>
               </Table>
             </div>
+            <PaginationBar
+              page={page}
+              limit={limit}
+              total={total}
+              totalPages={totalPages}
+              loading={loading}
+              onPageChange={setPage}
+              onLimitChange={(next) => {
+                setLimit(next);
+                setPage(1);
+              }}
+            />
           </div>
 
           {/* Create Admin Modal */}

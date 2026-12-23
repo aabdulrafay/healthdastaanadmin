@@ -11,6 +11,8 @@ import { Modal } from '@/components/ui/Modal';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Table } from '@/components/ui/Table';
 import { TableDataLoader } from '@/components/ui/DataLoader';
+import { PaginationBar } from '@/components/ui/PaginationBar';
+import { getUrlIntParam, getUrlParam, syncUrlParams } from '@/lib/urlPagination';
 import { EmptyState, ErrorState, PageHeader } from '@/components/ui/States';
 import { useToast } from '@/hooks/useToast';
 import {
@@ -43,14 +45,18 @@ export default function ChangeRequestsPage() {
   const { success, error: toastError } = useToast();
 
   const [requests, setRequests] = useState<ProfileChangeRequestItem[]>([]);
+  const [page, setPage] = useState(() => getUrlIntParam('page', 1));
+  const [limit, setLimit] = useState(() => getUrlIntParam('limit', 20));
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loadErrorRef, setLoadErrorRef] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
-  const [roleFilter, setRoleFilter] = useState('all');
-  const [fieldFilter, setFieldFilter] = useState('all');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [roleFilter, setRoleFilter] = useState(() => getUrlParam('role', 'all'));
+  const [fieldFilter, setFieldFilter] = useState(() => getUrlParam('field', 'all'));
+  const [searchQuery, setSearchQuery] = useState(() => getUrlParam('search', ''));
 
   const [selected, setSelected] = useState<ProfileChangeRequestItem | null>(null);
   const [confirmDecision, setConfirmDecision] = useState<{
@@ -59,22 +65,28 @@ export default function ChangeRequestsPage() {
   } | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const loadRequests = useCallback(async (isRefresh = false) => {
-    if (isRefresh) setRefreshing(true);
-    else setLoading(true);
-    setLoadError(null);
-    setLoadErrorRef(null);
-    try {
-      const items = await changeRequestService.getPendingRequests(isRefresh);
-      setRequests(items);
-    } catch (err) {
-      setLoadError(getUserFacingErrorMessage(err));
-      setLoadErrorRef(getErrorReferenceLabel(err));
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, []);
+  const loadRequests = useCallback(
+    async (isRefresh = false) => {
+      if (isRefresh) setRefreshing(true);
+      else setLoading(true);
+      setLoadError(null);
+      setLoadErrorRef(null);
+      syncUrlParams({ page, limit, role: roleFilter, field: fieldFilter, search: searchQuery });
+      try {
+        const res = await changeRequestService.getPendingRequestsPaged(page, limit, isRefresh);
+        setRequests(res.items);
+        setTotal(res.total);
+        setTotalPages(res.totalPages);
+      } catch (err) {
+        setLoadError(getUserFacingErrorMessage(err));
+        setLoadErrorRef(getErrorReferenceLabel(err));
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    },
+    [page, limit, roleFilter, fieldFilter, searchQuery]
+  );
 
   useEffect(() => {
     void loadRequests(false);
@@ -259,6 +271,18 @@ export default function ChangeRequestsPage() {
                 </tbody>
               </Table>
             </div>
+            <PaginationBar
+              page={page}
+              limit={limit}
+              total={total}
+              totalPages={totalPages}
+              loading={loading}
+              onPageChange={setPage}
+              onLimitChange={(next) => {
+                setLimit(next);
+                setPage(1);
+              }}
+            />
           </div>
 
           {selected && (

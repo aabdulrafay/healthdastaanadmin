@@ -10,6 +10,8 @@ import { SearchInput } from '@/components/ui/SearchInput';
 import { Select } from '@/components/ui/Select';
 import { Modal } from '@/components/ui/Modal';
 import { TableDataLoader } from '@/components/ui/DataLoader';
+import { PaginationBar } from '@/components/ui/PaginationBar';
+import { getUrlIntParam, getUrlParam, syncUrlParams } from '@/lib/urlPagination';
 import { useToast } from '@/hooks/useToast';
 import { auditService } from '@/services/auditService';
 import { AuditLog, AuditSeverity } from '@/types/audit';
@@ -21,14 +23,17 @@ export default function AuditLogsPage() {
   const { success, error: toastError } = useToast();
 
   const [logs, setLogs] = useState<AuditLog[]>([]);
+  const [page, setPage] = useState(() => getUrlIntParam('page', 1));
+  const [limit, setLimit] = useState(() => getUrlIntParam('limit', 20));
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const [totalCount, setTotalCount] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
 
   // Filters
-  const [actionFilter, setActionFilter] = useState('all');
-  const [severityFilter, setSeverityFilter] = useState('all');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [actionFilter, setActionFilter] = useState(() => getUrlParam('action', 'all'));
+  const [severityFilter, setSeverityFilter] = useState(() => getUrlParam('severity', 'all'));
+  const [searchQuery, setSearchQuery] = useState(() => getUrlParam('search', ''));
 
   // Selected for payload inspection
   const [inspectLog, setInspectLog] = useState<AuditLog | null>(null);
@@ -37,21 +42,31 @@ export default function AuditLogsPage() {
   const fetchLogs = useCallback(async () => {
     setLoading(true);
     setLoadFailed(false);
+    syncUrlParams({
+      page,
+      limit,
+      action: actionFilter,
+      severity: severityFilter,
+      search: searchQuery,
+    });
     try {
       const res = await auditService.getAuditLogs({
+        page,
+        limit,
         action: actionFilter,
         severity: severityFilter,
         actorSearch: searchQuery,
       });
       setLogs(res.logs);
       setTotalCount(res.total);
+      setTotalPages(res.totalPages);
     } catch {
       setLoadFailed(true);
       toastError('Error', 'Failed to retrieve system audit logs');
     } finally {
       setLoading(false);
     }
-  }, [actionFilter, severityFilter, searchQuery, toastError]);
+  }, [page, limit, actionFilter, severityFilter, searchQuery, toastError]);
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
@@ -352,6 +367,18 @@ export default function AuditLogsPage() {
               </tbody>
             </Table>
           </div>
+          <PaginationBar
+            page={page}
+            limit={limit}
+            total={totalCount}
+            totalPages={totalPages}
+            loading={loading}
+            onPageChange={setPage}
+            onLimitChange={(next) => {
+              setLimit(next);
+              setPage(1);
+            }}
+          />
         </div>
 
         {/* Audit Details Modal */}

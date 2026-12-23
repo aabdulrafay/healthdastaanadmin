@@ -10,6 +10,8 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Select } from '@/components/ui/Select';
 import { Modal } from '@/components/ui/Modal';
 import { DataLoader } from '@/components/ui/DataLoader';
+import { PaginationBar } from '@/components/ui/PaginationBar';
+import { getUrlIntParam, getUrlParam, syncUrlParams } from '@/lib/urlPagination';
 import { useToast } from '@/hooks/useToast';
 import { useAuth } from '@/hooks/useAuth';
 import { verificationService } from '@/services/verificationService';
@@ -33,12 +35,16 @@ export default function VerificationPage() {
   const { success, error: toastError, info } = useToast();
 
   const [applications, setApplications] = useState<PractitionerApplication[]>([]);
+  const [page, setPage] = useState(() => getUrlIntParam('page', 1));
+  const [limit, setLimit] = useState(() => getUrlIntParam('limit', 20));
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const [statusTab, setStatusTab] = useState<'pending' | 'approved' | 'rejected' | 'all'>(
-    'pending'
+    () => getUrlParam('status', 'pending') as 'pending' | 'approved' | 'rejected' | 'all'
   );
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(() => getUrlParam('search', ''));
 
   // Selected for review
   const [selectedApp, setSelectedApp] = useState<PractitionerApplication | null>(null);
@@ -62,16 +68,19 @@ export default function VerificationPage() {
   const fetchApplications = useCallback(async () => {
     setLoading(true);
     setLoadFailed(false);
+    syncUrlParams({ page, limit, status: statusTab, search: searchQuery });
     try {
-      const data = await verificationService.getApplications(statusTab);
-      setApplications(data);
+      const res = await verificationService.getApplicationsPaged(page, limit, statusTab);
+      setApplications(res.items);
+      setTotal(res.total);
+      setTotalPages(res.totalPages);
     } catch {
       setLoadFailed(true);
       toastError('Error', 'Failed to load verification applications');
     } finally {
       setLoading(false);
     }
-  }, [statusTab, toastError]);
+  }, [page, limit, statusTab, searchQuery, toastError]);
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
@@ -374,6 +383,19 @@ export default function VerificationPage() {
             })
           )}
         </div>
+
+        <PaginationBar
+          page={page}
+          limit={limit}
+          total={total}
+          totalPages={totalPages}
+          loading={loading}
+          onPageChange={setPage}
+          onLimitChange={(next) => {
+            setLimit(next);
+            setPage(1);
+          }}
+        />
 
         {/* Full Credential Review Modal */}
         {selectedApp && (

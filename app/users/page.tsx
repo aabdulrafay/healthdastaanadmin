@@ -12,6 +12,8 @@ import { Select } from '@/components/ui/Select';
 import { Modal } from '@/components/ui/Modal';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { TableDataLoader } from '@/components/ui/DataLoader';
+import { PaginationBar } from '@/components/ui/PaginationBar';
+import { getUrlIntParam, getUrlParam, syncUrlParams } from '@/lib/urlPagination';
 import { useToast } from '@/hooks/useToast';
 import { userService } from '@/services/userService';
 import { User } from '@/types/user';
@@ -34,14 +36,19 @@ export default function UserManagementPage() {
 
   const [users, setUsers] = useState<User[]>([]);
   const [totalCount, setTotalCount] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
+  const [page, setPage] = useState(() => getUrlIntParam('page', 1));
+  const [limit, setLimit] = useState(() => getUrlIntParam('limit', 20));
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
 
   // Filters
-  const [searchTerm, setSearchTerm] = useState('');
-  const [roleFilter, setRoleFilter] = useState('all');
-  const [statusFilter, setStatusFilter] = useState('all');
-  const [verificationFilter, setVerificationFilter] = useState('all');
+  const [searchTerm, setSearchTerm] = useState(() => getUrlParam('search', ''));
+  const [roleFilter, setRoleFilter] = useState(() => getUrlParam('role', 'all'));
+  const [statusFilter, setStatusFilter] = useState(() => getUrlParam('status', 'all'));
+  const [verificationFilter, setVerificationFilter] = useState(() =>
+    getUrlParam('verificationStatus', 'all')
+  );
 
   // Modals
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
@@ -63,8 +70,18 @@ export default function UserManagementPage() {
   const fetchUsers = useCallback(async () => {
     setLoading(true);
     setLoadFailed(false);
+    syncUrlParams({
+      page,
+      limit,
+      search: searchTerm,
+      role: roleFilter,
+      status: statusFilter,
+      verificationStatus: verificationFilter,
+    });
     try {
       const res = await userService.getUsers({
+        page,
+        limit,
         search: searchTerm,
         role: roleFilter,
         status: statusFilter,
@@ -72,13 +89,14 @@ export default function UserManagementPage() {
       });
       setUsers(res.users);
       setTotalCount(res.total);
+      setTotalPages(res.totalPages);
     } catch {
       setLoadFailed(true);
       toastError('Error', 'Failed to retrieve users list');
     } finally {
       setLoading(false);
     }
-  }, [searchTerm, roleFilter, statusFilter, verificationFilter, toastError]);
+  }, [page, limit, searchTerm, roleFilter, statusFilter, verificationFilter, toastError]);
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
@@ -476,6 +494,18 @@ export default function UserManagementPage() {
               </tbody>
             </Table>
           </div>
+          <PaginationBar
+            page={page}
+            limit={limit}
+            total={totalCount}
+            totalPages={totalPages}
+            loading={loading}
+            onPageChange={setPage}
+            onLimitChange={(next) => {
+              setLimit(next);
+              setPage(1);
+            }}
+          />
         </div>
 
         {/* User Details Modal */}
