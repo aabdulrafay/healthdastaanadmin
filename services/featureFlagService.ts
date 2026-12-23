@@ -107,4 +107,38 @@ export const featureFlagService = {
     }
     throw new Error('The service returned an unexpected response.');
   },
+
+  async getFeeSchedule(): Promise<{ dayStartHour: number; nightStartHour: number; timezone: string }> {
+    const res = await apiClient<unknown>('/admin/settings');
+    const list = Array.isArray(res) ? res : [];
+    const feeItem = list.find((item) => isRecord(item) && item.key === 'fee_schedule') as
+      | Record<string, unknown>
+      | undefined;
+    const val = (feeItem?.valueJson as Record<string, unknown> | undefined) ?? {};
+    return {
+      dayStartHour: typeof val.dayStartHour === 'number' ? val.dayStartHour : 8,
+      nightStartHour: typeof val.nightStartHour === 'number' ? val.nightStartHour : 20,
+      timezone: typeof val.timezone === 'string' ? val.timezone : 'Asia/Karachi',
+    };
+  },
+
+  async updateFeeSchedule(
+    dayStartHour: number,
+    nightStartHour: number,
+    reason: string
+  ): Promise<{ dayStartHour: number; nightStartHour: number; timezone: string }> {
+    const res = await apiClient<Record<string, unknown>>('/admin/settings/fee_schedule', {
+      method: 'PATCH',
+      body: JSON.stringify({
+        valueJson: { dayStartHour, nightStartHour, timezone: 'Asia/Karachi' },
+        reason,
+      }),
+    });
+    const val = (res?.valueJson as Record<string, unknown> | undefined) ?? {};
+    return {
+      dayStartHour: typeof val.dayStartHour === 'number' ? val.dayStartHour : dayStartHour,
+      nightStartHour: typeof val.nightStartHour === 'number' ? val.nightStartHour : nightStartHour,
+      timezone: typeof val.timezone === 'string' ? val.timezone : 'Asia/Karachi',
+    };
+  },
 };

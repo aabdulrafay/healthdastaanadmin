@@ -28,6 +28,7 @@ export interface PractitionerApplication {
   email: string;
   phone: string;
   pmdcNumber: string;
+  requiresRegistrationNumber?: boolean;
   category?: string;
   specialization: string;
   specializations?: string[];

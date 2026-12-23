@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import localFont from 'next/font/local';
 import './globals.css';
 import { AuthProvider } from '@/hooks/useAuth';
+import { OfflineBanner } from '@/components/ui/OfflineBanner';
 import { ToastProvider } from '@/hooks/useToast';
 import { ThemeProvider } from '@/hooks/useTheme';
 
@@ -52,7 +53,10 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col bg-hd-background dark:bg-hd-background text-hd-text-primary dark:text-hd-text-primary font-sans selection:bg-hd-secondary/20 selection:text-hd-primary dark:selection:text-hd-secondary transition-colors duration-200">
         <ThemeProvider>
           <ToastProvider>
-            <AuthProvider>{children}</AuthProvider>
+            <AuthProvider>
+              <OfflineBanner />
+              {children}
+            </AuthProvider>
           </ToastProvider>
         </ThemeProvider>
       </body>
