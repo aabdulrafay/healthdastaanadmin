@@ -185,9 +185,7 @@ export default function PractitionerCategoriesPage() {
                 ) : categories.length === 0 ? (
                   <tr>
                     <td colSpan={isSuperAdmin ? 7 : 6} className="p-hd-16">
-                      <EmptyState>
-                        No practitioner categories are currently configured.
-                      </EmptyState>
+                      <EmptyState>No practitioner categories are currently configured.</EmptyState>
                     </td>
                   </tr>
                 ) : (

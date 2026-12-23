@@ -215,17 +215,14 @@ test.describe('CR-02 Admin Portal Refinement E2E', () => {
         return route.fulfill({ json: { success: true, data: categoriesState[0] } });
       }
     );
-    await page.route(
-      '**/api/proxy/admin/reference/practitioner-categories/*/active',
-      (route) => {
-        const body = route.request().postDataJSON() as { active: boolean; reason: string };
-        categoriesState = categoriesState.map((cat) => ({
-          ...cat,
-          active: Boolean(body.active),
-        }));
-        return route.fulfill({ json: { success: true, data: categoriesState[0] } });
-      }
-    );
+    await page.route('**/api/proxy/admin/reference/practitioner-categories/*/active', (route) => {
+      const body = route.request().postDataJSON() as { active: boolean; reason: string };
+      categoriesState = categoriesState.map((cat) => ({
+        ...cat,
+        active: Boolean(body.active),
+      }));
+      return route.fulfill({ json: { success: true, data: categoriesState[0] } });
+    });
 
     await page.route(/\/api\/proxy\/admin\/payments/, (route) => {
       paymentHeaders = route.request().headers();
@@ -309,8 +306,13 @@ test.describe('CR-02 Admin Portal Refinement E2E', () => {
     // 5. /categories: super_admin can edit capability and toggle active status with reason
     await page.goto('/categories');
     await expect(page.getByText('Active', { exact: true }).first()).toBeVisible();
-    await page.getByRole('switch', { name: /Toggle active status for/i }).first().click();
-    await expect(page.getByText(/Disabling this category hides it from registration/i)).toBeVisible();
+    await page
+      .getByRole('switch', { name: /Toggle active status for/i })
+      .first()
+      .click();
+    await expect(
+      page.getByText(/Disabling this category hides it from registration/i)
+    ).toBeVisible();
     await page
       .getByPlaceholder(/Enter administrative reason/i)
       .fill('Temporarily pausing category for rollout');
