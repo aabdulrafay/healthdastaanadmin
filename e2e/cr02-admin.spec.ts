@@ -201,7 +201,7 @@ test.describe('CR-02 Admin Portal Refinement E2E', () => {
       return route.fulfill({ json: { success: true, data: pendingRequests } });
     });
 
-    await page.route('**/api/proxy/reference/practitioner-categories', (route) =>
+    await page.route('**/api/proxy/admin/reference/practitioner-categories', (route) =>
       route.fulfill({ json: { success: true, data: categoriesState } })
     );
     await page.route(
@@ -211,6 +211,17 @@ test.describe('CR-02 Admin Portal Refinement E2E', () => {
         categoriesState = categoriesState.map((cat) => ({
           ...cat,
           canPrescribeMedicines: Boolean(body.canPrescribeMedicines),
+        }));
+        return route.fulfill({ json: { success: true, data: categoriesState[0] } });
+      }
+    );
+    await page.route(
+      '**/api/proxy/admin/reference/practitioner-categories/*/active',
+      (route) => {
+        const body = route.request().postDataJSON() as { active: boolean; reason: string };
+        categoriesState = categoriesState.map((cat) => ({
+          ...cat,
+          active: Boolean(body.active),
         }));
         return route.fulfill({ json: { success: true, data: categoriesState[0] } });
       }
@@ -295,8 +306,17 @@ test.describe('CR-02 Admin Portal Refinement E2E', () => {
     await page.getByRole('button', { name: 'Confirm Approve' }).click();
     await expect(page.getByRole('cell', { name: 'identity_number' })).toHaveCount(0);
 
-    // 5. /categories: super_admin can edit capability with reason
+    // 5. /categories: super_admin can edit capability and toggle active status with reason
     await page.goto('/categories');
+    await expect(page.getByText('Active', { exact: true }).first()).toBeVisible();
+    await page.getByRole('switch', { name: /Toggle active status for/i }).first().click();
+    await expect(page.getByText(/Disabling this category hides it from registration/i)).toBeVisible();
+    await page
+      .getByPlaceholder(/Enter administrative reason/i)
+      .fill('Temporarily pausing category for rollout');
+    await page.getByRole('button', { name: 'Disable Category' }).click();
+    await expect(page.getByText('Inactive', { exact: true }).first()).toBeVisible();
+
     await page.getByRole('button', { name: 'Edit Capabilities' }).click();
     await page.getByRole('switch', { name: 'Toggle can prescribe medicines' }).click();
     await page.getByRole('button', { name: 'Review & Confirm Change' }).click();
@@ -342,7 +362,7 @@ test.describe('CR-02 Admin Portal Refinement E2E', () => {
     await page.goto('/payments');
     await expect(page.getByText('Access Denied')).toBeVisible();
 
-    await page.route('**/api/proxy/reference/practitioner-categories', (route) =>
+    await page.route('**/api/proxy/admin/reference/practitioner-categories', (route) =>
       route.fulfill({
         json: {
           success: true,
@@ -362,6 +382,8 @@ test.describe('CR-02 Admin Portal Refinement E2E', () => {
     );
     await page.goto('/categories');
     await expect(page.getByText('Medical Doctor (MBBS / MD)')).toBeVisible();
+    await expect(page.getByText('Active', { exact: true })).toBeVisible();
+    await expect(page.getByRole('switch', { name: /Toggle active status/i })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Edit Capabilities' })).toHaveCount(0);
   });
 
