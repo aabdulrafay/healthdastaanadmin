@@ -52,20 +52,24 @@ export function Switch({
         aria-label={ariaLabel}
         disabled={disabled}
         onClick={() => !disabled && onChange(!checked)}
-        className={cn(
-          'relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-all duration-200 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hd-focus-ring',
-          checked
-            ? 'bg-gradient-to-r from-hd-secondary to-hd-success shadow-xs'
-            : 'bg-hd-surface-muted dark:bg-hd-text-primary/10 hover:bg-hd-surface-muted/80 dark:hover:bg-hd-surface/20',
-          disabled && 'opacity-40 cursor-not-allowed'
-        )}
+        className="inline-flex shrink-0 items-center justify-center disabled:opacity-40"
       >
         <span
           className={cn(
-            'pointer-events-none inline-block h-5 w-5 transform rounded-full bg-hd-surface dark:bg-hd-text-primary shadow-sm ring-0 transition-transform duration-200 ease-out',
-            checked ? 'translate-x-5' : 'translate-x-0'
+            'relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-all duration-200 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hd-focus-ring',
+            checked
+              ? 'bg-gradient-to-r from-hd-secondary to-hd-success shadow-xs'
+              : 'bg-hd-surface-muted dark:bg-hd-text-primary/10 hover:bg-hd-surface-muted/80 dark:hover:bg-hd-surface/20',
+            disabled && 'cursor-not-allowed'
           )}
-        />
+        >
+          <span
+            className={cn(
+              'pointer-events-none inline-block h-5 w-5 transform rounded-full bg-hd-surface dark:bg-hd-text-primary shadow-sm ring-0 transition-transform duration-200 ease-out',
+              checked ? 'translate-x-5' : 'translate-x-0'
+            )}
+          />
+        </span>
       </button>
     </div>
   );

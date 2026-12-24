@@ -229,6 +229,7 @@ const adminRoutes = [
   { name: 'admins', path: '/admins' },
   { name: 'account', path: '/account' },
   { name: 'feature-flags', path: '/feature-flags' },
+  { name: 'security', path: '/security' },
   { name: 'identity', path: '/identity' },
 ] as const;
 
@@ -281,6 +282,20 @@ test.describe('U1 Admin contrast and visual audit @axe', () => {
         await page.goto(route.path, { waitUntil: 'domcontentloaded' });
         await page.waitForTimeout(300);
         await captureIfRequested(page, route.name, theme);
+        const undersized = await page
+          .locator(
+            'button:visible,select:visible,input[type="checkbox"]:visible,[role="tab"]:visible,[role="switch"]:visible'
+          )
+          .evaluateAll((elements) =>
+            elements
+              .filter(
+                (element) =>
+                  element instanceof HTMLElement &&
+                  (element.offsetHeight < 44 || element.offsetWidth < 44)
+              )
+              .map((element) => element.tagName + '#' + element.id)
+          );
+        expect(undersized, route.name).toEqual([]);
         const results = await new AxeBuilder({ page })
           .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
           .analyze();

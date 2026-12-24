@@ -170,8 +170,8 @@ body {
 }
 
 :where(button, a, input, select, textarea, [tabindex]):focus-visible {
-  outline: 2px solid var(--hd-color-focus-ring);
-  outline-offset: 2px;
+  outline: var(--hd-focus-width) solid var(--hd-color-focus-ring);
+  outline-offset: var(--hd-focus-offset);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -182,4 +182,18 @@ body {
     transition-duration: 0ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+:is(button, select, [role='tab'], [role='switch'], input[type='checkbox'], input[type='radio']) {
+  min-block-size: var(--hd-spacing-target);
+  min-inline-size: var(--hd-spacing-target);
+}
+
+:is(input[type='checkbox'], input[type='radio']) {
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+label:has(input:is([type='checkbox'], [type='radio']):focus-visible) {
+  outline: var(--hd-focus-width) solid var(--hd-color-focus-ring);
 }

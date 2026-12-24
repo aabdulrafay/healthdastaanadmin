@@ -558,7 +558,10 @@ export default function AdminManagementPage() {
 
               <div className="relative">
                 <div className="flex items-center justify-between mb-1">
-                  <label className="text-hd-caption font-semibold text-hd-primary">
+                  <label
+                    htmlFor="create-admin-password"
+                    className="text-hd-caption font-semibold text-hd-primary"
+                  >
                     Temporary One-Time Password <span className="text-hd-danger">*</span>
                   </label>
                   <button

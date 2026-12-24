@@ -1,5 +1,7 @@
 /* Source: backend docs/02-architecture/design-tokens.json. */
 :root {
+  --hd-focus-width: 2px;
+  --hd-focus-offset: 2px;
   --hd-color-primary: #002654;
   --hd-color-primary-foreground: #ffffff;
   --hd-color-secondary: #006b5f;
