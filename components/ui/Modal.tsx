@@ -41,6 +41,7 @@ export function Modal({
   className,
 }: ModalProps) {
   const titleId = useId();
+  const descriptionId = useId();
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const openerRef = useRef<HTMLElement | null>(null);
   const onCloseRef = useRef(onClose);
@@ -54,6 +55,7 @@ export function Modal({
 
     openerRef.current =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
     const focusTimer = window.setTimeout(() => {
@@ -73,6 +75,8 @@ export function Modal({
     }, 0);
 
     const handleKeyDown = (e: KeyboardEvent) => {
+      const dialogs = document.querySelectorAll('[role="dialog"][aria-modal="true"]');
+      if (dialogs.length && dialogs[dialogs.length - 1] !== dialogRef.current) return;
       if (e.key === 'Escape') {
         e.preventDefault();
         onCloseRef.current();
@@ -113,7 +117,7 @@ export function Modal({
 
     return () => {
       window.clearTimeout(focusTimer);
-      document.body.style.overflow = 'unset';
+      document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', handleKeyDown);
       if (openerRef.current && typeof openerRef.current.focus === 'function') {
         openerRef.current.focus();
@@ -144,15 +148,16 @@ export function Modal({
         ref={dialogRef}
         tabIndex={-1}
         className={cn(
-          'relative w-full bg-hd-surface/95 dark:bg-hd-surface-muted backdrop-blur-xl rounded-2xl shadow-hd-overlay border border-hd-border/60 dark:border-hd-border ring-1 ring-hd-border/5 dark:ring-hd-focus-ring/10 overflow-hidden z-10 flex flex-col max-h-[90vh] transition-all duration-300 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hd-focus-ring',
+          'relative w-full bg-hd-surface/95 dark:bg-hd-surface-muted backdrop-blur-xl rounded-2xl shadow-hd-overlay border border-hd-border/60 dark:border-hd-border ring-1 ring-hd-border/5 dark:ring-hd-focus-ring/10 overflow-hidden z-10 flex flex-col max-h-[90dvh] transition-all duration-300 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hd-focus-ring',
           maxWidthStyles,
           className
         )}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
+        aria-describedby={subtitle ? descriptionId : undefined}
       >
-        <div className="flex items-start justify-between px-6 py-5 border-b border-hd-border dark:border-hd-border bg-hd-background/70 dark:bg-hd-surface backdrop-blur-sm">
+        <div className="flex items-start justify-between px-4 py-3 sm:px-6 sm:py-5 border-b border-hd-border dark:border-hd-border bg-hd-background/70 dark:bg-hd-surface backdrop-blur-sm">
           <div>
             <h3
               id={titleId}
@@ -161,7 +166,10 @@ export function Modal({
               {title}
             </h3>
             {subtitle && (
-              <p className="text-hd-caption text-hd-text-secondary dark:text-hd-text-secondary mt-0.5 font-medium">
+              <p
+                id={descriptionId}
+                className="text-hd-caption text-hd-text-secondary dark:text-hd-text-secondary mt-0.5 font-medium"
+              >
                 {subtitle}
               </p>
             )}
@@ -169,19 +177,19 @@ export function Modal({
           <button
             type="button"
             onClick={onClose}
-            className="min-h-hd-target min-w-hd-target flex items-center justify-center text-hd-text-secondary dark:text-hd-text-secondary hover:text-hd-primary dark:hover:text-hd-primary-foreground p-1.5 rounded-xl hover:bg-hd-surface-muted dark:hover:bg-hd-surface/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hd-focus-ring transition-colors"
+            className="min-h-hd-target min-w-hd-target flex items-center justify-center text-hd-text-secondary dark:text-hd-text-secondary hover:text-hd-primary dark:hover:text-hd-primary p-1.5 rounded-xl hover:bg-hd-surface-muted dark:hover:bg-hd-surface/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hd-focus-ring transition-colors"
             aria-label="Close"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="p-6 overflow-y-auto flex-1 text-hd-text-primary dark:text-hd-text-primary">
+        <div className="p-4 sm:p-6 overflow-y-auto overscroll-contain min-h-0 flex-1 text-hd-text-primary dark:text-hd-text-primary">
           {children}
         </div>
 
         {footer && (
-          <div className="px-6 py-4 bg-hd-surface-muted/80 dark:bg-hd-surface backdrop-blur-sm border-t border-hd-border dark:border-hd-border flex items-center justify-end gap-3">
+          <div className="px-6 py-4 bg-hd-surface-muted/80 dark:bg-hd-surface backdrop-blur-sm border-t border-hd-border dark:border-hd-border flex flex-wrap items-center justify-end gap-3">
             {footer}
           </div>
         )}

@@ -1,4 +1,15 @@
 {
+  "navigation": {
+    "identity": {
+      "title": "Identity & Merges",
+      "subtitle": "Review identity issues and record merges"
+    },
+    "security": {
+      "title": "Account Security",
+      "subtitle": "Manage two-step verification and recovery codes"
+    },
+    "inspect": "Select a document to inspect it"
+  },
   "apiErrors": {
     "BAD_REQUEST": "Check your entries and try again.",
     "UNAUTHORIZED": "We could not verify your sign-in. Try again.",

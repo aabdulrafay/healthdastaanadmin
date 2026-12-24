@@ -159,7 +159,15 @@ test.describe('CR-02 Admin Portal Refinement E2E', () => {
             pmdcRegisterCheckedAt: pmdcCheckedOnServer ? '2026-12-14T10:00:00.000Z' : null,
             qualifications: [{ qualificationCode: 'MBBS', qualificationYear: 2018 }],
             specializations: [{ specializationCode: 'CARDIO' }],
-            credentials: [],
+            credentials: [
+              {
+                id: '550e8400-e29b-41d4-a716-446655440188',
+                docType: 'pmdc_license',
+                fileName: 'Sample certificate.pdf',
+                sizeBytes: 512,
+                status: 'pending',
+              },
+            ],
           },
         });
       }
@@ -281,6 +289,12 @@ test.describe('CR-02 Admin Portal Refinement E2E', () => {
     await page.goto('/verification');
     await page.getByRole('button', { name: /Inspect & Verify/i }).click();
     const approveBtn = page.getByRole('button', { name: 'Approve PMDC Credentials' });
+    await expect(approveBtn).toBeDisabled();
+    const certificate = page.getByRole('button', { name: /Sample certificate.pdf/i });
+    await certificate.focus();
+    await certificate.press('Enter');
+    await expect(certificate).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByText('Viewing: Sample certificate.pdf')).toBeVisible();
     await expect(approveBtn).toBeDisabled();
     const pmdcLink = page.getByRole('link', { name: /Search public PMDC register/i });
     await expect(pmdcLink).toHaveAttribute('target', '_blank');

@@ -1,4 +1,4 @@
-> Status: Current | Last updated: 2026-12-14
+> Status: Current | Last updated: 2026-12-24
 
 # Admin design implementation
 
@@ -16,3 +16,7 @@ Destructive actions collect a reason where supported by the backend workflow. `M
 - Fixed dark-mode contrast failures on `/feature-flags` active category buttons, `PageLoader` dark `logo-white.png` rendering, `StatCard` secondary typography, `StatusChip` unknown-status fallback (`'info'`), and eager `logo.png`/`logo-white.png` rendering on `/login` (`U-20`).
 - Fixed all 7 critical `select-name` violations across `/users`, `/organizations`, `/audit-logs`, and `/identity`, added `role="tablist"`/`role="tab"` semantics on `/organizations` and `/verification`, masked emails on `/users` and `/audit-logs`, and added inline password validation + show/hide toggle on `/login`.
 - Added `e2e/u1-contrast-axe.spec.ts` (`npm run test:e2e:axe`, wired into `.github/workflows/ci.yml`) scanning all 12 admin routes + `/login` across light and dark themes (`26` cases). Admin portal remains English-only (`U-21` Urdu/RTL deferred out of U1).
+
+## Theme alignment
+
+Focus outlines use the shared 2px width and offset in both themes.

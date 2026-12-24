@@ -1,6 +1,16 @@
-> Status: Current | Last updated: 2026-12-15
+> Status: Current | Last updated: 2026-12-24
 
 # Admin changelog
+
+## 2026-12-24
+
+### Fixed
+
+- Named the identity and security pages, linked the password label, distinguished hints from errors and enabled keyboard document review. Dialogs keep their actions accessible on smaller screens.
+
+- Kept the compact switch track inside a larger keyboard and pointer target. Buttons, tabs, switches, checkboxes and selects have a 44 CSS pixel minimum target.
+
+- Focus outlines use the shared 2px width and offset in both themes.
 
 ## 2026-12-23
 

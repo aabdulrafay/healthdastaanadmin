@@ -15,6 +15,7 @@ import { getUrlIntParam, getUrlParam, syncUrlParams } from '@/lib/urlPagination'
 import { useToast } from '@/hooks/useToast';
 import { useAuth } from '@/hooks/useAuth';
 import { verificationService } from '@/services/verificationService';
+import messages from '@/messages/en.json';
 import { PractitionerApplication, CredentialDocument } from '@/types/verification';
 import { formatDate, formatTimeAgo, formatFileSize, getInitials } from '@/lib/utils';
 import {
@@ -573,7 +574,7 @@ export default function VerificationPage() {
                     Submitted Verification Documents ({selectedApp.documents.length})
                   </h4>
                   <span className="text-hd-caption text-hd-text-secondary dark:text-hd-text-secondary">
-                    Click document to inspect file
+                    {messages.navigation.inspect}
                   </span>
                 </div>
 
@@ -584,27 +585,29 @@ export default function VerificationPage() {
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {selectedApp.documents.map((doc) => (
-                      <div
+                      <button
+                        type="button"
+                        aria-expanded={activeDocumentPreview?.id === doc.id}
                         key={doc.id}
                         onClick={() => setActiveDocumentPreview(doc)}
-                        className="p-3.5 rounded-xl border border-hd-border dark:border-hd-border bg-hd-surface dark:bg-hd-surface-muted hover:border-hd-secondary hover:bg-hd-surface-muted/50 dark:hover:bg-hd-border transition-all cursor-pointer flex items-start gap-3 group"
+                        className="text-start p-3.5 rounded-xl border border-hd-border dark:border-hd-border bg-hd-surface dark:bg-hd-surface-muted hover:border-hd-secondary hover:bg-hd-surface-muted/50 dark:hover:bg-hd-surface transition-all cursor-pointer flex items-start gap-3 group"
                       >
-                        <div className="p-2.5 rounded-lg bg-hd-primary/10 dark:bg-hd-primary/40 text-hd-primary dark:text-hd-info group-hover:bg-hd-secondary/20 group-hover:text-hd-secondary dark:group-hover:text-hd-secondary shrink-0">
+                        <span className="p-2.5 rounded-lg bg-hd-primary/10 dark:bg-hd-primary/40 text-hd-primary dark:text-hd-info group-hover:bg-hd-secondary/20 group-hover:text-hd-secondary dark:group-hover:text-hd-secondary shrink-0">
                           <FileText className="w-5 h-5" />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="text-hd-caption font-bold text-hd-text-primary dark:text-hd-text-primary truncate group-hover:text-hd-primary dark:group-hover:text-hd-info">
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="text-hd-caption font-bold text-hd-text-primary dark:text-hd-text-primary block break-words group-hover:text-hd-primary dark:group-hover:text-hd-info">
                             {doc.name}
-                          </p>
-                          <p className="text-hd-caption text-hd-text-secondary dark:text-hd-text-secondary mt-0.5">
+                          </span>
+                          <span className="text-hd-caption text-hd-text-secondary dark:text-hd-text-secondary block mt-0.5">
                             {formatFileSize(doc.fileSizeBytes)} •{' '}
                             {doc.uploadedAt ? formatDate(doc.uploadedAt) : 'Not provided'}
-                          </p>
+                          </span>
                           <span className="inline-block mt-1 text-hd-caption font-bold px-1.5 py-0.5 rounded bg-hd-success-background dark:bg-hd-success-background/40 text-hd-success dark:text-hd-success border border-hd-success dark:border-hd-success">
                             Ready for Review
                           </span>
-                        </div>
-                      </div>
+                        </span>
+                      </button>
                     ))}
                   </div>
                 )}
