@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { getInitials } from '@/lib/utils';
+import messages from '@/messages/en.json';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 
 interface HeaderProps {
@@ -18,6 +19,8 @@ const PAGE_TITLES: Record<string, { title: string; subtitle: string }> = {
     title: 'Clinical Command Dashboard',
     subtitle: 'System overview, user registrations & pending verifications',
   },
+  '/identity': messages.navigation.identity,
+  '/security': messages.navigation.security,
   '/users': {
     title: 'User Management & Sessions',
     subtitle: 'Manage patient and doctor accounts, and active login sessions',

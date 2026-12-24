@@ -1,3 +1,4 @@
+import { usePathname } from 'next/navigation';
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
@@ -6,7 +7,7 @@ import { Sidebar } from '../layout/Sidebar';
 import { ThemeProvider } from '@/hooks/useTheme';
 
 vi.mock('next/navigation', () => ({
-  usePathname: () => '/',
+  usePathname: vi.fn(() => '/'),
 }));
 
 vi.mock('@/hooks/useAuth', () => ({
@@ -25,6 +26,18 @@ vi.mock('@/hooks/useAuth', () => ({
 }));
 
 describe('Header & Collapsible Sidebar (Apple-grade ERP)', () => {
+  it.each([
+    ['/identity', 'Identity & Merges'],
+    ['/security', 'Account Security'],
+  ])('names %s in the header', (path, title) => {
+    vi.mocked(usePathname).mockReturnValueOnce(path);
+    render(
+      <ThemeProvider>
+        <Header onToggleSidebar={vi.fn()} />
+      </ThemeProvider>
+    );
+    expect(screen.getByRole('heading', { name: title })).toBeVisible();
+  });
   it('Header does not render technical badges like Backend v1 or PROD', () => {
     render(
       <ThemeProvider>

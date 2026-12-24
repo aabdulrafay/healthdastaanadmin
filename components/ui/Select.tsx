@@ -70,7 +70,10 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
         {(error || helperText) && (
           <p
             id={selectId + '-description'}
-            className="text-hd-caption text-hd-danger dark:text-hd-danger font-medium pl-0.5"
+            className={cn(
+              'text-hd-caption font-medium pl-0.5',
+              error ? 'text-hd-danger' : 'text-hd-text-secondary'
+            )}
           >
             {error || helperText}
           </p>
