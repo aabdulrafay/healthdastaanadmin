@@ -36,6 +36,7 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const [errorRef, setErrorRef] = useState<string | null>(null);
   const [sessionNotice, setSessionNotice] = useState('');
+  const [successMessage, setSuccessMessage] = useState('');
   const [delay, setDelay] = useState(0);
 
   useEffect(() => {
@@ -84,6 +85,7 @@ export default function LoginPage() {
     setError('');
     setErrorRef(null);
     setSessionNotice('');
+    setSuccessMessage('');
     try {
       if (phase === 'password') {
         const result = await authService.beginLogin({ email, password });
@@ -108,9 +110,11 @@ export default function LoginPage() {
         setKey('');
         if (result.recoveryCodes) {
           setCodes(result.recoveryCodes);
+          setSuccessMessage('Signed in successfully. Save your recovery codes to continue.');
           setPhase('codes');
         } else {
-          openConsole();
+          setSuccessMessage('Signed in successfully. Opening admin console...');
+          setTimeout(() => openConsole(), 600);
         }
       }
     } catch (cause) {
@@ -164,6 +168,14 @@ export default function LoginPage() {
           className="rounded-hd-field border border-hd-border bg-hd-surface-muted p-hd-12 text-hd-body-small text-hd-text-primary font-medium"
         >
           {sessionNotice}
+        </div>
+      )}
+      {successMessage && !error && (
+        <div
+          role="status"
+          className="rounded-hd-field border border-hd-success bg-hd-surface-muted p-hd-12 text-hd-body-small text-hd-success font-medium"
+        >
+          {successMessage}
         </div>
       )}
       {error && (
