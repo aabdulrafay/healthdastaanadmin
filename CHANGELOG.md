@@ -1,6 +1,12 @@
-> Status: Current | Last updated: 2026-12-24
+> Status: Current | Last updated: 2026-12-26
 
 # Admin changelog
+
+## 2026-12-26
+
+### Fixed
+
+- Separated `/login` password visibility toggle from the password input hit bounds, enlarged the `Need help?` link target (`min-h-hd-target`), and added `docs/qa/UI_AUDIT_RESULTS.md` and `docs/qa/USABILITY_REPORT.md`.
 
 ## 2026-12-24
 
