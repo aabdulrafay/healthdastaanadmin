@@ -46,4 +46,18 @@ describe('administrator sign-in', () => {
     submitPassword();
     expect(await screen.findByRole('alert')).toHaveTextContent(errorMessage('WRONG_PORTAL'));
   });
+
+  it('shows a success message when MFA verification completes', async () => {
+    vi.mocked(apiClient)
+      .mockResolvedValueOnce({ mfaRequired: true, enrolled: true })
+      .mockResolvedValueOnce({ user: { id: 'admin-1', role: 'super_admin' } });
+    render(<LoginPage />);
+    submitPassword();
+    const codeInput = await screen.findByLabelText('Authenticator code');
+    fireEvent.change(codeInput, { target: { value: '123456' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Verify code' }));
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Signed in successfully. Opening admin console...'
+    );
+  });
 });

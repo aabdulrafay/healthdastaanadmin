@@ -5,10 +5,16 @@ const ACCESS_COOKIE = 'hd_admin_token';
 const REFRESH_COOKIE = 'hd_admin_refresh';
 const MFA_COOKIE = 'hd_admin_mfa';
 const MFA_PATH = '/api/proxy';
-function setMfaCookie(response: NextResponse, token: string) {
+function isSecureCookie(req: NextRequest): boolean {
+  const forwardedProto = req.headers.get('x-forwarded-proto')?.split(',')[0]?.trim();
+  if (forwardedProto) return forwardedProto === 'https';
+  return req.nextUrl.protocol === 'https:';
+}
+
+function setMfaCookie(response: NextResponse, token: string, secure: boolean) {
   response.cookies.set(MFA_COOKIE, token, {
     httpOnly: true,
-    secure: true,
+    secure,
     sameSite: 'strict',
     path: MFA_PATH,
     maxAge: token ? 300 : 0,
@@ -93,10 +99,15 @@ function getBackendBaseUrl(): string {
   return trimmed.endsWith('/v1') ? trimmed : `${trimmed}/v1`;
 }
 
-function setAdminCookies(res: NextResponse, accessToken: string, refreshToken?: string): void {
+function setAdminCookies(
+  res: NextResponse,
+  accessToken: string,
+  refreshToken: string | undefined,
+  secure: boolean
+): void {
   res.cookies.set(ACCESS_COOKIE, accessToken, {
     httpOnly: true,
-    secure: true,
+    secure,
     sameSite: 'strict',
     path: '/',
     maxAge: 60 * 15,
@@ -104,7 +115,7 @@ function setAdminCookies(res: NextResponse, accessToken: string, refreshToken?: 
   if (refreshToken) {
     res.cookies.set(REFRESH_COOKIE, refreshToken, {
       httpOnly: true,
-      secure: true,
+      secure,
       sameSite: 'strict',
       path: '/',
       maxAge: 60 * 60 * 24 * 7,
@@ -112,15 +123,15 @@ function setAdminCookies(res: NextResponse, accessToken: string, refreshToken?: 
   }
 }
 
-function clearAdminCookies(res: NextResponse): void {
+function clearAdminCookies(res: NextResponse, secure: boolean): void {
   const expired = {
     httpOnly: true,
-    secure: true,
+    secure,
     sameSite: 'strict' as const,
     path: '/',
     maxAge: 0,
   };
-  setMfaCookie(res, '');
+  setMfaCookie(res, '', secure);
   res.cookies.set(ACCESS_COOKIE, '', expired);
   res.cookies.set(REFRESH_COOKIE, '', expired);
 }
@@ -237,6 +248,7 @@ async function handleProxy(req: NextRequest, context: { params: Promise<{ path: 
     );
   }
 
+  const secure = isSecureCookie(req);
   const baseUrl = getBackendBaseUrl();
   const targetUrl = `${baseUrl}${match.subPath}${req.nextUrl.search}`;
 
@@ -271,8 +283,8 @@ async function handleProxy(req: NextRequest, context: { params: Promise<{ path: 
       const res = challenge
         ? NextResponse.json({ mfaRequired: true, enrolled: data.enrolled })
         : safeError(upstream, data);
-      clearAdminCookies(res);
-      if (challenge) setMfaCookie(res, data.mfaToken);
+      clearAdminCookies(res, secure);
+      if (challenge) setMfaCookie(res, data.mfaToken, secure);
       return applyNoStore(res);
     } catch {
       return applyNoStore(NextResponse.json({ errorCode: 'BACKEND_UNREACHABLE' }, { status: 502 }));
@@ -332,8 +344,8 @@ async function handleProxy(req: NextRequest, context: { params: Promise<{ path: 
         user: session.user,
         ...(codes ? { recoveryCodes: codes } : {}),
       });
-      setMfaCookie(res, '');
-      setAdminCookies(res, session.accessToken, session.refreshToken);
+      setMfaCookie(res, '', secure);
+      setAdminCookies(res, session.accessToken, session.refreshToken, secure);
       return applyNoStore(res);
     } catch {
       return applyNoStore(NextResponse.json({ errorCode: 'BACKEND_UNREACHABLE' }, { status: 502 }));
@@ -349,7 +361,7 @@ async function handleProxy(req: NextRequest, context: { params: Promise<{ path: 
         { statusCode: 401, errorCode: 'SESSION_EXPIRED', requestId: reqId },
         { status: 401 }
       );
-      clearAdminCookies(res);
+      clearAdminCookies(res, secure);
       return applyNoStore(res);
     }
     const rotated = await rotateWithBackend(refreshToken, reqId);
@@ -362,11 +374,11 @@ async function handleProxy(req: NextRequest, context: { params: Promise<{ path: 
         },
         { status: 401 }
       );
-      clearAdminCookies(res);
+      clearAdminCookies(res, secure);
       return applyNoStore(res);
     }
     const res = NextResponse.json({ ok: true }, { status: 200 });
-    setAdminCookies(res, rotated.accessToken, rotated.refreshToken);
+    setAdminCookies(res, rotated.accessToken, rotated.refreshToken, secure);
     return applyNoStore(res);
   }
 
@@ -387,7 +399,7 @@ async function handleProxy(req: NextRequest, context: { params: Promise<{ path: 
       }).catch(() => {});
     }
     const res = NextResponse.json({ message: 'Logged out successfully.' }, { status: 200 });
-    clearAdminCookies(res);
+    clearAdminCookies(res, secure);
     return applyNoStore(res);
   }
 
@@ -411,7 +423,7 @@ async function handleProxy(req: NextRequest, context: { params: Promise<{ path: 
         { statusCode: 401, errorCode: rotateRes.errorCode, requestId: reqId },
         { status: 401 }
       );
-      clearAdminCookies(expiredRes);
+      clearAdminCookies(expiredRes, secure);
       return applyNoStore(expiredRes);
     }
   }
@@ -488,7 +500,7 @@ async function handleProxy(req: NextRequest, context: { params: Promise<{ path: 
           { statusCode: 401, errorCode: rotateRes.errorCode, requestId: reqId },
           { status: 401 }
         );
-        clearAdminCookies(expiredRes);
+        clearAdminCookies(expiredRes, secure);
         return applyNoStore(expiredRes);
       }
     }
@@ -515,13 +527,13 @@ async function handleProxy(req: NextRequest, context: { params: Promise<{ path: 
         );
 
     if (rotated) {
-      setAdminCookies(response, rotated.accessToken, rotated.refreshToken);
+      setAdminCookies(response, rotated.accessToken, rotated.refreshToken, secure);
     } else if (
       match.requiresAuth &&
       backendRes.status === 401 &&
       match.subPath !== '/auth/mfa/recovery-codes/regenerate'
     ) {
-      clearAdminCookies(response);
+      clearAdminCookies(response, secure);
     }
 
     return applyNoStore(response);
