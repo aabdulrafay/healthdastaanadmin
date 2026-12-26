@@ -6,6 +6,7 @@ const REFRESH_COOKIE = 'hd_admin_refresh';
 const MFA_COOKIE = 'hd_admin_mfa';
 const MFA_PATH = '/api/proxy';
 function isSecureCookie(req: NextRequest): boolean {
+  if (process.env.NODE_ENV === 'production') return true;
   const forwardedProto = req.headers.get('x-forwarded-proto')?.split(',')[0]?.trim();
   if (forwardedProto) return forwardedProto === 'https';
   return req.nextUrl.protocol === 'https:';
