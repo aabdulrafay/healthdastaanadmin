@@ -141,7 +141,9 @@ export async function middleware(request: NextRequest) {
     (internal && !internal.includes('backend:3000') ? internal : null) ||
     process.env.NEXT_PUBLIC_API_BASE_URL ||
     process.env.NEXT_PUBLIC_API_URL ||
-    'http://127.0.0.1:3000/v1';
+    (process.env.NODE_ENV === 'production'
+      ? 'https://api.healthdastaan.com/v1'
+      : 'http://127.0.0.1:3000/v1');
 
   try {
     const normalizedBase = backendBase.replace(/\/+$/, '');
