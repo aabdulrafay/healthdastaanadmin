@@ -21,8 +21,11 @@ export interface OrganizationApiClient {
   organizationId: string;
   name: string;
   clientId: string;
+  status?: 'active' | 'suspended' | 'revoked';
   isRevoked: boolean;
   revokedAt?: string | null;
+  suspendedAt?: string | null;
+  suspendedReason?: string | null;
   createdAt: string;
 }
 
