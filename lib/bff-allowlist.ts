@@ -161,6 +161,11 @@ export const ADMIN_PROXY_ALLOWLIST: ReadonlyArray<AdminAllowlistRule> = [
     pattern: new RegExp(`^\\/admin\\/organizations\\/${UUID_PATTERN}\\/status$`, 'i'),
     requiresAuth: true,
   },
+  {
+    methods: ['PATCH'],
+    pattern: new RegExp(`^\\/admin\\/api-clients\\/${UUID_PATTERN}\\/(?:suspend|restore)$`, 'i'),
+    requiresAuth: true,
+  },
 
   // Identity / MPI Governance
   { methods: ['GET'], pattern: /^\/identity\/review-tasks$/, requiresAuth: true },

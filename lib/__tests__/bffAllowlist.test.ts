@@ -47,6 +47,12 @@ describe('Admin BFF Proxy Allowlist', () => {
       ).allowed
     ).toBe(true);
     expect(matchAdminProxyRoute(['admin', 'payments'], 'GET').allowed).toBe(true);
+    expect(matchAdminProxyRoute(['admin', 'api-clients', uuid, 'suspend'], 'PATCH').allowed).toBe(
+      true
+    );
+    expect(matchAdminProxyRoute(['admin', 'api-clients', uuid, 'restore'], 'PATCH').allowed).toBe(
+      true
+    );
   });
 
   it('rejects removed/non-existent routes, traversal, and non-allowlisted paths', () => {
