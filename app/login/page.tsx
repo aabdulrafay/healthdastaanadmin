@@ -232,27 +232,28 @@ export default function LoginPage() {
                 }}
                 required
               />
-              <div className="relative">
-                <Input
-                  label="Security Password"
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete="current-password"
-                  value={password}
-                  error={fieldErrors.password}
-                  onChange={(event) => {
-                    setPassword(event.target.value);
-                    if (fieldErrors.password)
-                      setFieldErrors((prev) => ({ ...prev, password: undefined }));
-                  }}
-                  required
-                  minLength={8}
-                  className="pr-12"
-                />
+              <div className="flex items-end gap-2">
+                <div className="min-w-0 flex-1">
+                  <Input
+                    label="Security Password"
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    value={password}
+                    error={fieldErrors.password}
+                    onChange={(event) => {
+                      setPassword(event.target.value);
+                      if (fieldErrors.password)
+                        setFieldErrors((prev) => ({ ...prev, password: undefined }));
+                    }}
+                    required
+                    minLength={8}
+                  />
+                </div>
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="min-h-hd-target min-w-hd-target absolute right-1 top-6.5 flex items-center justify-center rounded-md text-hd-text-secondary hover:text-hd-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hd-focus-ring"
+                  className="min-h-hd-target min-w-hd-target flex shrink-0 items-center justify-center rounded-md border border-hd-border text-hd-text-secondary hover:text-hd-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hd-focus-ring"
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
@@ -315,7 +316,14 @@ export default function LoginPage() {
           </div>
         </form>
       )}
-      {phase === 'password' && <Link href="mailto:support@healthdastaan.com">Need help?</Link>}
+      {phase === 'password' && (
+        <Link
+          href="mailto:support@healthdastaan.com"
+          className="inline-flex min-h-hd-target items-center py-2 text-sm text-hd-primary underline-offset-4 hover:underline"
+        >
+          Need help?
+        </Link>
+      )}
     </main>
   );
 }
