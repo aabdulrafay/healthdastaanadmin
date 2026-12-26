@@ -39,10 +39,13 @@ interface RawBackendApiClient {
   name: string;
   clientId?: string;
   client_id?: string;
+  status?: 'active' | 'suspended' | 'revoked';
   isRevoked?: boolean;
   is_revoked?: boolean;
   revokedAt?: string | null;
   revoked_at?: string | null;
+  suspendedAt?: string | null;
+  suspendedReason?: string | null;
   createdAt?: string;
   created_at?: string;
 }
@@ -120,13 +123,20 @@ function normalizeMember(raw: RawBackendMember): OrganizationMember {
 }
 
 function normalizeApiClient(raw: RawBackendApiClient): OrganizationApiClient {
+  const isRevoked = Boolean(
+    raw.isRevoked || raw.is_revoked || raw.revokedAt || raw.revoked_at || raw.status === 'revoked'
+  );
+  const status = raw.status || (isRevoked ? 'revoked' : raw.suspendedAt ? 'suspended' : 'active');
   return {
     id: raw.id,
     organizationId: raw.organizationId || raw.organization_id || '',
     name: raw.name || 'System API Client',
     clientId: raw.clientId || raw.client_id || raw.id,
-    isRevoked: Boolean(raw.isRevoked || raw.is_revoked || raw.revokedAt || raw.revoked_at),
+    status,
+    isRevoked,
     revokedAt: raw.revokedAt || raw.revoked_at || null,
+    suspendedAt: raw.suspendedAt || null,
+    suspendedReason: raw.suspendedReason || null,
     createdAt: raw.createdAt || raw.created_at || new Date().toISOString(),
   };
 }
@@ -294,5 +304,18 @@ export const organizationService = {
     }
 
     return normalizeOrganization(raw);
+  },
+
+  async suspendApiClient(id: string, reason: string): Promise<void> {
+    await apiClient(`/admin/api-clients/${id}/suspend`, {
+      method: 'PATCH',
+      body: JSON.stringify({ reason }),
+    });
+  },
+
+  async restoreApiClient(id: string): Promise<void> {
+    await apiClient(`/admin/api-clients/${id}/restore`, {
+      method: 'PATCH',
+    });
   },
 };

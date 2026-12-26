@@ -1,9 +1,10 @@
 # Modules Report — `healthdastaanadmin`
 
-> **Status:** Current · **Last updated:** 2026-12-25 · **Branch:** `hassanzahid` · **Commit:** `4916753`
+> **Status:** Current · **Last updated:** 2026-12-26 · **Branch:** `hassanzahid`
 
 ## Changes Since Last Report
 
+- **Final FYP-I Closure (`R7`):** Added platform admin API client suspend (with required reason) and restore actions on `/organizations` (`organizations/page.tsx`, `organizationService.ts`, `lib/bff-allowlist.ts`).
 - **Phase 2 UX & Accessibility (`docs/ux/UX_RESULTS.md`):** Added explicit page titles on `/identity` and `/security`, linked password labels (`htmlFor`), distinguished hints from validation errors, enabled keyboard-accessible credential document review, kept dialog action buttons accessible on smaller viewports, enforced 44px minimum touch targets on buttons/tabs/switches/selects, and applied shared 2px focus outlines in light and dark themes.
 - **Pagination & Practitioner Categories:** Verified URL-synced `PaginationBar` (`20/50/100`) across tables and `/categories` active/inactive toggle with required reason for `super_admin`.
 - **Deferred Items Documented:** Admin Urdu/RTL toggle (`UX-08`) and sidebar redesign (`UX-16`) remain explicitly deferred to FYP-II.

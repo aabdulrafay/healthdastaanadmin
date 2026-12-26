@@ -60,6 +60,11 @@ export default function OrganizationsPage() {
   const [targetStatus, setTargetStatus] = useState<OrganizationStatus>('verified');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [suspendClientTarget, setSuspendClientTarget] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
+  const [clientActionLoading, setClientActionLoading] = useState<string | null>(null);
 
   const fetchOrganizations = useCallback(async () => {
     setLoading(true);
@@ -792,14 +797,18 @@ export default function OrganizationsPage() {
                       {selectedOrg.apiClients.map((client) => (
                         <div
                           key={client.id}
-                          className="p-3.5 flex items-center justify-between text-hd-caption hover:bg-hd-surface-muted"
+                          className="p-3.5 flex items-center justify-between gap-3 text-hd-caption hover:bg-hd-surface-muted"
                         >
                           <div className="space-y-0.5">
-                            <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-2 flex-wrap">
                               <span className="font-bold text-hd-primary">{client.name}</span>
-                              {client.isRevoked ? (
+                              {client.isRevoked || client.status === 'revoked' ? (
                                 <span className="px-2 py-0.2 rounded-full bg-hd-danger-background text-hd-danger text-hd-caption font-bold">
                                   Revoked
+                                </span>
+                              ) : client.status === 'suspended' ? (
+                                <span className="px-2 py-0.2 rounded-full bg-hd-warning-background text-hd-warning text-hd-caption font-bold">
+                                  Suspended
                                 </span>
                               ) : (
                                 <span className="px-2 py-0.2 rounded-full bg-hd-success-background text-hd-success text-hd-caption font-bold">
@@ -810,10 +819,60 @@ export default function OrganizationsPage() {
                             <p className="font-mono text-hd-text-secondary text-hd-caption">
                               Client ID: {client.clientId}
                             </p>
+                            {client.status === 'suspended' && client.suspendedReason && (
+                              <p className="text-hd-warning text-hd-caption">
+                                Reason: {client.suspendedReason}
+                              </p>
+                            )}
                           </div>
 
-                          <div className="text-right text-hd-text-secondary text-hd-caption">
-                            Created {formatDate(client.createdAt)}
+                          <div className="flex items-center gap-2 shrink-0">
+                            <span className="text-hd-text-secondary text-hd-caption hidden sm:inline">
+                              Created {formatDate(client.createdAt)}
+                            </span>
+                            {client.status === 'active' && !client.isRevoked && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="text-hd-warning border-hd-warning"
+                                disabled={clientActionLoading === client.id}
+                                onClick={() =>
+                                  setSuspendClientTarget({ id: client.id, name: client.name })
+                                }
+                              >
+                                Suspend
+                              </Button>
+                            )}
+                            {client.status === 'suspended' && !client.isRevoked && (
+                              <Button
+                                variant="secondary"
+                                size="sm"
+                                disabled={clientActionLoading === client.id}
+                                onClick={async () => {
+                                  setClientActionLoading(client.id);
+                                  try {
+                                    await organizationService.restoreApiClient(client.id);
+                                    const refreshed = await organizationService.getOrganizationById(
+                                      selectedOrg.id
+                                    );
+                                    setSelectedOrg(refreshed);
+                                    success(
+                                      'API Client Restored',
+                                      `${client.name} is active again.`
+                                    );
+                                  } catch (err) {
+                                    toastError(
+                                      'Restore Failed',
+                                      formatUserFacingError(err, 'Could not restore API client.')
+                                    );
+                                  } finally {
+                                    setClientActionLoading(null);
+                                  }
+                                }}
+                              >
+                                Restore
+                              </Button>
+                            )}
                           </div>
                         </div>
                       ))}
@@ -843,6 +902,40 @@ export default function OrganizationsPage() {
             type={targetStatus === 'verified' ? 'info' : 'danger'}
             requireReason
             isLoading={isSubmitting}
+          />
+        )}
+
+        {selectedOrg && suspendClientTarget && (
+          <ConfirmDialog
+            isOpen={true}
+            onClose={() => setSuspendClientTarget(null)}
+            onConfirm={async (reason?: string) => {
+              if (!reason?.trim()) return;
+              setClientActionLoading(suspendClientTarget.id);
+              try {
+                await organizationService.suspendApiClient(suspendClientTarget.id, reason.trim());
+                const refreshed = await organizationService.getOrganizationById(selectedOrg.id);
+                setSelectedOrg(refreshed);
+                setSuspendClientTarget(null);
+                success(
+                  'API Client Suspended',
+                  `${suspendClientTarget.name} tokens are now blocked.`
+                );
+              } catch (err) {
+                toastError(
+                  'Suspend Failed',
+                  formatUserFacingError(err, 'Could not suspend API client.')
+                );
+              } finally {
+                setClientActionLoading(null);
+              }
+            }}
+            title={`Suspend API Client (${suspendClientTarget.name})`}
+            description="Suspending this API client immediately rejects all existing and future OAuth2 tokens until restored."
+            confirmLabel="Suspend API Client"
+            type="danger"
+            requireReason
+            isLoading={clientActionLoading === suspendClientTarget.id}
           />
         )}
       </div>
